@@ -4,13 +4,13 @@
 const D=typeof AGI_WORKSHOP_DATA==='undefined'?null:AGI_WORKSHOP_DATA;
 const clean=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9]/g,'');
 const tidy=s=>String(s||'').trim().replace(/^[「『"'“]+|[」』"'”]+$/g,'').replace(/[.!?]+$/,'').trim();
-const keys=['name','gender','age','faction','role','ability','personality','goal','weakness','appearance','background','relation','limit','species'];
-const labels={name:'이름',gender:'성별',age:'나이',faction:'소속',role:'직위·직업',ability:'능력',personality:'성격',goal:'목표·욕망',weakness:'결함',appearance:'외형',background:'과거',relation:'관계',limit:'능력 한계',species:'분류'};
-const fieldMap={이름:'name',본명:'name',나이:'age',연령:'age',성별:'gender',소속:'faction',기관:'faction',직위:'role',직책:'role',직업:'role',역할:'role',능력:'ability',사이킥:'ability',사이킥능력:'ability',성격:'personality',목표:'goal',욕망:'goal',동기:'goal',결함:'weakness',약점:'weakness',외형:'appearance',외모:'appearance',과거:'background',배경:'background',서사:'background',관계:'relation',한계:'limit',제약:'limit',반동:'limit',능력한계:'limit',분류:'species',종족:'species'};
+const keys=['name','alias','gender','age','faction','role','ability','personality','goal','weakness','appearance','background','relation','limit','species'];
+const labels={name:'이름',alias:'이명',gender:'성별',age:'나이',faction:'소속',role:'직위·직업',ability:'능력',personality:'성격',goal:'목표·욕망',weakness:'결함',appearance:'외형',background:'과거',relation:'관계',limit:'능력 한계',species:'분류'};
+const fieldMap={이름:'name',본명:'name',이명:'alias',코드네임:'alias',나이:'age',연령:'age',성별:'gender',소속:'faction',기관:'faction',직위:'role',직책:'role',직업:'role',역할:'role',능력:'ability',사이킥:'ability',사이킥능력:'ability',성격:'personality',목표:'goal',욕망:'goal',동기:'goal',결함:'weakness',약점:'weakness',외형:'appearance',외모:'appearance',과거:'background',배경:'background',서사:'background',관계:'relation',한계:'limit',제약:'limit',반동:'limit',능력한계:'limit',분류:'species',종족:'species'};
 const factionBy=id=>D.factions.find(f=>f.id===id);
 const fieldNames=Object.keys(fieldMap).sort((a,b)=>b.length-a.length).join('|');
 const fieldRegex=new RegExp('(?:^|[\\n;；,，])\\s*('+fieldNames+')\\s*[:：=]\\s*([^\\n;；]+)','g');
-const directField=new RegExp('^(?:내\\s*(?:자캐|캐릭터)(?:의|는|가)?\\s*)?('+fieldNames+')(?:은|는|이|가|을|를)?\\s*(?:[:：=]\\s*)?(.{1,300})$','s');
+const directField=new RegExp('^(?:내\\s*(?:자캐|캐릭터)(?:의|는|가)?\\s*)?('+fieldNames+')(?:은|는|이|가|을|를|\\s*[:：=])\\s*(.{1,300})$','s');
 function extractFaction(q){const c=clean(q);return D.factions.filter(f=>f.aliases.some(a=>c.includes(clean(a)))).sort((a,b)=>Math.max(...b.aliases.map(x=>clean(x).length))-Math.max(...a.aliases.map(x=>clean(x).length)))}
 function extractPower(q){const c=clean(q);return D.abilities.find(a=>a.aliases.some(x=>c.includes(clean(x))))}
 function extractTrait(q){const c=clean(q);return D.temperaments.find(a=>a.aliases.some(x=>c.includes(clean(x))))}
@@ -153,11 +153,11 @@ function create(api={}){
   if(p.kind==='faction'){set('faction',x.id,'proposal');text='「'+x.name+'」을 소속 후보로 채택했습니다. '+x.summary+'.'}
   else if(p.kind==='ability'){set('ability',x.name,'proposal');text='「'+x.name+'」을 능력으로 기록했습니다. '+x.mechanic+'. 이제 제약을 정하면 좋겠습니다.'}
   else if(p.kind==='personality'){set('personality',x.name,'proposal');text='「'+x.name+'」을 성격으로 채택했습니다. 관계에서 '+x.flaw+'라는 면도 살릴 수 있겠습니다.'}
-  else if(p.kind==='concept'){set('faction',x.f,'proposal');set('personality',x.trait,'proposal');set('ability',x.ability,'proposal');set('goal',x.goal,'proposal');set('weakness',x.weakness,'proposal');set('background',x.concept+' / 갈등 제안: '+x.conflict,'proposal');text='선택하신 컨셉의 소속·성격·능력·목표·결함·배경 초안을 기록했습니다.'}
+  else if(p.kind==='concept'){for(const [k,v] of Object.entries({faction:x.f,personality:x.trait,ability:x.ability,goal:x.goal,weakness:x.weakness,background:x.concept+' / 갈등 제안: '+x.conflict})){if(state.source[k]!=='user')set(k,v,'proposal')}text='선택하신 컨셉의 소속·성격·능력·목표·결함·배경 초안을 기록했습니다.'}
   else if(p.kind==='appearance'){set('appearance',x.join(' / '),'proposal');text='색과 소재, 실루엣 제안을 외형에 기록했습니다.'}
   else if(p.kind==='relation'){set('relation',x[0]+': '+x[1]+' '+x[2],'proposal');text='「'+x[0]+'」을 관계의 첫 갈고리로 기록했습니다.'}
-  else if(p.kind==='alias'){state.notes.push('이명 후보: '+x[0]);text='이명 후보 「'+x[0]+'」을 별도 메모에 남겼습니다. 본명은 변경하지 않았습니다.'}
-  else {set(p.selectedField,String(x).split(' / ')[0],'proposal');text='「'+String(x).split(' / ')[0]+'」을 '+labels[p.selectedField]+'에 기록했습니다.'}
+  else if(p.kind==='alias'){set('alias',x[0],'proposal');text='이명 후보 「'+x[0]+'」을 기록했습니다. 본명은 변경하지 않았습니다.'}
+  else {const v=p.kind==='role'?String(x).split(' / ')[0]:String(x);set(p.selectedField,v,'proposal');text=labels[p.selectedField]+'에 「'+v+'」을 기록했습니다.'}
   state.pending=null;state.lastProposal=null;
   const f=currentFaction();
   return output('좋습니다! '+text+'\n\n시민님이 정하신 방향을 다음 대화에서도 활용하겠습니다.',f?.docs||['creation'],p.kind==='ability'?['능력 한계','다음 설정','프로필 요약']:p.kind==='personality'?['약점 추천','목표 추천','다음 설정']:['다음 설정','프로필 요약','설정 검토','관계 추천'])
@@ -165,12 +165,13 @@ function create(api={}){
  function suggestAgain(q){const k=state.lastProposal?.kind;switch(k){case'faction':return factionSuggest(q);case'ability':return powerSuggestions(q);case'limit':return limitSuggestions();case'personality':return traitSuggest(q);case'goal':return motiveSuggest();case'weakness':return flawSuggest();case'appearance':return appearanceSuggest();case'name':return nameSuggest(state.nameRequest||q);case'alias':return nameSuggest('이명 추천');case'role':return roleSuggest(q);case'relation':return relationSuggest(q);case'concept':return conceptSuggest(q);default:return nextStep()}}
  function record(q,c){
   const updates=[];const setOne=(key,value)=>{let v=tidy(value).replace(/\s*(?:입니다|이에요|예요|이야|이거야|인걸로|으로할래|로할래|으로할게|로할게)$/,'').trim();
-   if(key==='faction'){const fs=extractFaction(v);if(fs.length===1){if(setFaction(fs[0]))updates.push(key);return}if(fs.length>1)return}
+   if(key==='faction'){const direct=factionBy(v);if(direct){if(setFaction(direct))updates.push(key);return}const fs=extractFaction(v);if(fs.length===1){if(setFaction(fs[0]))updates.push(key);return}if(fs.length>1)return}
    if(key==='age'){const a=v.match(/\d{1,3}/);if(a)v=a[0]+'세'}
    if(key==='gender'){const cv=clean(v);v=/여성|여자|female|xx/.test(cv)?'여성':/남성|남자|male|xy/.test(cv)?'남성':v}
    if(set(key,v))updates.push(key);
   };
-  const lines=[...q.matchAll(new RegExp(fieldRegex.source,'g'))];for(const x of lines){let v=x[2].split(new RegExp('\\s+(?:'+fieldNames+')\\s*[:：=]'))[0];setOne(fieldMap[x[1]],v)}
+  const prepared=q.replace(/\s*[\/／|]\s*(?=(?:이름|본명|이명|나이|연령|성별|소속|기관|직위|직책|직업|능력|사이킥|성격|목표|욕망|결함|약점|외형|외모|과거|배경|서사|관계|한계|제약|반동|분류|종족)\s*[:：=])/g,'\n');
+  const lines=[...prepared.matchAll(new RegExp(fieldRegex.source,'g'))];for(const x of lines){let v=x[2].split(new RegExp('\\s+(?:'+fieldNames+')\\s*[:：=]'))[0];setOne(fieldMap[x[1]],v)}
   if(!updates.length&&!requests.test(c)&&!/[?？]/.test(q)&&!official.test(c)){
    const m=q.match(directField);
    if(m&&m[2]&&m[2].trim().length<300){setOne(fieldMap[m[1]],m[2])}
@@ -196,18 +197,21 @@ function create(api={}){
   if(/^(새캐릭터|새자캐|새캐릭터만들기|창작실초기화|새프로필)$/.test(c)){reset();return intro()}
   if(/^(?:창작실|캐릭터창작실|창작상담|캐릭터창작상담|창작실다시열기|창작실열기|캐릭터만들기|자캐만들기|캐릭터같이만들자)$/.test(c))return state.active||profileFields().length?(state.active=true,output('창작실을 열었습니다. 앞서 정리한 설정을 이어서 작업하겠습니다.',[],['프로필 요약','다음 설정','설정 검토','창작실 종료'])):intro();
   if(/^(?:프로필요약|캐릭터초안|프로필초안|캐릭터요약|내캐릭터설정|내자캐설정|지금까지설정|설정요약|프로필정리)$/.test(c)&& (state.active||profileFields().length)){state.active=true;return profile()}
-  const explicit=commands.test(c)||broadCreate.test(c)&&requests.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
+  const explicit=commands.test(c)||broadCreate.test(c)&&requests.test(c)||/^(?:소속추천|세력추천|능력추천|초능력추천|사이킥능력추천|자캐추천|캐릭터추천|이명추천|코드네임추천|캐릭터컨셉|프로필검토)$/.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
   if(!state.active&&!explicit)return null;
   if(official.test(c)&&!/(검토|피드백|프로필|자캐|캐릭터설정|상담|창작)/.test(c))return null;
   if(/^(안녕|고마워|감사|잘자|나갈게|심심해|밸런스게임|세계관퀴즈|잡담하자|기분안좋아|그냥들어줘|아무말|너뭐해|너귀여워|이리와|쓰담|츄르줄게|공놀이하자)/.test(c)&&!explicit){state.pending=null;return null}
-  if(!explicit&&!state.pending&& !/^(다음설정|설정검토|프로필요약|다른추천|다른장면|1번|2번|3번|4번|소속|성격|능력|나이|성별|이름|직위|목표|약점|한계|외형|과거|관계|배경|분류)/.test(c)&&!requests.test(c))return null;
+  if(!explicit&&!state.pending&&!/^(?:[가-힣a-z0-9]+(?:으로할래|로할래|으로할게|로할게)|(?:여성|남성|여자|남자)\d{1,3}세|\d{1,3}세|남성|여성|남자|여자|xx|xy|male|female|비각성자|능력없음)$/.test(c)&&!extractFaction(q).some(f=>f.aliases.some(a=>clean(a)===c))&&!extractPower(q)?.aliases.some(a=>clean(a)===c)&&!extractTrait(q)?.aliases.some(a=>clean(a)===c)&& !/^(다음설정|설정검토|프로필요약|다른추천|다른장면|1번|2번|3번|4번|소속|성격|능력|나이|성별|이름|직위|목표|약점|한계|외형|과거|관계|배경|분류)/.test(c)&&!requests.test(c))return null;
   state.active=true;state.round++;
   if(/^(다음설정|다음항목|다음단계|계속설정|설정계속)$/.test(c))return nextStep();
   if(/^(다른추천|다른후보|다른거추천|다른거|다시추천|또추천)$/.test(c)&&state.lastProposal)return suggestAgain(q);
+  if(/^(?:능력한계|한계추천|제약추천|반동추천|페널티추천)$/.test(c))return limitSuggestions();
+  if(/^(?:능력추천|다른능력|초능력추천|사이킥추천)$/.test(c))return powerSuggestions(q);
+  if(/^(?:소속추천|기관추천|세력추천)$/.test(c))return factionSuggest(q);
   const select=c.match(/^(?:([1-4])번?|([가-힣]+번째))(?:선택|할래|으로|으로할래|로할래|좋아|좋습니다)?$/);
   if(select&&state.pending?.kind==='proposal'){const n=select[1]?Number(select[1])-1:['첫번째','두번째','세번째','네번째'].indexOf(select[2]);return applyProposal(n)}
   if(state.lastProposal?.items?.length&&state.pending?.kind==='proposal'&&!requests.test(c)){
-   const idx=state.lastProposal.items.findIndex(x=>clean(typeof x==='string'?x:x.id?factionBy(x.id)?.name||x.id:x.name||Array.isArray(x)?x[0]:'')===c);if(idx>=0)return applyProposal(idx)
+   const idx=state.lastProposal.items.findIndex(x=>clean(typeof x==='string'?x:x.id?(factionBy(x.id)?.name||x.id):x.name?x.name:Array.isArray(x)?x[0]:'')===c);if(idx>=0)return applyProposal(idx)
   }
   const updates=record(q,c),reviewing=/(프로필검토|프로필봐|설정검토|설정피드백|프로필피드백|캐릭터피드백|캐릭터평가|자캐평가|맞는지|가능한지|세계관적합|문제있|어색한|모순|검토|피드백|평가해)/.test(c);
   if(reviewing)return review(q);
@@ -215,7 +219,7 @@ function create(api={}){
   if(fs.length>=2&&/(비교|차이|중|고민|어디|뭐가|어울|추천|갈까|좋을까)/.test(c))return compareFactions(fs);
   if(updates.length){
    state.pending=null;state.lastProposal=null;
-   if(updates.length===1&&updates[0]==='ability'&& !/능력없음|비각성/.test(state.draft.ability))return abilityDetail(q,state.draft.ability);
+   if(updates.length===1&&updates[0]==='ability'&& !/능력\s*없음|비각성/.test(state.draft.ability))return abilityDetail(q,state.draft.ability);
    if(updates.length===1&&updates[0]==='personality')return traitDetail(state.draft.personality);
    if(updates.length===1&&updates[0]==='faction'){const f=currentFaction();return output('좋습니다! 소속을 '+(f?.name||state.draft.faction)+'으로 정리했습니다. '+(f?f.summary+'.\n\n창작 갈등 후보: '+choose('faction-conflict:'+f.id,f.conflict)+'.':'')+' 다음으로 성격이나 활동 분야를 함께 정해 봅시다.',f?.docs||['organizations'],['직위 추천','성격 추천','능력 추천','프로필 요약'])}
    return output('말씀하신 설정을 현재 초안에 기록했습니다.\n\n'+updates.map(k=>'· '+labels[k]+': '+shown(k)).join('\n')+'\n\n확정하신 항목은 그대로 두고 나머지 설정을 이어 가겠습니다.',currentFaction()?.docs||['creation'],['다음 설정','설정 검토','프로필 요약','관계 추천'])
