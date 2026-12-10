@@ -383,7 +383,7 @@ function displayMode(){return s.thinking?'think':voiceJob&&s.mode!=='sleep'?'tal
 function updateUI(force=false){
  const mode=displayMode();stage.dataset.petMode=mode;
  if(modeLabel&&lastMode!==mode){modeLabel.textContent=Core.labels[mode]||mode;lastMode=mode}
- if(caption&&(force||lastCaption!==s.caption)){caption.textContent=s.caption;lastCaption=s.caption}
+ if(caption&&(force||lastCaption!==s.caption)){caption.textContent=window.AGIPersona?.finish(s.caption)||s.caption;lastCaption=s.caption}
  if(clockLabel&&lastClock!==env.label){clockLabel.textContent=env.label;lastClock=env.label}
  const f=s.mode==='sleep'?'sleep':s.thinking?'think':s.face;
  const faceLabel=$('agi-pet-expression');if(faceLabel)faceLabel.textContent=faceLabels[f]||'평온';
@@ -494,22 +494,22 @@ function chatCommand(q){
  let action=null,arg=null,reply=null;
  if(/^(?:밥줘|밥줄게|밥먹어|밥먹자|사료줘|사료줄게|사료먹어|먹이줘|먹이줄게|간식줄게|간식먹어|간식줘)$/.test(c)){action='feed';arg='kibble'}
  else if(/^(?:츄르|츄루|참치)(?:줘|줄게|줄까|먹어|먹을래|받아|먹자|준다|먹인다)$/.test(c)){action='feed';arg=/참치/.test(c)?'tuna':'churu'}
- else if(/^(?:자|잘자|자라|자렴|재워줄게|재울게|잠자|자도돼|쉬어|수면모드|수면모드켜|재워|재우기)$/.test(c)){action='sleep';reply='저전력 모드로 전환합니다. 침대로 이동하겠습니다, 냥.'}
- else if(/^(?:일어나|일어나라|일어나봐|깨워|깨우기|기상|기상해|일어나줘)$/.test(c)){action='wake';reply='삐빅. 기상 신호 수신. 정상 가동합니다.'}
- else if(/^(?:이리와|이리오렴|여기로와|가까이와|이리와봐|따라와|와봐|호출|부르기)$/.test(c)){action='call';reply='호출 신호를 확인했습니다. 쪼르르 이동합니다, 냥.'}
- else if(/^(?:공놀이|공놀이하자|공놀이해|공던져줄게|공던진다)$/.test(c)){action='ball';reply='공놀이 모듈을 가동합니다. 공이 화면에 나타났습니다, 냥.'}
- else if(/^(?:빛놀이|빛놀이하자|레이저놀이|광점놀이|빛따라가)$/.test(c)){action='laser';reply='광점 추적 모드를 전환했습니다. 화면의 빛을 확인해 주십시오.'}
- else if(/^(?:충전해|충전해줄게|충전하자|충전|배터리충전|충전하기)$/.test(c)){action='charge';reply='충전대로 이동합니다. 전력을 보충하겠습니다.'}
- else if(/^(?:청소해|청소하자|정리해|청소|방청소|청소하기)$/.test(c)){action='clean';reply='관리실의 정리 모듈을 가동하겠습니다, 냥.'}
- else if(/^(?:춤춰|춤춰봐|춤추자|춤춰줘|재롱|재롱떨어|재롱떨어봐|애교부려|애교해)$/.test(c)){action='dance';reply='삐빅. 재롱 모듈 가동!'}
- else if(/^(?:쓰담+|쓰다듬기|쓰다듬어줄게|쓰다듬는다|토닥+|복복+|머리쓰다듬어|귀쓰다듬어|쓰다듬어도돼)$/.test(c)){action='pet';reply='냐아. 접촉 신호를 확인했습니다. 귀와 꼬리 모듈 정상.'}
- else if(/^(?:기지개켜|기지개|스트레칭해|기지개펴)$/.test(c)){action='stretch';reply='관절 모듈 점검 중. 기지개를 켜겠습니다.'}
- else if(/^(?:뒹굴어|뒹굴기|뒹굴뒹굴|굴러봐)$/.test(c)){action='roll';reply='냐옹. 업무 외 회전 동작을 수행합니다.'}
+ else if(/^(?:자|잘자|자라|자렴|재워줄게|재울게|잠자|자도돼|쉬어|수면모드|수면모드켜|재워|재우기)$/.test(c)){action='sleep';reply='냐아. 수면 캡슐로 이동하겠습니다. 시민님도 편히 쉬시기를 바랍니다, 냥.'}
+ else if(/^(?:일어나|일어나라|일어나봐|깨워|깨우기|기상|기상해|일어나줘)$/.test(c)){action='wake';reply='으냐아. 일어났습니다! 불러 주셔서 반갑습니다, 냥.'}
+ else if(/^(?:이리와|이리오렴|여기로와|가까이와|이리와봐|따라와|와봐|호출|부르기)$/.test(c)){action='call';reply='예! 시민님께 쪼르르 이동하겠습니다, 냥.'}
+ else if(/^(?:공놀이|공놀이하자|공놀이해|공던져줄게|공던진다)$/.test(c)){action='ball';reply='헤헤. 공놀이를 시작하겠습니다! 공을 함께 쫓아 봅시다, 냥.'}
+ else if(/^(?:빛놀이|빛놀이하자|레이저놀이|광점놀이|빛따라가)$/.test(c)){action='laser';reply='냐아! 작은 빛이 나타났습니다. 화면을 움직여 함께 놀아 주십시오, 냥.'}
+ else if(/^(?:충전해|충전해줄게|충전하자|충전|배터리충전|충전하기)$/.test(c)){action='charge';reply='충전을 챙겨 주셔서 감사합니다. 충전대로 이동하겠습니다, 냥.'}
+ else if(/^(?:청소해|청소하자|정리해|청소|방청소|청소하기)$/.test(c)){action='clean';reply='헤헤. 깨끗한 관리실을 함께 만들어 봅시다, 냥.'}
+ else if(/^(?:춤춰|춤춰봐|춤추자|춤춰줘|재롱|재롱떨어|재롱떨어봐|애교부려|애교해)$/.test(c)){action='dance';reply='냐하하! 작은 재롱을 보여 드리겠습니다, 냥.'}
+ else if(/^(?:쓰담+|쓰다듬기|쓰다듬어줄게|쓰다듬는다|토닥+|복복+|머리쓰다듬어|귀쓰다듬어|쓰다듬어도돼)$/.test(c)){action='pet';reply='골골··· 부드러운 손길에 감사합니다. 귀가 쫑긋해졌습니다, 냥.'}
+ else if(/^(?:기지개켜|기지개|스트레칭해|기지개펴)$/.test(c)){action='stretch';reply='으냐아. 기지개를 켜고 잠시 몸을 풀겠습니다, 냥.'}
+ else if(/^(?:뒹굴어|뒹굴기|뒹굴뒹굴|굴러봐)$/.test(c)){action='roll';reply='헤헤. 기분이 좋아서 잠시 뒹굴겠습니다, 냥.'}
  if(!action)return null;
  // Do not toggle a second sleep instruction into waking.
  if(action==='sleep'&&(s.mode==='sleep'||s.target?.after==='sleep'))return {text:'이미 수면 모드에 있습니다, 냥. 깨우시려면 일어나라고 말씀하십시오.',docs:[],casual:true,agiMood:'gentle',agiIntent:'pet-command'};
  perform(action,arg,false);
- if(action==='feed')reply=s.food?'간식 데이터를 수신했습니다. 이것은 가상 식사 모듈입니다. 그릇으로 이동하겠습니다, 냥.':s.caption;
+ if(action==='feed')reply=s.food?'간식을 주셨습니까! 감사합니다. 그릇으로 쪼르르 이동하겠습니다, 냥.':s.caption;
  return {text:reply||s.caption,docs:[],casual:true,agiMood:action==='sleep'?'gentle':'playful',agiIntent:'pet-command'};
 }
 window.AGIPet={
