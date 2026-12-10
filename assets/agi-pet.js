@@ -4,8 +4,9 @@
 const panel=document.getElementById('mewbot-agent'),stage=panel?.querySelector('.mew-stage'),canvas=document.getElementById('agi-pet-canvas'),sprite=document.getElementById('mew-sprite');
 const Core=window.AGIPetCore;
 if(!panel||!stage||!canvas||!sprite||!Core)return;
-const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
+let ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return;
 const W=Core.width,H=Core.height,KEY='citynet-agi-pet-v1';
+const roomCache=document.createElement('canvas');roomCache.width=W;roomCache.height=H;const cacheCtx=roomCache.getContext('2d',{alpha:false});let cacheKey='',cacheTime=-99,roomVisible=true,lastEnv=0;
 const $=id=>document.getElementById(id);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,7 +71,7 @@ function updateSound(){
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(model.save()))}catch{}lastSaved=Date.now()}
 function resetPet(){
- const a=Core.normalizeSave(null);Object.assign(s.stats,a.stats);s.interactions=0;s.sound=false;model.action('wake');model.action('call');updateSound();save();
+ model.action('wake');model.action('call');const a=Core.normalizeSave(null);Object.assign(s.stats,a.stats);s.interactions=0;s.sound=false;s.food=null;s.ball=null;s.laser=null;s.particles=[];s.caption='관리실을 초기화했습니다, 냥.';if(master)master.gain.value=0;updateSound();feedback(true);
 }
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
 function line(x1,y1,x2,y2,c){let dx=Math.abs(x2-x1),sx=x1<x2?1:-1,dy=-Math.abs(y2-y1),sy=y1<y2?1:-1,e=dx+dy;for(;;){rect(x1,y1,1,1,c);if(x1===x2&&y1===y2)break;let e2=2*e;if(e2>=dy){e+=dy;x1+=sx}if(e2<=dx){e+=dx;y1+=sy}}}
@@ -184,9 +185,13 @@ const bodyRows=[
 function drawFace(face,t,blink){
  const white='#f7faf0',warm='#d1a5a1';
  rect(13,10,12,3,'#171c19');
- if(face==='sleep'||blink){rect(14,11,3,1,white);rect(21,11,3,1,white);return}
+ if(blink){rect(14,11,3,1,'#48594a');rect(21,11,3,1,'#48594a');return}
+ if(face==='sleep'){rect(14,12,3,1,white);rect(21,12,3,1,white);return}
  if(face==='happy'||face==='content'){rect(14,10,1,2,white);rect(15,9,1,1,white);rect(16,10,1,2,white);rect(21,10,1,2,white);rect(22,9,1,1,white);rect(23,10,1,2,white);rect(13,12,2,1,warm);rect(23,12,2,1,warm);return}
  if(face==='surprise'){rect(14,10,3,3,white);rect(21,10,3,3,white);rect(15,11,1,1,'#343c36');rect(22,11,1,1,'#343c36');rect(19,13,1,1,white);return}
+ if(face==='wink'){rect(14,11,3,1,white);rect(21,10,1,2,white);rect(22,9,1,1,white);rect(23,10,1,2,white);rect(13,12,2,1,warm);return}
+ if(face==='unimpressed'){rect(14,10,3,1,white);rect(21,12,3,1,white);return}
+ if(face==='concerned'){rect(14,10,2,2,white);rect(22,10,2,2,white);rect(16,11,1,1,white);rect(21,11,1,1,white);rect(19,13,2,1,'#b6c7b8');return}
  if(face==='unsure'||face==='think'){rect(14,11,3,1,white);rect(21,10,3,2,white);rect(22,11,1,1,'#202622');return}
  if(face==='tired'){rect(14,11,3,1,white);rect(21,12,3,1,white);rect(18,13,2,2,'#b9c6b7');return}
  if(face==='eat'){rect(14,11,3,1,white);rect(21,11,3,1,white);if(Math.floor(t*5)%2)rect(18,13,3,1,'#bba597');else rect(19,13,1,2,'#ead6b8');return}
@@ -195,7 +200,7 @@ function drawFace(face,t,blink){
 }
 function drawCat(t){
  const moving=!!s.target||s.mode==='chase'||s.mode==='laser';
- const walk=s.mode==='walk',scale=3.15,scalePx=3;
+ const walk=s.mode==='walk',scalePx=3;
  const frameN=Math.floor(t*(walk?7:12));
  let lift=moving&&!reduced.matches?(frameN%4===1||frameN%4===2?3:0):0;
  if(!reduced.matches&&['dance','happy','call','pet','wake'].includes(s.mode))lift+=Math.max(0,Math.round(Math.sin((t-s.since)*12)*4));
@@ -257,14 +262,16 @@ function drawEffects(t){
  }
 }
 function paint(t){
- drawRoom(t,env);drawCat(t);drawEffects(t);
+ const key=[env.phase,env.season,env.weather,s.mode==='sleep',s.mode==='charge',s.food?.type||''].join('|');
+ if(cacheCtx){if(key!==cacheKey||t-cacheTime>=.22){const original=ctx;ctx=cacheCtx;drawRoom(t,env);ctx=original;cacheKey=key;cacheTime=t}ctx.imageSmoothingEnabled=false;ctx.drawImage(roomCache,0,0)}else drawRoom(t,env);
+ drawCat(t);drawEffects(t);
  // Transparent accessible hit target follows the pixel sprite exactly enough for touch/keyboard.
  const boxW=86,boxH=62;
  sprite.style.left=(clamp(s.x-boxW/2,0,W-boxW)/W*100)+'%';
  sprite.style.top=(clamp(s.y-boxH,0,H-boxH)/H*100)+'%';
  sprite.style.width=(boxW/W*100)+'%';sprite.style.height=(boxH/H*100)+'%';
 }
-const faceLabels={neutral:'평온',happy:'기쁨',content:'편안',surprise:'놀람',unsure:'의문',think:'생각 중',tired:'피곤',eat:'식사 중',sleep:'수면'};
+const faceLabels={neutral:'평온',happy:'기쁨',content:'편안',surprise:'놀람',unsure:'의문',think:'생각 중',tired:'피곤',eat:'식사 중',sleep:'수면',wink:'윙크',unimpressed:'시큰둥',concerned:'걱정'};
 function displayMode(){return s.thinking?'think':s.t<s.talkUntil&&s.mode==='idle'?'talk':s.mode}
 function updateUI(force=false){
  const mode=displayMode();stage.dataset.petMode=mode;
@@ -286,9 +293,9 @@ function loop(now){
  if(!lastTime)lastTime=now;
  model.tick(Math.min(.15,(now-lastTime)/1000));lastTime=now;
  if(now-lastPaint>=32){
-  if(!document.body.classList.contains('reader-active')||expanded)paint(s.t);lastPaint=now;
+  if((!document.body.classList.contains('reader-active')&&(roomVisible||expanded))||expanded)paint(s.t);lastPaint=now;
  }
- if(now-lastUI>=240){env=environment();updateUI();lastUI=now}
+ if(now-lastEnv>=5000){env=environment();lastEnv=now}if(now-lastUI>=240){updateUI();lastUI=now}
  consumeEvents();if(Date.now()-lastSaved>=12000)save();
  raf=requestAnimationFrame(loop);
 }
@@ -300,6 +307,7 @@ function perform(action,arg,announce=true){
  if(action==='food-menu'){
   const open=foodTray.hidden;foodTray.hidden=!open;foodButton?.setAttribute('aria-expanded',String(open));if(open)foodTray.querySelector('button')?.focus({preventScroll:true});sound('soft');return true;
  }
+ if(action==='reset-pet'){if(window.confirm('현재 기기의 #AGI 돌봄 수치와 기록을 초기화할까요? 채팅 기록은 그대로 유지됩니다.'))resetPet();return true}
  if(action==='feed'){foodTray.hidden=true;foodButton?.setAttribute('aria-expanded','false')}
  if(action==='status'){const msg='포만감 '+Math.round(s.stats.food)+', 에너지 '+Math.round(s.stats.energy)+', 기분 '+Math.round(s.stats.mood)+', 청결 '+Math.round(s.stats.clean)+', 친밀도 '+Math.round(s.stats.bond)+'.';if(liveCaption)liveCaption.textContent=msg;s.caption=msg;updateUI(true);return true}
  const result=model.action(action,arg);feedback(announce);return result;
@@ -309,6 +317,7 @@ function coords(e){
  return {x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height};
 }
 function catHit(p){return Math.abs(p.x-s.x)<45&&p.y>=s.y-63&&p.y<=s.y+9}
+function hotspot(p){const x=p.x,y=p.y;if(x>=105&&x<=135&&y>=200&&y<=218)return 'food-menu';if(x>=328&&x<=376&&y>=191&&y<=216)return 'charge';if(x>=18&&x<=103&&y>=146&&y<=184)return 'sleep';if(x>=280&&x<=374&&y>=98&&y<=155)return 'read';if(x>=280&&x<=308&&y>=174&&y<=190)return 'ball';if(x>=18&&x<=245&&y>=20&&y<=114)return 'window';return null}
 stage.addEventListener('pointerdown',e=>{
  if(e.button!==undefined&&e.button!==0)return;
  const p=coords(e);if(!p)return;
@@ -323,7 +332,7 @@ stage.addEventListener('pointermove',e=>{
  const p=coords(e);if(!p)return;
  const d=Math.hypot(p.x-pointer.last.x,p.y-pointer.last.y);pointer.travel+=d;pointer.last=p;
  const now=performance.now();
- if(pointer.cat&&pointer.travel>=7&&now-pointer.lastAt>145){
+ if(pointer.cat&&d>=1.5&&pointer.travel>=7&&now-pointer.lastAt>145){
   if(catHit(p)||pointer.travel<40){if(model.pet(true)){pointer.strokes++;pointer.lastAt=now;feedback(false)}}
  }else if(!pointer.cat&&pointer.travel>=6&&now-pointer.lastAt>90){model.point(p.x,p.y,true);pointer.lastAt=now}
 });
@@ -331,7 +340,8 @@ function endPointer(e,cancel=false){
  if(!pointer||pointer.id!==e.pointerId)return;
  const p=pointer;pointer=null;try{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId)}catch{}
  if(!cancel&&p.cat&&p.strokes===0){perform('pet')}
- if(!cancel&&!p.cat)feedback(false);
+ if(!cancel&&p.cat&&p.strokes>=5&&s.mode!=='sleep'){model.action('roll');s.caption='골골··· 기분이 좋아서 잠시 뒹굴겠습니다, 냥.';feedback(true)}
+ if(!cancel&&!p.cat){const action=p.travel<8&&!s.laser&&!s.ball?hotspot(p.start):null;if(action)perform(action);else feedback(false)}
 }
 stage.addEventListener('pointerup',e=>endPointer(e));stage.addEventListener('pointercancel',e=>endPointer(e,true));stage.addEventListener('lostpointercapture',e=>endPointer(e,true));
 sprite.addEventListener('click',e=>{if(e.detail===0){e.preventDefault();perform('pet')}});
@@ -395,6 +405,7 @@ window.AGIPet={
  resetChat(){s.thinking=false;s.talkUntil=0;updateUI()},
  inspect:()=>({mode:s.mode,stats:{...s.stats},sound:s.sound,position:{x:s.x,y:s.y},interactions:s.interactions})
 };
+if(typeof window.IntersectionObserver==='function'){const io=new window.IntersectionObserver(entries=>{roomVisible=entries.some(x=>x.isIntersecting);if(roomVisible)paint(s.t)},{rootMargin:'100px'});io.observe(stage)}
 panel.classList.add('agi-pet-ready');canvas.hidden=false;tools.hidden=false;stats.hidden=false;petFooter.hidden=false;
 soundButton.hidden=false;expandButton.hidden=false;
 env=environment();updateSound();updateUI(true);paint(s.t);start();
