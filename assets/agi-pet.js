@@ -13,9 +13,10 @@ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
 const model=Core.create({saved:load()});const s=model.state;
 const caption=$('agi-pet-caption'),liveCaption=$('agi-pet-announcement'),modeLabel=$('agi-pet-mode'),clockLabel=$('agi-pet-clock'),foodTray=$('agi-food-tray'),foodButton=panel.querySelector('[data-pet-action="food-menu"]'),sleepButton=panel.querySelector('[data-pet-action="sleep"]'),laserButton=panel.querySelector('[data-pet-action="laser"]'),soundButton=$('agi-pet-sound'),expandButton=$('agi-pet-expand'),statRows=[...panel.querySelectorAll('[data-pet-stat]')];
-const tools=$('agi-pet-tools'),stats=$('agi-pet-stats'),petFooter=$('agi-pet-footer');
+const tools=$('agi-pet-tools'),careToggle=$('agi-care-toggle'),petFooter=$('agi-pet-footer');
 let raf=0,lastTime=0,lastPaint=0,lastUI=0,lastSaved=Date.now(),lastCaption='',lastMode='',lastClock='',pointer=null,expanded=false,hiddenAt=0,lastSoundAt=0;
-let audio=null,master=null;
+let audio=null,master=null,voiceJob=null,voiceTimer=null;
+const voiceNodes=new Set();
 const soundNotes={
  step:[[392,.047,0,'triangle',.035]],pet:[[659,.045,0,'triangle',.065],[784,.058,.055,'triangle',.055],[988,.073,.115,'triangle',.045]],
  purr:[[110,.075,0,'triangle',.03],[147,.045,.045,'triangle',.02]],
@@ -38,7 +39,7 @@ function unlock(){
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }catch{}
 }
-function tone(freq,dur,offset,type,vol){
+function tone(freq,dur,offset,type,vol,voiced=false){
  if(!audio||audio.state!=='running'||!s.sound||!master)return;
  const t=audio.currentTime+Math.max(.005,offset||0);
  try{
@@ -46,7 +47,8 @@ function tone(freq,dur,offset,type,vol){
   osc.type=type||'triangle';osc.frequency.value=freq;
   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+.006);gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
   osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+dur+.012);
-  osc.onended=()=>{osc.disconnect();gain.disconnect()};
+  if(voiced)voiceNodes.add(osc);
+  osc.onended=()=>{voiceNodes.delete(osc);osc.disconnect();gain.disconnect()};
  }catch{}
 }
 function sound(name){
@@ -55,19 +57,69 @@ function sound(name){
  lastSoundAt=now;
  (soundNotes[name]||soundNotes.soft).forEach(a=>tone(...a));
 }
-function speak(text,mood){
- if(!s.sound||!audio||audio.state!=='running'||document.hidden)return;
- const chars=String(text||'').replace(/\s/g,'').slice(0,13).split('');
- const base=mood==='gentle'?230:mood==='playful'?315:mood==='apology'?252:275;
- for(let i=0;i<Math.min(9,chars.length);i++){
-  const n=chars[i].charCodeAt(0),f=base+[0,29,58,96,121,152][n%6];
-  tone(f,.034,i*.072,i%3===0?'square':'triangle',mood==='gentle'?.028:.038);
+// Original, phoneme-shaped character voice. Text advances in lockstep with each blip.
+function finishSpeech(){
+ if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null}
+ const job=voiceJob;voiceJob=null;
+ for(const node of voiceNodes){try{node.stop()}catch{}}
+ voiceNodes.clear();
+ if(job){s.talkUntil=s.t;try{job.render?.(job.text,true)}catch{}}
+ panel.classList.remove('agi-voice-active');
+}
+function speechPitch(ch,index,mood){
+ const n=ch.codePointAt(0)||0;
+ const base=mood==='gentle'?345:mood==='playful'?475:mood==='apology'?370:415;
+ const contour=[0,1,-1,2,0,-2,1,0][index%8];
+ if(n>=0xAC00&&n<=0xD7A3){
+  const v=n-0xAC00,onset=Math.floor(v/588),vowel=Math.floor((v%588)/28),coda=v%28;
+  const steps=[0,2,4,1,3,-2,2,5,-1,3,0,4,1,-3,2,0,3,5,-2,1,4];
+  const f=base*Math.pow(2,(steps[vowel]+contour+(onset%3-1)*.55)/12);
+  return {f,d:coda?.039:.031,tail:coda?f*.81:f*1.12};
  }
+ const f=base*Math.pow(2,((n%7)-3+contour)/12);
+ return {f,d:.032,tail:f*1.12};
+}
+function voiceGlyph(ch,index,mood){
+ if(!/[\p{L}\p{N}]/u.test(ch))return;
+ const a=speechPitch(ch,index,mood),vol=mood==='gentle'?.026:.038;
+ tone(a.f,a.d,0,'triangle',vol,true);
+ tone(a.f*1.003,.020,.004,'square',vol*.31,true);
+ tone(a.tail,.017,.023,'triangle',vol*.29,true);
+}
+function speak(text,mood,render){
+ finishSpeech();
+ const full=String(text||'');
+ const chars=Array.from(full);
+ if(!chars.length||document.hidden||reduced.matches){render?.(full,true);return}
+ const audible=!!s.sound&&!!audio&&audio.state==='running';
+ // Short sentences get syllable-by-syllable speech; long articles use small clusters.
+ const batch=Math.max(1,Math.ceil(chars.length/(audible?215:55)));
+ const base=audible?(mood==='gentle'?47:mood==='playful'?34:39):18;
+ const job={text:full,chars,index:0,render,mood,batch,base,audible};voiceJob=job;
+ panel.classList.add('agi-voice-active');
+ s.talkUntil=s.t+12;
+ function step(){
+  if(voiceJob!==job)return;
+  if(document.hidden){finishSpeech();return}
+  const from=job.index,to=Math.min(chars.length,from+batch),part=chars.slice(from,to);
+  job.index=to;
+  try{job.render?.(chars.slice(0,to).join(''),to===chars.length)}catch{finishSpeech();return}
+  const glyph=part.find(c=>/[\p{L}\p{N}]/u.test(c));
+  if(job.audible&&s.sound&&glyph)voiceGlyph(glyph,from,mood);
+  const end=part[part.length-1]||'';
+  const pause=/[.!?。！？\n]/.test(end)?(audible?90:26):/[,，:;·…]/.test(end)?(audible?32:8):0;
+  if(to>=chars.length){
+   voiceJob=null;voiceTimer=null;s.talkUntil=s.t+.1;panel.classList.remove('agi-voice-active');return;
+  }
+  s.talkUntil=Math.max(s.talkUntil,s.t+.2);
+  voiceTimer=setTimeout(step,base+pause);
+ }
+ step();
 }
 function updateSound(){
  if(!soundButton)return;
  soundButton.setAttribute('aria-pressed',String(s.sound));soundButton.textContent=s.sound?'소리 ON':'소리 OFF';
- soundButton.title=s.sound?'8비트 효과음 끄기':'8비트 효과음 켜기';
+ soundButton.title=s.sound?'캐릭터 발화음과 효과음 끄기':'캐릭터 발화음과 효과음 켜기';
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(model.save()))}catch{}lastSaved=Date.now()}
 function resetPet(){
@@ -139,43 +191,106 @@ function drawPlant(x,y,e){
 }
 function drawRoom(t,e){
  ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1;
- rect(0,0,W,H,'#eaeee5');
- // Wallpaper and muted checkerboard floor.
- for(let y=0;y<129;y+=12){rect(0,y,W,1,'#dde3d8');for(let x=0;x<W;x+=12)rect(x,y,1,12,'#e2e7dc')}
- rect(0,123,W,3,'#788981');rect(0,126,W,4,'#b6c0b4');rect(0,130,W,102,'#cdd6c8');
- for(let y=130,row=0;y<H;y+=19,row++)for(let x=0,col=0;x<W;x+=40,col++){rect(x,y,40,19,(row+col)%2?'#dbe1d5':'#d1dbcd');rect(x,y,40,1,'#bbc7ba');rect(x,y,1,19,'#bbc7ba')}
- rect(0,225,W,7,'#bac8b9');rect(0,225,W,1,'#9faf9f');
+ const metal='#b8cbd1',shadow='#617b86',deep='#293f4d',cyan='#7ce3ec',light='#eaf5f5',pink='#cfa4d5',night=e.phase==='night';
+ // A white-alloy control bay with a panoramic city window and recessed conduits.
+ rect(0,0,W,H,'#dce7ea');
+ rect(0,0,W,9,'#607985');rect(0,9,W,3,'#aabfc7');rect(0,12,W,1,'#edf7f8');
+ for(let i=0;i<8;i++){const x=i*57;rect(x,13,1,109,'#b4c8ce');rect(x+1,13,1,109,'#edf4f4')}
+ rect(0,14,9,110,'#90a7af');rect(2,20,2,94,'#cceef0');rect(5,26,1,82,cyan);
+ rect(390,14,10,110,'#90a7af');rect(394,20,2,94,'#e6f3f2');
+ for(let i=0;i<5;i++){rect(388,32+i*16,2,6,'#526e7a')}
+ // Deep window aperture, original weather-reactive Cross City skyline, HUD brackets.
+ frame(12,14,241,107,'#7a929e','#4a6574','#e8f5f5');
  drawWindow(e,t);
- // Wall shelving and tiny archive labels.
- frame(270,23,109,39,'#c6d0c4','#65776b','#f0f3e8');rect(273,55,103,3,'#728776');
- const bookColors=['#859d96','#a2a88e','#c5bba5','#708b9e','#b19ba4','#79958b'];
- for(let i=0;i<12;i++){let xx=275+i*8,hh=15+(i*7)%15;rect(xx,54-hh,6,hh,bookColors[i%6]);rect(xx+1,55-hh,1,hh-2,'#e0e5d9');rect(xx+2,50,3,2,'#65776b')}
- frame(281,73,89,23,'#e4eae0','#829386','#f2f5ed');pixelText('CITYNET / 2086',287,78,'#617568',7);rect(290,89,70,1,'#b3c1b2');
- // Desk with a live miniature terminal and papers.
- rect(279,128,93,4,'#778a7f');rect(278,125,96,3,'#eef1e5');rect(282,132,90,4,'#9dae9f');rect(285,136,5,19,'#677e70');rect(364,136,5,19,'#677e70');
- frame(294,99,48,23,'#839a96','#4f6461','#d7e4dd');rect(297,102,42,17,'#30443e');
- for(let i=0;i<4;i++){rect(300,105+i*3,18+(i*9)%17,1,i===0?'#b4d2b3':'#88a994')}
- if(Math.floor(t*1.5)%2===0)rect(324,114,3,2,'#d6e5c9');
- rect(314,122,8,3,'#596c61');rect(307,125,23,2,'#596c61');
- rect(347,117,17,7,'#adb9ab');rect(347,117,17,1,'#f2f4e9');rect(349,119,10,1,'#829487');rect(351,121,8,1,'#829487');
- // Plant and a softly lit bed.
- drawPlant(255,116,e);rect(16,184,86,7,'#bac7b9');
- frame(17,146,86,33,'#99b2a3','#6a8476','#d1e1cf');rect(21,150,78,25,'#d4e1d0');rect(21,162,78,13,'#b4cab7');rect(24,153,23,8,'#ecf0dd');rect(24,152,23,1,'#a8baaa');rect(22,178,77,3,'#687f71');
- rect(21,181,4,5,'#596e63');rect(95,181,4,5,'#596e63');
- // Central rug, food bowl, charger and a small ball rack.
- polygon([[151,157],[257,157],[282,206],[132,206]],'#a6baac');
- polygon([[154,160],[254,160],[277,203],[137,203]],'#c4d5c4');
- polygon([[158,164],[250,164],[270,199],[144,199]],'#b9cdbb');
- for(let i=0;i<10;i++){rect(142+i*13,205,5,2,'#8ea794')}
- rect(102,212,35,5,'#aebdad');polygon([[105,204],[135,204],[131,213],[109,213]],'#6e8982');rect(105,204,30,3,'#e2eae0');rect(110,205,20,2,'#9bad9c');
- frame(328,191,47,24,'#9caf9f','#627969','#d5e2d1');rect(333,195,37,16,'#788e80');rect(338,198,28,10,'#a7bdab');
- rect(369,194,3,3,s.mode==='charge'?'#dbeab4':'#617a65');rect(344,210,12,2,'#576d60');pixelText('CHG',340,215,'#627768',6);
- frame(280,174,28,16,'#b5c6b6','#758b7a','#e9eee1');rect(282,177,24,5,'#90a696');rect(286,179,7,7,'#a88c83');rect(297,178,6,7,'#8b9ba9');rect(281,187,26,2,'#697f70');
- if(s.food){const f=s.food.type;const color=f==='tuna'?'#a47e77':f==='churu'?'#d1a68b':'#ad9167';for(let i=0;i<7;i++){const n=(i*7)%19;rect(111+n,202-(i%2)*2,3,3,color);rect(111+n,202-(i%2)*2,1,1,'#ead2a5')}}
- // Room light dims gently at night and when sleeping. The sprite remains readable.
- if(e.phase==='night'||s.mode==='sleep'){
-  ctx.globalAlpha=s.mode==='sleep'?.27:.16;rect(0,0,W,H,'#435367');ctx.globalAlpha=1;
-  rect(344,194,12,2,'#a7c4a1');if(s.mode==='sleep'){rect(15,119,5,8,'#e6dbab');rect(14,119,7,2,'#c7cbb0')}
+ rect(14,16,239,2,'#c8e4e8');rect(15,118,238,3,'#526f7e');rect(19,119,227,1,cyan);
+ for(const [x,y,dx,dy] of [[23,25,1,1],[239,25,-1,1],[23,108,1,-1],[239,108,-1,-1]]){
+  rect(Math.min(x,x+dx*9),y,10,1,'#c4f7f6');rect(x,Math.min(y,y+dy*6),1,7,'#c4f7f6');
+ }
+ ctx.globalAlpha=.7;
+ pixelText('CROSS / 2086',27,27,'#e8fcfd',6);
+ rect(27,35,26,1,'#a9eaf2');rect(27,37,11,1,'#d6fafa');
+ rect(210,29,18,1,'#d0f3f5');rect(217,31,11,1,'#d0f3f5');
+ ctx.globalAlpha=1;
+ // Server columns, illuminated cartridge bank and status signals.
+ rect(258,17,5,107,'#819ba7');rect(259,18,1,103,'#e7f1f0');rect(260,23,1,95,cyan);
+ frame(270,18,111,62,'#829aa7','#4b6575','#dfeef1');
+ rect(274,23,103,51,'#3d5261');
+ for(let i=0;i<10;i++){const x=278+i*9;const col=i%3===0?'#8ba8bf':i%3===1?'#a1c2cb':'#a5a9c7';
+  rect(x,29,7,38,'#263e4e');rect(x+1,30,5,35,col);rect(x+1,30,1,35,'#dcecf0');rect(x+2,34,3,2,i%4===0?pink:cyan);
+  rect(x+2,40,3,15,'#708b9e');rect(x+2,57,3,4,'#354e60');rect(x+2,62,3,1,'#f3f5ee');
+ }
+ rect(274,25,103,1,'#688c9b');rect(274,70,103,1,cyan);rect(275,75,6,2,'#8be7db');
+ pixelText('ARCHIVE / NODE 01',285,20,'#d4ecf1',6);
+ // Side wall diagnostics, thin light track and recessed ventilation.
+ rect(9,124,W-18,3,'#78929e');rect(0,127,W,3,'#b7cdd2');
+ rect(12,124,99,1,cyan);rect(115,124,138,1,'#c7e2e8');rect(265,124,122,1,cyan);
+ for(let x=17;x<251;x+=8)rect(x,128,5,1,'#91aab3');
+ // Perspective floor in large brushed-alloy panels, inset power conduits.
+ rect(0,130,W,102,'#c5d5da');
+ polygon([[0,130],[400,130],[400,232],[0,232]],'#c5d5da');
+ for(let i=0;i<5;i++){
+  const y=[130,148,169,196,225][i];rect(0,y,W,1,'#91aab4');if(y+1<H)rect(0,y+1,W,1,'#e8f1f1');
+ }
+ for(let i=-4;i<=4;i++){
+  const x0=200+i*37,x1=200+i*87;
+  line(x0,130,x1,231,'#a5bbc4');
+ }
+ polygon([[0,213],[400,213],[400,225],[0,225]],'#a0b8c1');
+ rect(0,216,W,2,'#6c8d9d');rect(0,218,W,1,'#a7edf1');rect(0,224,W,1,'#edf7f4');
+ // Holographic command console with floating translucent displays.
+ polygon([[275,120],[363,120],[376,129],[270,129]],'#dfeef1');
+ rect(270,129,106,5,'#587581');rect(273,134,100,4,'#9cb7c1');
+ polygon([[282,138],[291,138],[288,157],[282,157]],'#7899a6');
+ polygon([[357,138],[366,138],[366,157],[360,157]],'#7899a6');
+ rect(282,156,8,2,'#486776');rect(359,156,8,2,'#486776');
+ rect(276,130,93,1,cyan);rect(280,131,25,1,'#e4ffff');
+ rect(312,116,23,6,'#536e7b');rect(308,121,31,3,'#7997a6');rect(315,119,17,1,cyan);
+ ctx.globalAlpha=.91;frame(286,85,76,31,'#436f83','#6babb9','#d0fafb');ctx.globalAlpha=1;
+ rect(289,88,70,25,'#234b61');rect(289,88,70,1,'#b5faff');rect(290,112,68,1,'#72dbe9');
+ for(let i=0;i<5;i++){rect(293,92+i*4,16+(i*13)%21,1,i===0?'#e1f7f3':'#8fdce7')}
+ rect(334,91,20,17,'#346077');for(let i=0;i<5;i++){const hh=3+(i*7+Math.floor(t*2))%11;rect(337+i*3,105-hh,2,hh,i%2?pink:cyan)}
+ const scan=90+(reduced.matches?0:Math.floor(t*9)%21);ctx.globalAlpha=.24;rect(290,scan,67,2,'#d9ffff');ctx.globalAlpha=1;
+ // Two smaller floating telemetry tiles, no physical keyboard.
+ frame(273,94,10,18,'#75b1c5','#548a9c',null);rect(275,97,6,2,'#b3f4f7');rect(275,101,4,1,light);rect(275,104,5,1,light);
+ frame(366,94,15,19,'#a09aba','#7786aa',null);rect(369,97,8,1,'#e7e3fa');rect(369,101,5,1,'#e1ddf8');rect(369,105,9,2,'#d2b4e5');
+ // Rest pod: a low capsule instead of a domestic bed, with an open glass canopy.
+ rect(14,183,91,6,'#9eafb8');polygon([[17,174],[100,174],[108,182],[10,182]],'#758d9a');
+ frame(17,148,86,31,'#8ca8b5','#496675','#eaf4f5');
+ rect(21,153,78,21,'#adcbd5');rect(24,156,72,15,'#cfe5e9');rect(22,172,76,2,cyan);
+ polygon([[21,147],[26,137],[40,134],[89,134],[100,141],[103,148],[99,148],[95,142],[88,139],[41,139],[30,143],[27,148]],'#658b9e');
+ ctx.globalAlpha=.48;polygon([[29,143],[41,139],[88,139],[96,145],[97,151],[27,151]],'#c0eff5');ctx.globalAlpha=1;
+ rect(26,143,2,7,'#c7f3fa');rect(42,139,44,1,'#d6f8fa');rect(19,178,83,2,'#496c7d');rect(23,179,74,1,cyan);
+ rect(20,181,6,3,'#4b6978');rect(95,181,6,3,'#4b6978');
+ pixelText('REST / 01',44,182,'#476876',5);
+ // Central recessed service/hover pad, with circuit lines embedded in the floor.
+ polygon([[153,156],[251,156],[281,207],[130,207]],'#829fac');
+ polygon([[156,159],[248,159],[276,204],[135,204]],'#b4cbd2');
+ polygon([[160,163],[244,163],[268,200],[143,200]],'#cbdde0');
+ line(155,159,135,203,'#87eef1');line(250,159,275,203,'#87eef1');
+ rect(161,160,81,1,'#d5faf8');rect(146,201,119,1,'#7fcbd5');
+ const pulse=reduced.matches?1:Math.floor(t*4)%5;
+ for(let i=0;i<6;i++){rect(159+i*16,205,8,1,i===pulse?cyan:'#6f99ab')}
+ rect(198,181,15,1,'#9cbac5');rect(205,173,1,17,'#9cbac5');
+ // Smart feeding station and recessed tray.
+ rect(100,211,40,5,'#849fae');polygon([[105,200],[135,200],[139,206],[134,213],[106,213],[101,206]],'#56798b');
+ rect(105,203,30,5,'#b8d4df');rect(108,203,24,3,'#eaf7f5');rect(108,210,23,1,cyan);
+ rect(104,205,2,2,pink);rect(134,205,2,2,cyan);
+ if(s.food){const f=s.food.type,color=f==='tuna'?'#b88c94':f==='churu'?'#d7b49c':'#bd9e72';for(let i=0;i<7;i++){const n=i*7%19;rect(111+n,201-i%2*2,3,3,color);rect(111+n,201-i%2*2,1,1,'#efdcc1')}}
+ // Electromagnetic charging dock and modular toy compartment.
+ polygon([[331,188],[372,188],[381,197],[381,212],[321,212],[321,197]],'#637f8f');
+ polygon([[333,191],[370,191],[377,198],[377,207],[325,207],[325,198]],'#acc5d1');
+ polygon([[340,194],[364,194],[372,201],[364,207],[340,207],[332,201]],s.mode==='charge'?'#94edf0':'#769eaf');
+ rect(341,198,23,1,'#d4fafa');rect(341,204,23,1,cyan);
+ rect(326,210,49,2,'#415f73');rect(332,211,37,1,s.mode==='charge'?pink:cyan);
+ pixelText('CHARGE',336,215,'#486b7d',6);
+ frame(280,174,28,16,'#b1c8d0','#648593','#edf5f4');
+ rect(283,177,22,10,'#537483');rect(286,180,7,6,'#bd92ad');rect(297,178,6,8,'#83c7d6');rect(282,187,24,1,cyan);
+ // Ambient strip lighting changes with the window; sleep leaves low guide lights.
+ if(night||s.mode==='sleep'){
+  ctx.globalAlpha=s.mode==='sleep'?.30:.17;rect(0,0,W,H,'#263d59');ctx.globalAlpha=1;
+  rect(13,125,100,1,'#78d1df');rect(267,125,118,1,'#78d1df');
+  rect(332,211,37,1,'#89edf0');rect(23,179,74,1,'#83d6e0');
+  if(s.mode==='sleep'){rect(41,140,43,1,'#b8edf0');rect(15,121,7,1,'#ad9acb')}
  }
 }
 const bodyRows=[
@@ -200,41 +315,33 @@ function drawFace(face,t,blink){
 }
 function drawCat(t){
  const moving=!!s.target||s.mode==='chase'||s.mode==='laser';
- const walk=s.mode==='walk',scalePx=3;
- const frameN=Math.floor(t*(walk?7:12));
- let lift=moving&&!reduced.matches?(frameN%4===1||frameN%4===2?3:0):0;
- if(!reduced.matches&&['dance','happy','call','pet','wake'].includes(s.mode))lift+=Math.max(0,Math.round(Math.sin((t-s.since)*12)*4));
+ // Canonical legless loaf silhouette. Movement is a smooth hover, not a walk cycle.
+ const scalePx=3;
+ let lift=moving&&!reduced.matches?3+Math.round(Math.sin(t*9)*2):0;
+ if(!reduced.matches&&['dance','happy','call','pet','wake'].includes(s.mode))lift+=Math.max(0,Math.round(Math.sin((t-s.since)*11)*4));
  const cx=Math.round(s.x),cy=Math.round(s.y);
- // Pixel shadow stays on the floor.
- ctx.globalAlpha=.28;rect(cx-25,cy+2,49,4,'#718777');rect(cx-20,cy,39,8,'#718777');ctx.globalAlpha=1;
+ ctx.globalAlpha=moving?.19:.25;rect(cx-27,cy+2,54,3,'#536e80');rect(cx-20,cy,40,6,'#536e80');ctx.globalAlpha=1;
  ctx.save();ctx.translate(cx,cy-lift);ctx.scale(s.dir===-1?-1:1,1);
  let scaleY=1,scaleX=1;
  if(!reduced.matches){
   if(s.mode==='sleep')scaleY=.81+(Math.sin(t*2)+1)*.025;
   if(s.mode==='stretch'){scaleX=1.15;scaleY=.78}
   if(s.mode==='pet'){scaleY=.91+(Math.sin(t*7)+1)*.035}
-  if(s.mode==='roll'){ctx.rotate(Math.sin((t-s.since)*4)*.23)}
+  if(s.mode==='roll')ctx.rotate(Math.sin((t-s.since)*4)*.23);
   if(s.mode==='dance')ctx.rotate(Math.sin(t*8)*.09);
   if(s.mode==='eat')scaleY=.94+(Math.sin(t*7)+1)*.025;
+  if(s.mode==='groom'||s.mode==='clean')ctx.rotate(Math.sin(t*5)*.035);
  }
- ctx.scale(scaleX*scalePx,scaleY*scalePx);ctx.translate(-16,-18);
- const black='#171c19',edge='#2f3d32';
- // Tail is separately animated while preserving the original loaf silhouette.
- const wag=!reduced.matches?Math.floor(t*(moving?9:s.mode==='pet'?10:3))%4:0;
- const tailY=moving?8+(wag%2):s.mode==='sleep'?12:10+(wag===1?-1:wag===3?1:0);
+ ctx.scale(scaleX*scalePx,scaleY*scalePx);ctx.translate(-16,-16);
+ const black='#171c19';
+ const wag=!reduced.matches?Math.floor(t*(moving?8:s.mode==='pet'?10:3))%4:0;
+ const tailY=moving?9+(wag%2):s.mode==='sleep'?11:10+(wag===1?-1:wag===3?1:0);
  rect(1,tailY,5,1,black);rect(0,tailY+1,8,2,black);rect(0,tailY+3,3,1,black);rect(5,tailY+2,4,1,black);
- // Body from the established CITYNET pixel mascot.
  bodyRows.forEach((runs,y)=>runs.forEach(([x,w])=>rect(x,y,w,1,black)));
- if(moving||['dance','stretch','wake'].includes(s.mode)){
-  const f=frameN%4;const back=10+(f===1?-2:f===3?2:0),front=21+(f===1?2:f===3?-2:0);
-  rect(back,15,3,3,black);rect(front,15,3,3,black);
-  rect(back+(f%2?1:-1),17,4,1,black);rect(front+(f%2?-1:1),17,4,1,black);
- }else{rect(11,15,4,1,black);rect(22,15,3,1,black)}
- if(s.mode==='groom'||s.mode==='clean'){rect(20,13,4,2,edge);rect(22,12,2,1,black)}
- if(s.mode==='roll'){rect(13,14,9,1,'#26342a')}
  const blink=s.mode!=='sleep'&&!reduced.matches&&t%5.8>5.64;
  let face=s.mode==='sleep'?'sleep':s.mode==='eat'?'eat':s.thinking&&s.mode==='idle'?'think':s.stats.energy<33&&s.face==='neutral'?'tired':s.face;
  drawFace(face,t,blink);
+ if(voiceJob&&s.mode!=='sleep'&&s.mode!=='eat'&&Math.floor(t*15)%3!==0){rect(19,13,1+(Math.floor(t*10)%2),1,'#b7d5d2')}
  ctx.restore();
 }
 function drawEffects(t){
@@ -272,7 +379,7 @@ function paint(t){
  sprite.style.width=(boxW/W*100)+'%';sprite.style.height=(boxH/H*100)+'%';
 }
 const faceLabels={neutral:'평온',happy:'기쁨',content:'편안',surprise:'놀람',unsure:'의문',think:'생각 중',tired:'피곤',eat:'식사 중',sleep:'수면',wink:'윙크',unimpressed:'시큰둥',concerned:'걱정'};
-function displayMode(){return s.thinking?'think':s.t<s.talkUntil&&s.mode==='idle'?'talk':s.mode}
+function displayMode(){return s.thinking?'think':voiceJob&&s.mode!=='sleep'?'talk':s.t<s.talkUntil&&s.mode==='idle'?'talk':s.mode}
 function updateUI(force=false){
  const mode=displayMode();stage.dataset.petMode=mode;
  if(modeLabel&&lastMode!==mode){modeLabel.textContent=Core.labels[mode]||mode;lastMode=mode}
@@ -302,14 +409,19 @@ function loop(now){
 function start(){if(!raf&&!document.hidden){lastTime=0;raf=requestAnimationFrame(loop)}}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTime=0}
 function feedback(announce=true){consumeEvents();updateUI(true);paint(s.t);save();if(announce&&liveCaption)liveCaption.textContent=s.caption}
+function setCareOpen(open){
+ if(!tools)return;tools.hidden=!open;
+ if(careToggle){careToggle.setAttribute('aria-expanded',String(open));careToggle.textContent=open?'돌봄 닫기 −':'돌봄 열기 +'}
+ if(!open&&foodTray){foodTray.hidden=true;foodButton?.setAttribute('aria-expanded','false')}
+}
 function perform(action,arg,announce=true){
  unlock();
  if(action==='food-menu'){
-  const open=foodTray.hidden;foodTray.hidden=!open;foodButton?.setAttribute('aria-expanded',String(open));if(open)foodTray.querySelector('button')?.focus({preventScroll:true});sound('soft');return true;
+  const open=foodTray.hidden;if(open)setCareOpen(true);foodTray.hidden=!open;foodButton?.setAttribute('aria-expanded',String(open));if(open)foodTray.querySelector('button')?.focus({preventScroll:true});sound('soft');return true;
  }
- if(action==='reset-pet'){if(window.confirm('현재 기기의 #AGI 돌봄 수치와 기록을 초기화할까요? 채팅 기록은 그대로 유지됩니다.'))resetPet();return true}
+ if(action==='reset-pet'){if(window.confirm('현재 기기의 #AGI 돌봄 상태를 초기화할까요? 채팅 기록은 그대로 유지됩니다.'))resetPet();return true}
  if(action==='feed'){foodTray.hidden=true;foodButton?.setAttribute('aria-expanded','false')}
- if(action==='status'){const msg='포만감 '+Math.round(s.stats.food)+', 에너지 '+Math.round(s.stats.energy)+', 기분 '+Math.round(s.stats.mood)+', 청결 '+Math.round(s.stats.clean)+', 친밀도 '+Math.round(s.stats.bond)+'.';if(liveCaption)liveCaption.textContent=msg;s.caption=msg;updateUI(true);return true}
+ if(action==='status'){s.caption=s.mode==='sleep'?'저전력 수면 모드입니다, 냥.':'현재 정상 가동 중입니다, 냥.';if(liveCaption)liveCaption.textContent=s.caption;updateUI(true);return true}
  const result=model.action(action,arg);feedback(announce);return result;
 }
 function coords(e){
@@ -348,9 +460,11 @@ sprite.addEventListener('click',e=>{if(e.detail===0){e.preventDefault();perform(
 panel.addEventListener('click',e=>{
  const btn=e.target.closest('[data-pet-action]');if(!btn||!panel.contains(btn))return;
  const action=btn.dataset.petAction,arg=btn.dataset.food;perform(action,arg);
+ if(action!=='food-menu'&&action!=='reset-pet'&&window.innerWidth<=820){setCareOpen(false);if(careToggle)careToggle.focus({preventScroll:true})}
 });
+careToggle?.addEventListener('click',()=>{setCareOpen(!!tools.hidden)});
 soundButton?.addEventListener('click',()=>{
- s.sound=!s.sound;if(s.sound){unlock();if(master)master.gain.value=.5;setTimeout(()=>sound('happy'),90)}else if(master)master.gain.value=0;
+ s.sound=!s.sound;if(s.sound){unlock();if(master)master.gain.value=.5;setTimeout(()=>sound('happy'),90)}else{if(master)master.gain.value=0;finishSpeech()}
  updateSound();save();
 });
 panel.addEventListener('pointerdown',()=>unlock(),{passive:true});
@@ -362,21 +476,21 @@ function setExpanded(on){
 }
 expandButton?.addEventListener('click',()=>setExpanded(!expanded));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded){e.preventDefault();e.stopPropagation();setExpanded(false)}},true);
-window.addEventListener('hashchange',()=>{if(expanded)setExpanded(false)});
+window.addEventListener('hashchange',()=>{finishSpeech();if(expanded)setExpanded(false)});
 panel.addEventListener('click',e=>{if(expanded&&e.target.closest('a[href^="#"]'))setExpanded(false)});
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){hiddenAt=Date.now();save();stop()}
+ if(document.hidden){finishSpeech();hiddenAt=Date.now();save();stop()}
  else{
   if(hiddenAt){const n=Core.normalizeSave(model.save(hiddenAt),Date.now());Object.assign(s.stats,n.stats);hiddenAt=0}
   env=environment();paint(s.t);updateUI(true);start();
  }
 });
-window.addEventListener('pagehide',()=>save());
+window.addEventListener('pagehide',()=>{finishSpeech();save()});
 window.addEventListener('pageshow',()=>{env=environment();paint(s.t);updateUI(true);start()});
 const cnorm=q=>String(q||'').normalize('NFKC').toLowerCase().replace(/[^가-힣a-z0-9]/g,'');
 function chatCommand(q){
  const c=cnorm(q).replace(/^(?:야옹봇아|야옹봇|agi야|agi님|agi|아기야|관리자님)(?=.)/,'');
- if(/(?:포만감|에너지|친밀도|청결도|기분수치|상태수치|배터리잔량|펫상태|펫스탯)(?:알려줘|어때|몇이야|확인|보고|보여줘)?$/.test(c)&&!/(기관|설정|세계관)/.test(c))return {text:'삐빅. 현재 가상 관리 상태입니다.\n포만감 '+Math.round(s.stats.food)+' / 에너지 '+Math.round(s.stats.energy)+' / 기분 '+Math.round(s.stats.mood)+' / 청결 '+Math.round(s.stats.clean)+' / 친밀도 '+Math.round(s.stats.bond)+'.',docs:[],casual:true,agiMood:'neutral',agiIntent:'pet-status'};
+ if(/(?:포만감|에너지|친밀도|청결도|기분수치|상태수치|배터리잔량|펫상태|펫스탯)(?:알려줘|어때|몇이야|확인|보고|보여줘)?$/.test(c)&&!/(기관|설정|세계관)/.test(c))return {text:s.mode==='sleep'?'삐빅. 저전력 수면 모드입니다, 냥.':'삐빅. 현재 정상 가동 중입니다. 돌봄 수치는 별도로 표시하지 않습니다, 냥.',docs:[],casual:true,agiMood:'neutral',agiIntent:'pet-status'};
  let action=null,arg=null,reply=null;
  if(/^(?:밥줘|밥줄게|밥먹어|밥먹자|사료줘|사료줄게|사료먹어|먹이줘|먹이줄게|간식줄게|간식먹어|간식줘)$/.test(c)){action='feed';arg='kibble'}
  else if(/^(?:츄르|츄루|참치)(?:줘|줄게|줄까|먹어|먹을래|받아|먹자|준다|먹인다)$/.test(c)){action='feed';arg=/참치/.test(c)?'tuna':'churu'}
@@ -401,12 +515,13 @@ function chatCommand(q){
 window.AGIPet={
  active:true,perform,chatCommand,
  thinking(on,preserve=false){if(on){if(preserve){s.thinking=true}else model.chatStart()}else{s.thinking=false}updateUI()},
- reply(text,mood,intent){model.chatEnd(mood,intent);if(intent!=='pet-command'&&intent!=='pet-status')speak(text,mood);feedback(false)},
- resetChat(){s.thinking=false;s.talkUntil=0;updateUI()},
+ reply(text,mood,intent,render){model.chatEnd(mood,intent);speak(text,mood,render);feedback(false)},
+ unlock,finishSpeech,
+ resetChat(){finishSpeech();s.thinking=false;s.talkUntil=0;updateUI()},
  inspect:()=>({mode:s.mode,stats:{...s.stats},sound:s.sound,position:{x:s.x,y:s.y},interactions:s.interactions})
 };
 if(typeof window.IntersectionObserver==='function'){const io=new window.IntersectionObserver(entries=>{roomVisible=entries.some(x=>x.isIntersecting);if(roomVisible)paint(s.t)},{rootMargin:'100px'});io.observe(stage)}
-panel.classList.add('agi-pet-ready');canvas.hidden=false;tools.hidden=false;stats.hidden=false;petFooter.hidden=false;
+panel.classList.add('agi-pet-ready');canvas.hidden=false;setCareOpen(false);if(careToggle)careToggle.hidden=false;petFooter.hidden=false;
 soundButton.hidden=false;expandButton.hidden=false;
 env=environment();updateSound();updateUI(true);paint(s.t);start();
 })();
