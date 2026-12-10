@@ -61,9 +61,11 @@ const supportResponses={
 const moodOf=id=>['sad','lonely','anxious','hug','listen','tired','vent','health','sleep_quality'].includes(id)?'gentle':['joke','laugh','praise','pet','performance','thanks_tease','romance','game','positive','surprise'].includes(id)?'playful':id==='anger'?'apology':'neutral';
 function create(api){
  const archive=api.archive,makeResult=api.result,state=api.state;
+ const workshop=window.AGIWorkshop?.create(api);
  let cstate;
  function reset(){
-  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[]};
+  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[],balanceHistory:[]};
+  workshop?.reset();
  }
  reset();
  const rememberText=t=>{cstate.recent.push(t);if(cstate.recent.length>25)cstate.recent.shift()};
@@ -75,6 +77,7 @@ function create(api){
   const v=pool[Math.floor(Math.random()*pool.length)];used.add(values.indexOf(v));cstate.used.set(key,used);rememberText(v);return v;
  }
  function nextFrom(key,arr){if(!arr?.length)return null;const n=(cstate.used.get('seq:'+key)||0);cstate.used.set('seq:'+key,n+1);return arr[n%arr.length]}
+ function shuffledFrom(key,arr){if(!arr?.length)return null;const k='deck:'+key;let deck=cstate.used.get(k);if(!Array.isArray(deck)||!deck.length){deck=arr.map((_,i)=>i);for(let i=deck.length-1;i>0;i--){const n=Math.floor(Math.random()*(i+1));[deck[i],deck[n]]=[deck[n],deck[i]]}const last=cstate.used.get(k+':last');if(deck.length>1&&deck.at(-1)===last)[deck[0],deck[deck.length-1]]=[deck.at(-1),deck[0]];cstate.used.set(k,deck)}const idx=deck.pop();cstate.used.set(k+':last',idx);return arr[idx]}
  function setPending(kind,extra={}){cstate.pending={kind,turn:cstate.turn,...extra}}
  function emit(text,id='smalltalk',opts={}){
   let t=String(text||'').trim();
@@ -128,15 +131,57 @@ function create(api){
   return emit(t,id,{suggestions,keepLong:id==='story'});
  }
  function socialById(id,q='',force=false){const d=byId.get(id);return d?askSocial(d,q,force):null}
+ function balanceSummary(){
+  const recent=cstate.balanceHistory.slice(-8);
+  if(!recent.length)return '아직 선택을 기록하지 않았습니다.';
+  const tags=recent.map(x=>x.tag).filter(Boolean);
+  return '지금까지 고르신 선택을 돌아보면 다음과 같습니다.\n· '+recent.slice(-4).map(x=>x.choice).join('\n· ')+(tags.length?'\n\n이번 게임에서 나온 주제는 '+[...new Set(tags)].slice(-4).join(', ')+'입니다. 정답이나 성격 판정이 아니라, 우리가 나눈 가상의 선택을 정리한 것입니다.':'');
+ }
+ function balanceFollow(raw,c){
+  const p=cstate.pending;if(!p||!['balanceReason','balanceCounter'].includes(p.kind))return null;
+  const a=p.a,n=p.n,other=1-n,selected=a[n+1];
+  if(/^(?:게임그만|밸런스게임그만|그만|게임종료|그만할래|안할래|취소|중단)$/.test(c)){cstate.pending=null;cstate.lastGame=null;return emit(balanceSummary()+'\n\n함께 고민해 주셔서 감사합니다! 다음에는 다른 이야기로 놀아 봅시다.','game',{keepLong:true,mood:'playful',suggestions:['잡담하자','창작실','밸런스 게임']})}
+  if(/^(?:다음|다음문제|한번더|계속|다른문제|또해줘|넘어가자|패스|밸런스게임)$/.test(c))return beginGame('balance');
+  if(/^(?:선택기록|결과|게임결과|선택요약|요약|내선택|선택정리)$/.test(c))return emit(balanceSummary(),'game',{keepLong:true,suggestions:['다음 문제','게임 그만']});
+  if(/^(?:너는|agi는|너라면|아기라면|너는뭐|너는뭐고를래|너라면뭐|너의선택|네생각은|너는어느쪽|너는몇번|너의의견|너는왜)(?:어때|뭐야|고를래|선택할래)?$/.test(c)){
+   const mine=p.mine??(Math.random()<.5?0:1);p.mine=mine;
+   return emit('이번 문제에서 제가 하나를 고른다면 '+(mine+1)+'번, 「'+a[mine+1]+'」입니다. '+a[3+mine]+'\n\n'+(mine===n?'시민님과 같은 쪽을 골랐지만 이유까지 같을지는 궁금합니다.':'서로 다른 선택이라 더 흥미롭습니다. 상대의 선택도 충분히 이해할 만합니다.')+'\n'+a[5+n],'game',{keepLong:true,mood:'playful',suggestions:['이유 말하기','다음 문제','게임 그만']})
+  }
+  if(/^(?:조건바꿔보기|추가조건|더어렵게|조건추가|반대의견|반론|반대로|반대상황)$/.test(c)){setPending('balanceCounter',{a,n,mine:p.mine});return emit('좋습니다. 이번에는 선택을 조금 더 어렵게 만드는 조건을 붙여 보겠습니다.\n\n'+a[5+n]+'\n\n이 조건에서도 「'+selected+'」을 선택하시겠습니까?','game',{keepLong:true,mood:'playful',suggestions:['선택 유지','선택 변경','다음 문제']})}
+  if(/^(?:이유말하기|이유|왜냐하면)$/.test(c))return emit('귀를 쫑긋 세웠습니다. 「'+selected+'」을 선택하신 이유를 편하게 말씀하십시오.','game',{suggestions:['조건 바꿔 보기','다음 문제']});
+  if(/^(?:선택변경|바꿀래|다른쪽|반대로할래|바꿀게|바꾸겠습니다|2번으로변경|1번으로변경)$/.test(c)){
+   const k=cstate.balanceHistory.length-1;if(k>=0)cstate.balanceHistory[k]={choice:a[other+1],tag:a[7+other],reason:'추가 조건 이후 변경'};
+   setPending('balanceReason',{a,n:other,mine:p.mine});return emit('추가 조건을 고려하니 선택이 바뀌셨군요. 새로운 선택은 「'+a[other+1]+'」입니다.\n\n'+a[3+other]+'\n\n바꾸신 이유가 궁금합니다. 어느 조건이 가장 크게 작용했습니까?','game',{keepLong:true,suggestions:['조건 바꿔 보기','다음 문제','게임 그만']})
+  }
+  if(/^(?:선택유지|그대로|유지할래|유지하겠습니다|그래도같아|그대로할래|그대로할게|그래도1번|그래도2번)$/.test(c)){setPending('gameNext',{kindName:'balance'});return emit('추가 조건을 살펴보고도 「'+selected+'」을 유지하셨습니다. 불편한 점이 생겨도 선택의 핵심 가치를 포기하지 않으시는 방향입니다.\n\n가상의 상황에서 선택이 바뀌지 않는 이유 역시 좋은 이야기 소재가 됩니다. 다음 문제를 골라 보겠습니다.','game',{keepLong:true,suggestions:['다음 문제','선택 요약','게임 그만']})}
+  if(/^(?:안녕|잘자|잡담하자|창작실|캐릭터창작실|캐릭터만들|자캐|프로필|기관|포스|아틀라스|어사일럼|엔터프라이즈|네메시스|벨벳|아크|세계관|퀴즈|수수께끼|숫자맞|가위바위보|이제다른|다른얘기|고마워|너뭐해|오늘날씨)/.test(c)&&!/(때문|라서|라면|좋아서|싶어서|선택|더좋|좋다|생각)/.test(c)){cstate.pending=null;cstate.lastGame=null;return null}
+  if(/(?:몇년|설립연도|창립자|정원|선점|직위|공석|규칙|기록찾|기사|무슨뜻)/.test(c)){cstate.pending=null;cstate.lastGame=null;return null}
+  const signals=[
+   [/자유|내마음|선택권|독립|자율/,'선택할 권리를 중요하게 보시는 이유가 있습니다. 그 권리가 다른 사람의 선택과 충돌할 때까지 생각하면 더욱 입체적인 문제가 됩니다.'],
+   [/책임|의무|약속|원칙|정의|규율/,'책임이나 원칙을 기준으로 선택하셨습니다. 그것을 지키기 위해 감수할 비용이 생긴다면 어떤 선을 긋는지가 다음 고민이 되겠습니다.'],
+   [/안전|위험|안정|불안|실패|무서/,'위험을 줄이는 관점이시군요. 안정적인 선택은 다음 행동을 가능하게 하지만, 안전을 위해 놓치는 기회도 있을 수 있습니다.'],
+   [/신뢰|믿|사람|친구|관계|외롭|함께|사랑/,'사람 사이의 신뢰와 관계를 중요하게 보시는군요. 상대도 같은 마음인지는 선택한 쪽과 별개로 확인할 필요가 있습니다.'],
+   [/기억|추억|과거|후회|그리/,'지나간 시간의 의미를 기준으로 삼으셨습니다. 기억은 현재의 선택을 이끌기도 하지만, 항상 같은 결론을 요구하지는 않습니다.'],
+   [/재미|흥미|매력|서사|역극|캐릭터|컨셉|극적/,'창작에서 생길 사건과 장면의 매력을 고려하셨습니다. 그 방향에 예상 밖의 제약이나 반응을 더하면 다음 장면을 만들기 좋겠습니다.'],
+   [/효율|편하|빠르|실용|시간|비용|돈|이득/,'실질적으로 어떤 자원을 아끼거나 얻을 수 있는지 보셨습니다. 그 편의에 의존하게 되었을 때의 상황도 흥미로운 변수입니다.'],
+   [/예쁘|멋있|색|분위기|감성|취향|좋아|귀엽/,'선택지의 분위기나 감각적인 매력 자체가 중요한 이유입니다. 가상의 상황에서 꼭 논리적인 이익만으로 고를 필요는 없습니다.'],
+   [/그냥|모르겠|끌려|느낌|직감|아무|둘다/,'직관으로 고르셔도 괜찮습니다. 선택한 뒤에 이유가 떠오르기도 합니다. 정답을 찾는 문제가 아니므로 다른 조건을 붙여 가볍게 생각해 봅시다.']
+  ];
+  const reason=signals.find(x=>x[0].test(c))?.[1]||pick('balance:reason-generic',['시민님이 말씀하신 기준까지 더해 보니 처음 선택지와 다른 관점에서 생각할 수 있겠습니다.','선택의 이유를 들려주셔서 감사합니다. 같은 쪽을 골라도 각자의 이유는 달라질 수 있습니다.','그 관점을 고려하면 이 문제를 단순한 양자택일로 끝내지 않는 편이 흥미롭겠습니다.']);
+  const h=cstate.balanceHistory.at(-1);if(h){h.reason=raw.slice(0,160)}
+  if(p.kind==='balanceCounter'){setPending('gameNext',{kindName:'balance'});return emit(reason+'\n\n처음 선택은 「'+selected+'」이었습니다. 조건에 따라 선택이 유지되거나 달라지는 것 자체가 이번 문제의 재미입니다. 더 고민하거나 새로운 문제로 넘어가도 좋습니다.','game',{keepLong:true,suggestions:['다음 문제','선택 요약','게임 그만']})}
+  setPending('balanceCounter',{a,n,mine:p.mine});
+  return emit(reason+'\n\n그렇다면 추가 조건입니다.\n'+a[5+n]+'\n\n이번에도 같은 선택을 하시겠습니까?','game',{keepLong:true,mood:'playful',suggestions:['선택 유지','선택 변경','다음 문제','게임 그만']})
+ }
  function beginGame(kind){
   cstate.pending=null;cstate.listening=false;cstate.supportKind=null;cstate.lastGame=kind;
   if(kind==='balance'){
-   const a=nextFrom('balance',activity.balance);if(!a)return null;
+   const a=shuffledFrom('balance',activity.balance);if(!a)return null;
    cstate.game={kind,a};
-   return emit('삐빅. 밸런스 게임입니다.\n\n'+a[0]+'\n\n① '+a[1]+'\n② '+a[2]+'\n\n어느 쪽입니까, 냥?','game',{keepLong:true,mood:'playful',suggestions:['1번','2번','게임 그만']});
+   return emit(pick('balance:intro',['냐아! 오늘의 선택 게임입니다.','어느 쪽도 쉽게 포기하기 어려운 문제를 준비했습니다!','삐빅. 새로운 가상 상황을 열겠습니다.','시민님과 함께 고민해 보고 싶은 문제입니다.'])+'\n\n'+a[0]+'\n\n① '+a[1]+'\n② '+a[2]+'\n\n선택하신 이유까지 들려주시면 더 재미있겠습니다. 어느 쪽입니까?','game',{keepLong:true,mood:'playful',suggestions:['1번','2번','게임 그만']});
   }
   if(kind==='riddle'){
-   const a=nextFrom('riddle',activity.riddles);if(!a)return null;cstate.game={kind,a,tries:0};
+   const a=shuffledFrom('riddle',activity.riddles);if(!a)return null;cstate.game={kind,a,tries:0};
    return emit('수수께끼입니다.\n\n'+a[0]+'\n\n정답을 입력하십시오, 냥.','game',{keepLong:true,mood:'playful',suggestions:['힌트','정답 알려줘','게임 그만']});
   }
   if(kind==='number'){
@@ -156,7 +201,10 @@ function create(api){
   if(g.kind==='balance'){
    let n=/^(?:1|1번|일번|첫번째|전자|앞에거|a|왼쪽)(?:요|이요)?$/.test(c)?0:/^(?:2|2번|이번|두번째|후자|뒤에거|b|오른쪽)(?:요|이요)?$/.test(c)?1:-1;
    if(n<0){if(c===clean(g.a[1])||c.length>=4&&clean(g.a[1]).includes(c))n=0;else if(c===clean(g.a[2])||c.length>=4&&clean(g.a[2]).includes(c))n=1}
-   if(n>=0){cstate.game=null;setPending('gameNext',{kindName:g.kind});return emit(g.a[3+n]+' 이 선택은 단지 취향을 알아보기 위한 게임입니다.\n\n다음 문제도 진행할까요?','game',{keepLong:true,suggestions:['다음 문제','게임 그만']})}
+   if(n<0){const first=c.match(/^(?:([12])번|([12])(?:을|를|이|가|로)|첫번째|두번째|전자|후자)(?:.+)$/);if(first)n=first[1]?+first[1]-1:first[2]?+first[2]-1:/^첫번째|^전자/.test(c)?0:1}
+   if(n>=0){const a=g.a;cstate.game=null;cstate.balanceHistory.push({choice:a[1+n],tag:a[7+n]||'',reason:''});if(cstate.balanceHistory.length>48)cstate.balanceHistory.shift();setPending('balanceReason',{a,n});
+    const lead=pick('balance:choice:'+n,['오호! '+(n+1)+'번을 고르셨습니다.','선택하신 쪽은 '+(n+1)+'번입니다. 흥미롭습니다!','냐아. 「'+a[n+1]+'」입니다.','그 선택에는 생각해 볼 지점이 있습니다.']);
+    return emit(lead+'\n\n'+a[3+n]+'\n\n시민님께서는 어떤 이유로 그쪽을 고르셨습니까? 저는 다른 조건까지 붙여 더 함께 고민해 보고 싶습니다.','game',{keepLong:true,mood:'playful',suggestions:['조건 바꿔 보기','너는?','다음 문제','게임 그만']})}
    if(/^(둘다|둘다좋아|둘다싫어|둘다별로|못고르|모르겠)/.test(c))return emit('둘 다 고르고 싶은 선택이군요. 굳이 한쪽을 선택하지 않아도 됩니다. 그래도 게임이라면 1번 또는 2번을 골라 보십시오, 냥.','game',{suggestions:['1번','2번','게임 그만']})
   }
   if(g.kind==='riddle'){
@@ -267,7 +315,7 @@ function create(api){
 
   // Short answers to a question we just asked should continue that topic,
   // instead of being interpreted as a fresh document search.
-  if(p.kind==='conversation'&&(!questionCues.test(c)||/^(?:[가-힣a-z0-9]+){2,}(?:이야|입니다|이에요|예요|했어|했어요)$/.test(c)&&!/[?？]/.test(raw)&&!/(뭐|무엇|어떤|누구|왜|어디|언제|몇|알려|설명|추천)/.test(c))&&!classification?.hit&&c.length>=2&&c.length<=70){
+  if(p.kind==='conversation'&&(!questionCues.test(c)||/^[가-힣a-z0-9]{2,}(?:이야|입니다|이에요|예요|했어|했어요)$/.test(c)&&!/[?？]/.test(raw)&&!/(뭐|무엇|어떤|누구|왜|어디|언제|몇|알려|설명|추천)/.test(c))&&!classification?.hit&&c.length>=2&&c.length<=70){
    const personal={
     achievement:['오랜 시간 준비하셨던 일이라면 마무리한 기쁨도 크겠습니다. 지금 가장 만족스러운 부분은 무엇입니까?','작업을 끝내셨다는 사실이 반갑습니다. 결과를 다른 분에게도 보여 드릴 예정입니까?'],
     music:['그 곡에서 특히 좋아하시는 부분은 무엇입니까?','그런 분위기의 음악을 들으면서 무엇을 하고 계십니까?'],
@@ -303,7 +351,7 @@ function create(api){
   if(/(죽여버릴|죽이고싶|해칠거|공격할거|살해할거)/.test(c)&&/(사람|친구|상사|가족|누군가|걔|실제로|현실)/.test(c)&&!/(작중|캐릭터|역극|설정)/.test(c)){
    return emit('누군가를 해치고 싶은 충동이 드는 상황이라면 우선 그 사람과 떨어져 안전한 곳으로 이동하십시오. 주변에 도움을 요청하고 즉각적인 위험이 있다면 현지 응급서비스에 연락하시기 바랍니다. 실제 위해를 가하는 방법은 안내하지 않습니다.','safety',{keepLong:true,mood:'gentle'})
   }
-  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고)/.test(c))state.quiz=null;else return archiveAnswer(q)}
+  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고|창작실|캐릭터만들|프로필검토)/.test(c))state.quiz=null;else return archiveAnswer(q)}
   const nick=q.match(/^(?:나를|저를)\s*([가-힣A-Za-z0-9 _-]{1,20}?)\s*(?:이라고|라고|으로)?\s*불러(?:줘|주세요|주십시오)?[.!?~]*$/)||q.match(/^(?:내\s*이름은|제\s*이름은)\s*([가-힣A-Za-z0-9 _-]{1,20}?)(?:이야|야|입니다|이에요|예요)[.!?~]*$/);
   if(nick&&!/전화번호|비밀번호|개인정보|주소|\d{5,}/.test(nick[1])){state.nickname=nick[1].trim();return emit('알겠습니다. 현재 대화에서는 '+state.nickname+'님이라고 부르겠습니다. 페이지를 다시 열면 초기화됩니다, 냥.','name')}
   if(/(내이름뭐|내이름기억|나뭐라고불러|내호칭|나를뭐라고)/.test(c))return emit(state.nickname?'현재 등록된 호칭은 '+state.nickname+'님입니다.':'별도로 정한 호칭은 없습니다. 「나를 ○○라고 불러」라고 말씀하시면 됩니다.','name')
@@ -315,11 +363,17 @@ function create(api){
   if(/^(?:내가방금뭐라고했|아까뭐라고했|내가뭐라고했|방금내가한말|내가아까한말|내말기억)(?:어|지|니|나|는지|해줘)?$/.test(c)){const prev=cstate.questionHistory.at(-2);return emit(prev?'직전 입력은 「'+prev.slice(0,160)+'」였습니다. 현재 세션에서만 확인할 수 있습니다.':'아직 앞선 대화 기록이 없습니다.','privacy',{keepLong:true})}
   const calc=calculate(q);if(calc)return calc;
   const kind=gameKind(c);
+  if(/^(?:선택기록|게임결과|선택요약|내선택|선택정리)$/.test(c)&&cstate.balanceHistory.length)return emit(balanceSummary(),'game',{keepLong:true,suggestions:['다음 문제','게임 그만']});
+  if(cstate.pending&&['balanceReason','balanceCounter'].includes(cstate.pending.kind)){const b=balanceFollow(q,c);if(b)return b}
   if(kind&&!/기관|세계관설정|직위/.test(c)&&!cstate.game)return beginGame(kind);
   if(cstate.game){const r=gameTurn(q,c);if(r)return r;if(kind)return beginGame(kind);if(/^(?:다음문제|새게임|다른게임)$/.test(c))return beginGame(cstate.game.kind);if(questionCues.test(c)||c.length>25)cstate.game=null}
   if(/^(?:다음문제|한번더|또한번|게임계속|재도전)$/.test(c)&&cstate.lastGame&&(cstate.lastIntent==='game'||cstate.pending?.kind==='gameNext'))return beginGame(cstate.lastGame);
   if(/(?:끝말잇기|스무고개)/.test(c)&&/하자|할래|해줘|시작|해보/.test(c))return emit('해당 게임은 정확한 사전 또는 자유로운 추론 기능이 필요해 현재 지원하지 않습니다. 대신 가위바위보, 숫자 맞히기, 수수께끼와 밸런스 게임은 가능합니다.','game',{suggestions:['밸런스 게임','숫자 맞히기','수수께끼','가위바위보']});
   if(/(?:세계관퀴즈|히빌퀴즈|설정퀴즈)|^(퀴즈|퀴즈내줘|문제내줘|문제내)$/.test(c))return archiveAnswer(q);
+  if(workshop){
+   const wr=workshop.handle(q);
+   if(wr){cstate.pending=null;cstate.game=null;cstate.listening=false;cstate.supportKind=null;return emit(wr.text,'workshop',{docs:wr.docs||[],suggestions:wr.suggestions||[],mood:wr.mood||'playful',keepLong:true})}
+  }
   const loose=c.replace(/(고양이|하늘|노을|눈|달|별|비|무지개|계절)(?:은|는|이|가|의)/g,'$1');
   const everyday=(activity.everyday||[]).find(d=>d.patterns.some(x=>loose.includes(clean(x))));
   if(everyday)return emit(pick('everyday:'+everyday.id,everyday.answers),'knowledge',{keepLong:true});
@@ -368,7 +422,7 @@ function create(api){
   }
   return emit(pick('unknown-chat',['어떤 이야기를 하시는지 조금 더 들려주시겠습니까?','냐옹. 그 말씀에 담긴 맥락을 아직 충분히 파악하지 못했습니다. 이어서 말씀하십시오.','그 이야기의 배경을 알면 조금 더 잘 대화할 수 있겠습니다.','제가 아직 이해하지 못한 부분이 있군요. 조금 더 이야기해 주십시오.']),'unknown');
  }
- return {respond,reset,classify,getStats:()=>({groups:bank.length,examples:examples.length,responses:bank.reduce((s,d)=>s+d.answers.length,0),followUps:bank.reduce((s,d)=>s+d.follow.length,0),games:(activity.balance?.length||0)+(activity.riddles?.length||0),sceneSeeds:activity.scenes?.length||0}),inspect:()=>({turn:cstate.turn,lastMode:cstate.lastMode,lastIntent:cstate.lastIntent,game:cstate.game?.kind,pending:cstate.pending?.kind,notes:cstate.notes.size,length:cstate.length})};
+ return {respond,reset,classify,getStats:()=>({groups:bank.length,examples:examples.length,responses:bank.reduce((s,d)=>s+d.answers.length,0),followUps:bank.reduce((s,d)=>s+d.follow.length,0),games:(activity.balance?.length||0)+(activity.riddles?.length||0),sceneSeeds:activity.scenes?.length||0}),inspect:()=>({turn:cstate.turn,lastMode:cstate.lastMode,lastIntent:cstate.lastIntent,game:cstate.game?.kind,pending:cstate.pending?.kind,notes:cstate.notes.size,length:cstate.length,balanceCount:cstate.balanceHistory.length,workshop:workshop?.snapshot()})};
 }
 window.AGISocialEngine={create,classify,clean,stats:{groups:bank.length,examples:examples.length}};
 })();
