@@ -35,7 +35,7 @@ const soundNotes={
 function unlock(){
  if(!s.sound)return;
  try{
-  if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=.5;master.connect(audio.destination)}
+  if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=1.25;if(typeof audio.createDynamicsCompressor==='function'){const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=18;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.12;master.connect(limiter);limiter.connect(audio.destination)}else master.connect(audio.destination)}
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }catch{}
 }
@@ -81,10 +81,10 @@ function speechPitch(ch,index,mood){
 }
 function voiceGlyph(ch,index,mood){
  if(!/[\p{L}\p{N}]/u.test(ch))return;
- const a=speechPitch(ch,index,mood),vol=mood==='gentle'?.026:.038;
+ const a=speechPitch(ch,index,mood),vol=mood==='gentle'?.050:.072;
  tone(a.f,a.d,0,'triangle',vol,true);
- tone(a.f*1.003,.020,.004,'square',vol*.31,true);
- tone(a.tail,.017,.023,'triangle',vol*.29,true);
+ tone(a.f*1.003,.024,.004,'square',vol*.44,true);
+ tone(a.tail,.018,.023,'triangle',vol*.32,true);
 }
 function speak(text,mood,render){
  finishSpeech();
@@ -119,7 +119,7 @@ function speak(text,mood,render){
 function updateSound(){
  if(!soundButton)return;
  soundButton.setAttribute('aria-pressed',String(s.sound));soundButton.textContent=s.sound?'소리 ON':'소리 OFF';
- soundButton.title=s.sound?'캐릭터 발화음과 효과음 끄기':'캐릭터 발화음과 효과음 켜기';
+ soundButton.title=s.sound?'강화된 8비트 발화음과 효과음 끄기':'강화된 8비트 발화음과 효과음 켜기';
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(model.save()))}catch{}lastSaved=Date.now()}
 function resetPet(){
@@ -464,7 +464,7 @@ panel.addEventListener('click',e=>{
 });
 careToggle?.addEventListener('click',()=>{setCareOpen(!!tools.hidden)});
 soundButton?.addEventListener('click',()=>{
- s.sound=!s.sound;if(s.sound){unlock();if(master)master.gain.value=.5;setTimeout(()=>sound('happy'),90)}else{if(master)master.gain.value=0;finishSpeech()}
+ s.sound=!s.sound;if(s.sound){unlock();if(master)master.gain.value=1.25;setTimeout(()=>sound('happy'),90)}else{if(master)master.gain.value=0;finishSpeech()}
  updateSound();save();
 });
 panel.addEventListener('pointerdown',()=>unlock(),{passive:true});
