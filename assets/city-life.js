@@ -8,7 +8,20 @@ const clamp=(n,a=0,b=100)=>Math.min(b,Math.max(a,n));
 const whole=n=>Math.round(n);
 const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const getJob=id=>D.jobs.find(j=>j.id===id);
-const district=id=>D.districts.find(d=>d.id===id)||D.districts[0];
+const preDistrict={id:'precapital',name:'수도 개방 이전 생활권',cost:1,quality:0,scene:'home',desc:'크로스 시티가 아직 존재하지 않는 시기의 일반 도시 생활권. 2074년에는 새 수도로 이동하는 게임 경로입니다.'};
+const district=id=>id==='precapital'?preDistrict:D.districts.find(d=>d.id===id)||D.districts[0];
+const route=id=>D.scenarios.find(x=>x.id===id)||D.scenarios[0];
+const routeName=s=>route(s.scenario).name;
+const hairColors=[['random','무작위'],['#29272d','흑발'],['#5a3c2c','짙은 갈색'],['#8a583e','갈색'],['#c49a55','금발'],['#f0e3cb','백금발'],['#d7dce5','은발'],['#a74c40','적발'],['#653f84','보라'],['#355d9a','청색'],['#437e70','청록'],['#db8eb1','분홍'],['#eff1e9','백발']];
+const eyeColors=[['random','무작위'],['#242630','흑안'],['#68462f','갈안'],['#b17b3d','호박색'],['#51945b','녹안'],['#4e7fc5','벽안'],['#858a9b','회안'],['#a44349','적안'],['#8055b1','자안'],['#d2b45c','금안'],['#48a7a3','청록안']];
+const hairStyles=[['random','무작위'],['short','짧은 단정한 머리'],['bob','단발'],['long','긴 생머리'],['pony','포니테일'],['twin','트윈테일'],['side','한쪽 눈 덮은 앞머리'],['wave','웨이브'],['crop','스포츠 머리']];
+const allowed=(list,v)=>list.some(x=>x[0]===v&&v!=='random')?v:null;
+const actualAge=s=>s.scenario==='one'&&s.flags?.immortal?Math.min(s.age,20):s.age;
+const jobYear=j=>j.year||(j.org==='enterprise'||j.org==='velvet'?2074:0);
+function routeAppearance(s,settings){
+ const a=settings.appearance||{},p=route(s.scenario),randomItem=list=>list[1+Math.floor(rand(s)*(list.length-1))][0];
+ return {hair:allowed(hairColors,a.hair)||(p.id==='one'?'#f0e3cb':p.id==='omega'?'#29272d':randomItem(hairColors)),eyes:allowed(eyeColors,a.eyes)||(p.id==='one'?'#51945b':randomItem(eyeColors)),style:allowed(hairStyles,a.style)||(p.id==='one'?'twin':randomItem(hairStyles))};
+}
 const background=id=>D.backgrounds.find(d=>d.id===id)||D.backgrounds[0];
 const kindName=k=>k==='awakened'?'각성자':k==='mutant'?'뮤턴트':'비각성자';
 const eduNames={none:'미취학',school:'일반 학교',college:'고등교육 과정',vocational:'직업교육 과정',work:'학교 졸업',gap:'진로 탐색',graduate:'고등교육 수료',certified:'직업교육 수료',advanced:'전문·심화교육'};
@@ -51,16 +64,22 @@ function add(s,d){
 function snapshot(s){return Object.fromEntries([...statKeys,'money'].map(k=>[k,s[k]]))}
 function diff(s,b){return Object.fromEntries([...statKeys,'money'].map(k=>[k,whole(s[k]-b[k])]).filter(([k,v])=>v!==0))}
 function phase(age){return age<6?'유아기':age<13?'아동기':age<18?'청소년기':age<30?'청년기':age<60?'성인기':age<75?'중장년·은퇴기':'노년기'}
-function availableJob(s,j){return s.age>=18&&s.age<76&&(!j.year||s.year>=j.year)&&s.skill>=j.skill&&s.learn>=j.learn&&(!j.kind||s.kind===j.kind)&&(!j.sex||s.sex===j.sex)&&(!j.cash||s.money>=j.cash)}
-function jobReason(s,j){const x=[];if(s.age<18)x.push('만 18세 이후');if(s.age>=76)x.push('게임 내 채용 연령 범위');if(j.year&&s.year<j.year)x.push(j.year+'년 이후');if(s.skill<j.skill)x.push('실무 '+j.skill);if(s.learn<j.learn)x.push('학업 '+j.learn);if(j.kind&&j.kind!==s.kind)x.push(kindName(j.kind));if(j.sex&&j.sex!==s.sex)x.push(j.sex+' 특수전력 조건');if(j.cash&&s.money<j.cash)x.push('자산 '+money(j.cash));return x.join(' · ')}
+function availableJob(s,j){return s.age>=18&&s.age<76&&s.year>=jobYear(j)&&s.skill>=j.skill&&s.learn>=j.learn&&(!j.kind||s.kind===j.kind)&&(!j.sex||s.sex===j.sex)&&(!j.cash||s.money>=j.cash)}
+function jobReason(s,j){const x=[];if(s.age<18)x.push('만 18세 이후');if(s.age>=76)x.push('게임 내 채용 연령 범위');if(s.year<jobYear(j))x.push(jobYear(j)+'년 이후 (게임 기준)');if(s.skill<j.skill)x.push('실무 '+j.skill);if(s.learn<j.learn)x.push('학업 '+j.learn);if(j.kind&&j.kind!==s.kind)x.push(kindName(j.kind));if(j.sex&&j.sex!==s.sex)x.push(j.sex+' 특수전력 조건');if(j.cash&&s.money<j.cash)x.push('자산 '+money(j.cash));return x.join(' · ')}
 function wage(s){const j=getJob(s.job);return !j||s.retired?0:whole(j.pay*(1+Math.max(0,s.jobLevel-1)*.17)*(s.kind==='mutant'&&j.org==='none'?.95:1))}
 function newLife(seed,settings={}){
  const initial=(Number(seed)>>>0)||1;
  const s={v:VERSION,id:initial.toString(36),rng:initial,birthYear:2086,year:2086,age:0,sex:'',surname:'',name:'',district:'residential',birthDistrict:'residential',background:'middle',housing:'일반 아파트',familySupport:55,kind:'human',power:null,mutation:null,latent:null,health:80,mood:65,stress:10,learn:8,skill:8,rep:0,care:45,independence:20,powerSkill:0,money:0,peakMoney:0,education:'none',org:'none',job:null,jobLevel:0,jobYears:0,career:{},retired:false,focus:'balanced',flags:{},contacts:{},former:[],journal:[],seen:{},pending:null,ended:false,ending:null,gentle:settings.gentle!==false,last:{title:'',scene:'home',body:'',delta:{}},yearsWorked:0,yearIncome:0,yearCost:0,turns:0};
- s.birthYear=settings.era==='random'?int(s,2074,2086):2086;s.year=s.birthYear;
- s.sex=chance(s,.5)?'여성':'남성';s.surname=pick(s,D.names.surnames);s.name=name(s,s.sex,s.surname);
+ const preset=route(settings.scenario);
+ s.scenario=preset.id;
+ s.birthYear=preset.birth??(preset.id==='history'?(settings.entry==='milestone'?2032:2052):settings.era==='random'?int(s,2074,2086):2086);s.year=s.birthYear;
+ const randomSex=chance(s,.5)?'여성':'남성';s.sex=preset.sex||(['여성','남성'].includes(settings.sex)?settings.sex:randomSex);
+ s.surname=pick(s,D.names.surnames);s.name=name(s,s.sex,s.surname);
+ if(preset.id==='one')s.name='아이 (Ai)';if(preset.id==='omega')s.name='오메가 (Omega)';
+ const customName=typeof settings.name==='string'?settings.name.trim().slice(0,32):'';if(customName)s.name=customName;
+ s.appearance=routeAppearance(s,settings);
  const b=weighted(s,D.backgrounds,x=>x.weight);s.background=b.id;s.familySupport=clamp(b.support+int(s,-7,7));s.housing=b.house;
- const dis=weighted(s,D.districts,x=>x.weight*((b.id==='wealthy'||b.id==='professional')?(x.cost>1.2?2.1:.65):(b.id==='struggling'||b.id==='care')?(x.cost<1?.0+1.8:.7):1));
+ const dis=s.birthYear<2074?preDistrict:weighted(s,D.districts,x=>x.weight*((b.id==='wealthy'||b.id==='professional')?(x.cost>1.2?2.1:.65):(b.id==='struggling'||b.id==='care')?(x.cost<1?.0+1.8:.7):1));
  s.district=s.birthDistrict=dis.id;s.money=Math.max(0,b.cash+int(s,-Math.floor(b.cash*.2),Math.floor(b.cash*.3)));s.peakMoney=s.money;
  s.health=clamp(82+b.health+dis.quality+int(s,-8,8));s.mood=clamp(55+s.familySupport*.2+int(s,-5,7));s.learn=clamp(8+b.edu+int(s,0,7));s.skill=int(s,4,11);s.care=int(s,34,58);s.independence=int(s,10,30);
  s.contacts.guardian=newContact(s,'guardian');if(chance(s,.37))s.contacts.sibling=newContact(s,'sibling');
@@ -69,9 +88,25 @@ function newLife(seed,settings={}){
  if(p<aw)s.latent={kind:'awakened',age:chance(s,.82)?int(s,9,25):int(s,26,55)};
  else if(p<aw+mut)s.latent={kind:'mutant',age:chance(s,.8)?int(s,10,29):int(s,30,58)};
  if(chance(s,.07)){s.flags.earlyCare=true;s.health=clamp(s.health-14)}
+ if(s.latent){const first=s.latent.kind==='mutant'?2055:s.sex==='남성'?2061:2053;s.latent.age=Math.max(s.latent.age,first-s.birthYear)}
+ if(preset.id==='one'){s.latent={kind:'awakened',age:20};s.flags.earlyCare=true;s.health=Math.min(65,s.health)}
+ if(preset.id==='omega')s.latent={kind:'mutant',age:25};
+ if(preset.id==='angel')s.latent={kind:'awakened',age:18};
+ if(preset.id==='slayer')s.latent={kind:'mutant',age:16};
  const body=s.name+'의 첫 기록이 생성되었다. '+dis.name+'에서 '+b.name+'의 아이로 태어났다. '+b.desc+(s.flags.earlyCare?' 출생 이후 정기적인 건강 관리가 필요하다.':'')+' 출생 당시 사이킥 발현 여부는 알려지지 않았다.';
  log(s,'탄생',body,'birth','',{}, {milestone:true});
- s.last={title:'탄생 · 새로운 시민 등록',body,scene:'birth',delta:{}};
+ s.last={title:'탄생 · 새로운 생애 기록',body,scene:'birth',delta:{}};
+ if(D.history[s.year]){const [t,h]=D.history[s.year];log(s,t,h,'city','',{}, {history:true,milestone:true})}
+ if(settings.entry==='milestone'&&preset.id!=='ordinary'){
+  const target=preset.age;
+  for(let i=1;i<=target;i++){s.age=i;s.year=s.birthYear+i;relocateCapital(s);yearRoutine(s);if(D.history[s.year]){const [t,h]=D.history[s.year];log(s,t,h,'city','',{}, {history:true,milestone:true})}}
+  s.education='work';s.learn=Math.max(s.learn,42);s.skill=Math.max(s.skill,38);s.health=Math.max(s.health,55);
+  if(s.latent&&s.latent.age<target&&preset.id!=='one'&&preset.id!=='omega'){const age=s.age,year=s.year;s.age=s.latent.age;s.year=s.birthYear+s.age;awakening(s);s.age=age;s.year=year;s.journal.sort((a,b)=>a.year-b.year)}
+  log(s,'주요 시점부터 시작','탄생 이후 '+target+'년은 배경으로 요약되었다. 지금부터 직접 선택한다.','memory','',{}, {milestone:true});
+  const e=specialEvent(s)||((s.latent&&s.latent.age<=s.age)?awakening(s):null);
+  if(e){s.pending=e;s.last={title:e.title,body:e.body,scene:e.scene,delta:{}}}
+  else s.last={title:s.year+'년 · 시대의 첫 장',body:'스무 살부터 직접 살아가는 기록이 시작된다. 지나온 시기는 배경으로 정리되었다.',scene:'home',delta:{}};
+ }
  return s;
 }
 function jsonGet(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback}catch{return fallback}}
@@ -109,7 +144,7 @@ function ageRelations(s,notes){
  }
 }
 function yearRoutine(s){
- const b=snapshot(s),a=s.age,dis=district(s.district),notes=[];
+ const b=snapshot(s),a=s.age,bodyAge=actualAge(s),dis=district(s.district),notes=[];
  let income=0,cost=0;
  if(a<6){add(s,{learn:int(s,1,3),skill:int(s,1,2),care:1,health:1});income=int(s,10,80)}
  else if(a<18){s.education='school';add(s,{learn:int(s,2,5),skill:int(s,1,3),independence:2,care:1,stress:int(s,-1,2)});income=int(s,40,250)+Math.round(s.familySupport*2)}
@@ -131,8 +166,8 @@ function yearRoutine(s){
   if(s.money<0)cost+=Math.min(2200,whole(Math.abs(s.money)*.035));
   add(s,{money:income-cost});
   if(s.money<0)add(s,{stress:2,mood:-1});
-  if(a>42)add(s,{health:-Math.min(3.8,(a-41)*.065)});
-  if(a>70)add(s,{health:-Math.min(2.5,(a-70)*.07)});
+  if(bodyAge>42)add(s,{health:-Math.min(3.8,(bodyAge-41)*.065)});
+  if(bodyAge>70)add(s,{health:-Math.min(2.5,(bodyAge-70)*.07)});
  }
  if(a<18)add(s,{money:income});
  if(s.flags.activeLife)add(s,{health:1,stress:-1});
@@ -146,13 +181,14 @@ function yearRoutine(s){
  if(contactAvg.length&&contactAvg.reduce((n,v)=>n+v,0)/contactAvg.length>70)add(s,{mood:1,stress:-.5});
  yearFocus(s);ageRelations(s,notes);
  if(s.gentle&&a<18)s.health=Math.max(s.health,25);
+ if(s.scenario==='one'){if(chance(s,.28))add(s,{health:-2,stress:3});if(s.flags.immortal)s.health=Math.max(s.health,25);}
  s.yearIncome=whole(income);s.yearCost=whole(cost);s.peakMoney=Math.max(s.peakMoney,s.money);
  return {delta:diff(s,b),notes};
 }
 function materialize(s,e){
  const options=e.options.filter(o=>!o.when||o.when(s)).map(o=>{const {when,...rest}=o;return rest});
  if(options.length<2)return null;
- let body=e.body;
+ let body=e.body;if(s.year<2074)body=body.replace(/크로스 시티/g,'당시의 도시').replace(/중앙역/g,'지역 철도역');
  const role=e.id.startsWith('friend_')||e.id==='peer_awakening'||e.id==='lunch_friend'?'friend':e.id.startsWith('love_')&&e.id!=='love_meet'||e.id==='family_child'?'partner':e.id.startsWith('guardian_')||e.id==='family_budget'||e.id==='teen_disagreement'?'guardian':e.id.startsWith('child_')&&['child_school','child_adult'].includes(e.id)?'child':e.id==='work_colleague'||e.id==='atlas_welfare'?'colleague':null;
  if(role&&s.contacts[role]?.alive&&!s.contacts[role].ended){const c=s.contacts[role];body+=' 이번 기억에는 '+c.name+'('+roleNames[role]+')이(가) 함께한다. '+(c.joinedAge<s.age?'알고 지낸 지 '+(s.age-c.joinedAge)+'년째다.':'')}
  return {id:e.id,title:e.title,body,scene:e.scene,options,token:s.age+':'+e.id+':'+s.turns};
@@ -162,10 +198,10 @@ function awakening(s){
  const k=s.latent.kind;
  s.kind=k;s.latent=null;s.flags.manifested=true;s.flags.manifestedAge=s.age;
  if(k==='awakened'){
-  s.power=pick(s,D.powers);s.powerSkill=int(s,3,12);add(s,{stress:8,mood:-3});
+  s.power=s.scenario==='one'?['염동력','최초 각성자의 원형 인자에 기인한 능력. 외견은 스무 살에 고정되며 불로불사 특성이 있다.']:pick(s,D.powers);if(s.scenario==='one')s.flags.immortal=true;s.powerSkill=int(s,3,12);add(s,{stress:8,mood:-3});
   log(s,'사이킥 발현',s.power[0]+' 계통의 현상이 확인됐다. '+s.power[1],'awakening','',{}, {milestone:true});
  }else{
-  s.mutation=pick(s,D.mutations);add(s,{health:-12,stress:12,mood:-5});
+  s.mutation=s.scenario==='omega'?'검은 비늘과 가시, 골격과 감각의 복합 변이':pick(s,D.mutations);add(s,{health:-12,stress:12,mood:-5});
   log(s,'괴이화의 확인',s.mutation+'가 관찰되었다. 자신의 자아는 유지되고 있으며, 앞으로 생활 적응과 의료 지원이 필요할 수 있다.','hospital','',{}, {milestone:true});
  }
  if(s.job){const j=getJob(s.job);if(j.kind&&j.kind!==s.kind){s.flags.jobSearch=true;log(s,'직무의 변화','신체·능력 조건이 달라져 기존 직무에 대한 재검토가 필요하다.','office');s.job=null;s.org='none';s.jobLevel=0;s.jobYears=0;}}
@@ -195,13 +231,41 @@ function careerEvent(s){
  delete s.flags.jobSearch;s.flags.lastCareer=s.age;
  return {id:'career_board',title:s.job?'새로운 진로를 검토하다':'직업 선택의 기로',body:'현재의 학업·실무 숙련과 신체 조건에 따라 선택할 수 있는 가상 진로입니다. 실제 기관 가입이나 선점을 의미하지 않습니다. 직업 도감에서 다른 진로의 조건을 확인할 수 있습니다.',scene:'office',options,token:s.age+':career:'+s.turns};
 }
+function assignRouteJob(s,id){
+ const j=getJob(id);s.skill=Math.max(s.skill,j.skill);s.learn=Math.max(s.learn,j.learn);s.job=j.id;s.org=j.org;s.jobLevel=1;s.jobYears=0;s.retired=false;s.education='work';s.flags.everEmployed=true;s.flags.lastCareer=s.age;delete s.flags.jobSearch;ensureContact(s,'colleague');
+ log(s,'특수 시나리오 진입',j.name+'의 가상 복무·활동 기록을 시작했다.',j.scene,'',{}, {milestone:true});
+}
+const milestoneIds={one:{2052:'route_one_first',2068:'route_one_research'},omega:{2054:'route_omega_first'},angel:{2070:'route_angel_plan',2072:'route_angel_first'},slayer:{2075:'route_slayer_plan',2079:'route_slayer_first'},nemesis:{2086:'route_nemesis_first'}};
+function specialEvent(s){
+ const id=milestoneIds[s.scenario]?.[s.year];if(!id||s.seen[id]!==undefined)return null;
+ if(['route_one_first','route_omega_first','route_angel_plan','route_slayer_plan'].includes(id)&&s.latent&&s.age>=s.latent.age)awakening(s);
+ if(id==='route_angel_plan'){s.education='work';s.flags.specialTraining=true}
+ if(id==='route_angel_first'){if(s.kind!=='awakened'){s.latent={kind:'awakened',age:s.age};awakening(s)}assignRouteJob(s,'angel')}
+ if(id==='route_slayer_first'){if(s.kind!=='mutant'){s.latent={kind:'mutant',age:s.age};awakening(s)}assignRouteJob(s,'slayer')}
+ if(id==='route_nemesis_first')assignRouteJob(s,'nemesis');
+ return materialize(s,D.events.find(e=>e.id===id));
+}
+function relocateCapital(s){
+ if(s.year!==2074||s.district!=='precapital')return;
+ const dest=weighted(s,D.districts,x=>x.weight);s.district=dest.id;log(s,'2074 · 새 수도로의 이주','개방된 크로스 시티의 '+dest.name+'에 정착하는 가상 경로를 시작했다.','city','',{}, {milestone:true});
+}
+function eraAllows(s,e){
+ if(s.year<2052&&(/awakening|mutant|power|psychic|research_callback|hero_callback|peer_awakening|asylum|enterprise|robot|route_omega|route_angel|route_slayer/.test(e.id)||['awakening','force','atlas','tower','velvet','under','outer'].includes(e.scene)||['child_book','city_library','city_tech','school_project'].includes(e.id)))return false;
+ if(s.year<2054&&/mutant/.test(e.id))return false;
+ if(s.year<2068&&e.id.startsWith('asylum_'))return false;
+ if(s.year<2076&&(e.scene==='force'||e.id.startsWith('force_')||e.id==='school_hero'))return false;
+ if(s.year<2074&&(['tower','velvet','under','outer','force'].includes(e.scene)||/district_|future_|city_tech|enterprise_expo|under_visit|outer_resident|robot_child_return|toy_robot|art_callback|childhood_home/.test(e.id)))return false;
+ if(s.year<2082&&['enterprise_expo','enterprise_android','city_tech','toy_robot'].includes(e.id))return false;
+ return !Object.values(milestoneIds).some(m=>Object.values(m).includes(e.id));
+}
 function eventFor(s){
+ const special=specialEvent(s);if(special)return special;
  const find=id=>D.events.find(e=>e.id===id);
  if(s.age===6)return materialize(s,find('school_start'));
  if(s.age===18)return materialize(s,find('school_graduation'));
  if(s.latent&&s.age>=s.latent.age)return awakening(s);
  // A rare later change is possible even after stable awakening, as a fictional gameplay event.
- if(s.kind==='awakened'&&s.age>=20&&s.age-(s.flags.manifestedAge||0)>=5&&!s.flags.secondaryMutation&&chance(s,s.sex==='남성'?.003:.0008)){
+ if(s.scenario!=='one'&&s.scenario!=='angel'&&s.kind==='awakened'&&s.age>=20&&s.age-(s.flags.manifestedAge||0)>=5&&!s.flags.secondaryMutation&&chance(s,s.sex==='남성'?.003:.0008)){
   s.flags.secondaryMutation=true;s.latent={kind:'mutant',age:s.age};s.power=null;s.powerSkill=0;
   const m=awakening(s);m.title='안정 발현 이후의 변화';m.body='오랫동안 유지되어 온 사이킥 상태에 새로운 신체 변화가 나타났다. '+m.body;return m;
  }
@@ -216,7 +280,7 @@ function eventFor(s){
   }
  }
  if(s.age>=68&&s.age<=78&&s.job&&!s.retired&&s.age-(s.seen.retirement??-99)>=3&&chance(s,.48))return materialize(s,find('retirement'));
- const pool=D.events.filter(e=>s.age>=e.min&&s.age<=e.max&&(!e.when||e.when(s))&&(s.seen[e.id]===undefined||e.repeat>0&&s.age-s.seen[e.id]>=e.repeat)&&e.options.filter(o=>!o.when||o.when(s)).length>=2);
+ const pool=D.events.filter(e=>eraAllows(s,e)&&s.age>=e.min&&s.age<=e.max&&(!e.when||e.when(s))&&(s.seen[e.id]===undefined||e.repeat>0&&s.age-s.seen[e.id]>=e.repeat)&&e.options.filter(o=>!o.when||o.when(s)).length>=2);
  const eligible=pool.filter(e=>!['school_start','school_graduation','news_blackout','news_control'].includes(e.id));
  let probability=s.age<6?.78:s.age<18?.85:.79;
  if(s.stress>70||s.health<55)probability+=.12;
@@ -225,6 +289,7 @@ function eventFor(s){
  return materialize(s,e);
 }
 function changeDistrict(s,cheap=false,family=false){
+ if(s.year<2074)return preDistrict.name;
  const curr=district(s.district),pool=D.districts.filter(x=>x.id!==curr.id&&(!cheap||x.cost<curr.cost));
  const d=pool.length?weighted(s,pool,x=>x.weight*(x.cost>1.3&&s.money<15000?.25:1)):curr;
  s.district=d.id;if(!family&&!s.flags.homeowner)s.housing=d.cost<.8?'소형 임대주택':'임대 아파트';
@@ -256,13 +321,13 @@ function endLife(s,cause){
  s.ended=true;s.pending=null;s.ending={cause,year:s.year,age:s.age};
  const links=Object.values(s.contacts).filter(c=>c.alive&&!c.ended&&c.bond>=60).sort((a,b)=>b.bond-a.bond);
  const top=Object.entries(s.career).sort((a,b)=>b[1]-a[1])[0];const career=top?getJob(top[0])?.name:null;
- const farewell=s.age<18?'아직 많은 계절을 만나지 못한 삶이었다.':s.age>=80?'여러 세대를 지나온 오랜 삶이었다.':'예정된 길이 아니라 수많은 선택과 우연으로 이루어진 삶이었다.';
+ const farewell=s.flags.immortal?'불로불사인 이 인물의 생명은 계속된다. 여기서는 한 편의 게임 기록만 마친다.':s.age<18?'아직 많은 계절을 만나지 못한 삶이었다.':s.age>=80?'여러 세대를 지나온 오랜 삶이었다.':'예정된 길이 아니라 수많은 선택과 우연으로 이루어진 삶이었다.';
  const body=farewell+' '+(career?career+' 분야에서 오랜 시간을 보냈다. ':'')+(links.length?'가까운 '+links.map(c=>c.name).slice(0,3).join(', ')+'와(과) 함께한 기억이 남았다. ':'')+(s.flags.memoir?'자신이 써 둔 기록이 이 삶의 일부를 전한다. ':'')+'살아온 '+s.age+'년은 점수 하나로 판단할 수 없다.';
  log(s,'마지막 기록',body,'memory','',{}, {milestone:true});
- s.last={title:'삶의 기록이 끝났습니다',body,scene:'memory',delta:{}};return s;
+ s.last={title:s.flags.immortal?'기록을 마쳤습니다 · 삶은 계속됩니다':'삶의 기록이 끝났습니다',body,scene:'memory',delta:{}};return s;
 }
 function mortality(s){
- const a=s.age;if(a>=106)return '고령에 따른 자연스러운 생의 마감';
+ const a=s.age;if(s.flags.immortal)return a>=106?'시뮬레이션 기록 한도 도달 · 생존 중':null;if(s.scenario&&s.scenario!=='ordinary'&&s.year<=route(s.scenario).year)return null;if(a>=106)return '고령에 따른 자연스러운 생의 마감';
  if(s.gentle&&a<60)return null;
  let rate=a<20?.0008:a<40?.0016:a<55?.003:a<65?.008:a<75?.019:a<85?.045:a<95?.115:.28;
  if(s.gentle)rate*=.65;
@@ -280,7 +345,7 @@ const quiet=[
 ];
 function advance(s){
  if(!validLife(s)||s.ended||s.pending)return false;
- s.age++;s.year=s.birthYear+s.age;s.turns++;
+ s.age++;s.year=s.birthYear+s.age;s.turns++;relocateCapital(s);
  const routine=yearRoutine(s);
  if(D.history[s.year]){const [t,b]=D.history[s.year];log(s,t,b,'city','',{}, {history:true,milestone:true})}
  const reason=mortality(s);if(reason){endLife(s,reason);return true}
@@ -293,6 +358,7 @@ function advance(s){
 function badges(s){
  const out=[];
  if(s.age>=80)out.push('오래 살아 낸 사람');
+ if(s.flags.immortal)out.push('스무 살에 멈춘 시간');
  if(s.flags.manifested)out.push(s.kind==='awakened'?'사이킥 발현':'변화된 몸으로 살아가기');
  if(s.yearsWorked>=25)out.push('25년의 경력');
  if(s.learn>=85)out.push('배움을 멈추지 않은 삶');
@@ -308,7 +374,7 @@ function badges(s){
 }
 function summary(s){
  const top=Object.entries(s.career).sort((a,b)=>b[1]-a[1])[0];
- return ['[CITYNET / ONE LIFE : CROSS CITY]','#'+s.id+' · '+s.name, s.birthYear+' — '+s.year+' / '+s.age+'세'+(s.ended?' · 생애 종료':' · 진행 중'),'출생: '+district(s.birthDistrict).name+' / '+background(s.background).name,'신체·발현: '+kindName(s.kind)+(s.power?' · '+s.power[0]:s.mutation?' · '+s.mutation:''),'현재 생활권: '+district(s.district).name,'학력: '+(eduNames[s.education]||s.education),'현재 직업: '+(s.retired?'은퇴':getJob(s.job)?.name||'없음'),'가장 오래 한 직업: '+(top?(getJob(top[0])?.name||top[0])+' ('+top[1]+'년)':'없음'),'자산: '+money(s.money)+' / 최고 '+money(s.peakMoney),'건강 '+whole(s.health)+' · 행복 '+whole(s.mood)+' · 학업 '+whole(s.learn)+' · 실무 '+whole(s.skill)+' · 평판 '+whole(s.rep),'기억: '+badges(s).join(' / '),'',s.last.body,'※ PSYCHIC AGE 세계관 기반 가상 시뮬레이션. 모든 개인·미래와 확률은 게임용 창작이며 공식 설정 승인과 무관.'].join('\n');
+ return ['[CITYNET / ONE LIFE : CROSS CITY]','#'+s.id+' · '+s.name, s.birthYear+' — '+s.year+' / '+s.age+'세'+(s.ended?(s.flags.immortal?' · 기록 종료 (생존)':' · 생애 종료'):' · 진행 중'),'시나리오: '+routeName(s),'출생: '+district(s.birthDistrict).name+' / '+background(s.background).name,'신체·발현: '+kindName(s.kind)+(s.power?' · '+s.power[0]:s.mutation?' · '+s.mutation:''),'현재 생활권: '+district(s.district).name,'학력: '+(eduNames[s.education]||s.education),'현재 직업: '+(s.retired?'은퇴':getJob(s.job)?.name||'없음'),'가장 오래 한 직업: '+(top?(getJob(top[0])?.name||top[0])+' ('+top[1]+'년)':'없음'),'자산: '+money(s.money)+' / 최고 '+money(s.peakMoney),'건강 '+whole(s.health)+' · 행복 '+whole(s.mood)+' · 학업 '+whole(s.learn)+' · 실무 '+whole(s.skill)+' · 평판 '+whole(s.rep),'기억: '+badges(s).join(' / '),'',s.last.body,'※ PSYCHIC AGE 세계관 기반 가상 시뮬레이션. 모든 개인·미래와 확률은 게임용 창작이며 공식 설정 승인과 무관.'].join('\n');
 }
 // Original procedural pixel art. Same life keeps its unique face; scene, aging, clothes and lighting evolve.
 function pixel(s,scene){
@@ -531,5 +597,5 @@ function render(container){
  function draw(focus){if(timer!==null){clearTimeout(timer);timer=null}root.replaceChildren();if(view==='play'&&s)play();else if(view==='archive')archivePage();else welcome();if(focus){root.setAttribute('tabindex','-1');root.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'})}schedule()}
  draw(false)
 }
-window.CityLife={has:id=>id===ID,render,newLife,advance,choose:choice,summary,pixel,availableJob,validLife,stats:statKeys.slice(),focuses:focuses.map(x=>x[0])};
+window.CityLife={has:id=>id===ID,render,newLife,advance,choose:choice,summary,pixel,availableJob,validLife,stats:statKeys.slice(),focuses:focuses.map(x=>x[0]),scenarios:D.scenarios.map(x=>({...x})),appearanceOptions:{hairColors,eyeColors,hairStyles},actualAge};
 })();
