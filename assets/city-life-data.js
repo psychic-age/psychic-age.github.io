@@ -305,5 +305,77 @@ const events=[
  V('outer_resident',18,90,7,'outer','외곽의 이웃','봉쇄구역 바깥이 아닌 인접 민간 생활권에서 이주와 통행에 관한 이야기를 듣는다.',[
  O('이웃의 경험을 듣는다','도시의 변화가 사람에게 남긴 흔적을 알았다.',{care:6,learn:3}),O('공개 행정 안내를 확인한다','생활에 필요한 정보를 얻었다.',{learn:5,stress:-2}),O('현재의 일상을 정리한다','안정적인 생활을 유지한다.',{health:3,stress:-4})],s=>s.year>=2083,8)
 ];
+
+// Long-term callbacks: eligibility depends on earlier choices, relationships, work, health and place.
+events.push(
+ V('robot_child_return',11,25,13,'lab','낡은 장난감에서 시작된 호기심','어릴 때 가지고 놀던 로봇이 떠오른다. 이번에는 단순한 장난감이 아니라 실제 생활 보조 기술을 배울 수 있는 기회다.',[
+ O('기술 관련 수업을 찾아본다','오래된 관심이 새로운 전문성으로 이어졌다.',{learn:8,skill:8},{flag:'technicalPortfolio'}),O('친구와 작은 창작 활동을 한다','즐거운 경험을 함께 만들었다.',{skill:5,mood:6},{contact:'friend',rel:['friend',6]}),O('예전 물건을 추억으로 간직한다','관심사가 변하는 것도 자연스러운 일이었다.',{mood:5,stress:-3})],s=>f(s).robotInterest),
+ V('research_callback',14,36,12,'library','처음 읽었던 기록','어릴 적 사이킥의 역사를 궁금해했던 기억이 떠오른다. 자료를 이해할 수 있게 된 지금, 당시와는 다른 질문이 생긴다.',[
+ O('공개된 학술 기록을 정리한다','관심이 학업의 방향으로 자리 잡았다.',{learn:10,skill:3},{flag:'researchPortfolio'}),O('환자와 연구 윤리의 관계를 공부한다','지식뿐 아니라 사람을 보는 관점이 넓어졌다.',{learn:6,care:6},{flag:'careInterest'}),O('현재의 관심 분야를 우선한다','과거에 좋아했던 것이 반드시 평생의 진로일 필요는 없었다.',{independence:5,mood:3})],s=>f(s).researchInterest),
+ V('hero_callback',15,35,12,'force','그때 꿈꿨던 히어로','어린 시절 좋아했던 히어로의 공개 기록을 다시 찾아본다. 지금은 대중이 보는 모습 뒤의 책임과 생활도 조금 이해할 수 있다.',[
+ O('공인 활동과 지원 직무를 알아본다','현실적인 진로를 탐색했다.',{skill:6,learn:5},{flag:'heroInterest'}),O('언론과 대중의 관계에 관심을 갖는다','보도와 이미지에 대한 관심이 구체화되었다.',{learn:7,rep:3},{flag:'mediaInterest'}),O('좋아했던 기억으로 남겨 둔다','직업과 존경하는 사람을 구별했다.',{mood:5,independence:3})],s=>f(s).heroInterest&&s.year>=2076),
+ V('art_callback',16,42,13,'velvet','작은 무대에서 배운 것','예전에 경험한 학교 공연과 창작 활동이 생각난다. 좋아하는 일을 일로 삼을 수 있을지 고민한다.',[
+ O('작은 창작 프로젝트를 완성한다','작업 기록과 실무 경험을 쌓았다.',{skill:10,rep:4,stress:2},{flag:'artPortfolio'}),O('공연과 문화에 관심을 계속 둔다','취향을 오래 유지하는 기쁨을 느꼈다.',{mood:8,skill:4}),O('좋아하는 일과 직업을 분리한다','부담 없는 취미로 남겨 두었다.',{stress:-7,mood:5})],s=>f(s).artInterest),
+ V('mentor_callback',18,58,12,'cafe','오랜 조언자의 근황','예전에 네 관심사를 물어보았던 사람이 지금의 생활은 어떤지 궁금해한다. 그때의 말이 아직 기억에 남아 있다.',[
+ O('지난 선택과 현재 고민을 이야기한다','오랜 조언자와 새로운 대화를 나눴다.',{learn:7,mood:4},{rel:['mentor',10]}),O('다른 사람을 도울 방법도 생각한다','받았던 도움을 떠올렸다.',{care:7,rep:3},{flag:'mentorLegacy'}),O('감사 인사를 남긴다','관계의 소중함을 표현했다.',{mood:6},{rel:['mentor',7]})],s=>s.contacts.mentor?.alive&&s.age-s.contacts.mentor.joinedAge>=4,7),
+ V('first_friend_reunion',20,98,15,'station','오래된 이름을 다시 만나다','어린 시절을 함께 보낸 친구와 시간이 흘러 다시 만난다. 둘 다 예전과는 다른 생활을 하고 있다.',[
+ O('오래전 이야기부터 나눈다','시간이 지나도 이어지는 관계를 확인했다.',{mood:9,care:3},{rel:['friend',12]}),O('지금의 삶을 서로 소개한다','과거보다 현재의 서로를 알아갔다.',{mood:6,learn:3},{rel:['friend',8]}),O('짧은 인사로 기억을 간직한다','억지로 예전의 관계를 되살리지 않았다.',{mood:4,independence:4})],s=>friend(s)&&s.contacts.friend.joinedAge<18&&s.age-s.contacts.friend.joinedAge>=8),
+ V('childhood_home',23,95,10,'home','처음 살던 동네','어린 시절의 거주지를 오랜만에 찾아간다. 과거의 기억 속 장소와 현재의 풍경에는 차이가 있다.',[
+ O('익숙한 장소를 걸어 본다','오래된 기억을 다시 만났다.',{mood:7,stress:-5}),O('예전의 이웃과 인사한다','과거와 현재의 생활이 연결되었다.',{care:5,mood:5},{contact:'friend',rel:['friend',4]}),O('바뀐 도시의 모습을 기록한다','한 사람의 생애와 도시의 변화를 함께 생각했다.',{learn:5,mood:4},{flag:'memoir'})],s=>s.district!==s.birthDistrict,9),
+ V('sibling_adult',18,90,11,'home','서로 다른 형제의 삶','같은 집에서 자랐던 형제·자매도 이제 각자의 생활을 꾸린다. 공통의 기억이 있지만 현재의 사정은 다르다.',[
+ O('함께 식사하며 근황을 나눈다','가족과 가까운 관계를 유지했다.',{mood:6,care:4},{rel:['sibling',10]}),O('서로의 선택을 존중한다','각자의 생활에 필요한 거리를 정했다.',{care:4,independence:4},{rel:['sibling',6]}),O('필요할 때 연락할 수 있도록 한다','부담 없이 관계를 이어 갔다.',{stress:-3},{rel:['sibling',3]})],s=>s.contacts.sibling?.alive,7),
+ V('education_second_chance',24,62,12,'school','늦게 찾아온 배움','예전에 학업을 계속하지 못했던 이유를 떠올린다. 지금의 삶과 병행할 수 있는 교육 기회가 생겼다.',[
+ O('전문 교육을 시작한다','자신의 경험을 바탕으로 공부했다.',{learn:12,skill:4,money:-1800,stress:3},{education:'advanced',flag:'returnStudy'}),O('짧은 강의부터 듣는다','일상을 유지하면서 배움을 넓혔다.',{learn:7,money:-500}),O('이미 쌓은 경험을 소중히 한다','과거의 선택을 단순한 실패로 여기지 않았다.',{mood:6,independence:3})],s=>['work','gap','certified'].includes(s.education),8),
+ V('portfolio_offer',21,62,12,'office','오래 쌓아온 작업 기록','그동안의 공부와 창작, 기술 경험을 정리한 자료에 관심을 보이는 사람이 있다. 경험을 어떻게 활용할지 생각한다.',[
+ O('새로운 진로에 지원한다','축적한 경험을 다음 경력으로 연결하려 했다.',{skill:7,rep:4},{flag:'jobSearch'}),O('기존 분야에서 전문성을 키운다','현재의 활동을 더 발전시켰다.',{skill:9,learn:3}),O('작업 기록을 개인적으로 보관한다','그동안의 배움 자체를 소중히 했다.',{mood:5,stress:-4})],s=>f(s).technicalPortfolio||f(s).researchPortfolio||f(s).artPortfolio,6),
+ V('power_record',18,92,13,'hospital','발현 이후의 기록','각성 이후의 변화와 일상생활을 비교할 수 있을 만큼 시간이 흘렀다. 초기와 현재의 자신은 같지 않다.',[
+ O('전문가와 변화를 정리한다','능력과 건강에 대한 이해를 넓혔다.',{powerSkill:9,learn:5,health:4}),O('생활을 함께한 사람과 이야기한다','능력 외의 자신도 중요하다고 느꼈다.',{mood:7,care:3},{contact:'friend',rel:['friend',6]}),O('자신의 경험을 글로 남긴다','장기간의 변화를 기록했다.',{learn:6,powerSkill:4},{flag:'memoir'})],s=>s.kind==='awakened'&&s.age-(f(s).manifestedAge||0)>=3,6),
+ V('rehab_callback',18,98,14,'hospital','처음과 달라진 일상','재활이나 생활 적응을 시작한 뒤 익숙한 활동을 다시 할 수 있게 되었다. 달라진 몸이 삶의 전부는 아니다.',[
+ O('자신에게 맞는 생활을 계속 꾸린다','독립적인 일상을 넓혀 갔다.',{health:7,skill:5,independence:4}),O('비슷한 경험을 가진 사람의 이야기를 듣는다','다양한 적응 방식과 생활을 알게 되었다.',{care:7,mood:5},{contact:'friend',rel:['friend',5]}),O('전문적인 지원을 계속 이용한다','장기적인 건강 관리를 유지했다.',{health:9,money:-600,stress:-4})],s=>s.kind==='mutant'&&f(s).rehab,6),
+ V('mutant_career_life',18,75,12,'office','직업과 변화된 신체','일상적인 직업 생활에서 신체에 맞는 환경을 마련하는 문제를 고민한다. 능력과 외형만으로 직업이 결정되지는 않는다.',[
+ O('업무 환경과 지원을 상담한다','자신에게 필요한 업무 조건을 설명했다.',{health:5,rep:4,skill:3}),O('다른 직업 분야를 살핀다','생활에 맞는 새로운 가능성을 찾았다.',{learn:5,independence:4},{flag:'jobSearch'}),O('현재의 일을 이어 간다','익숙한 분야에서 경험을 쌓았다.',{skill:6,mood:3})],s=>s.kind==='mutant'&&working(s),5),
+ V('high_reputation',30,85,10,'media','이름보다 오래 남는 것','오랜 활동 때문에 여러 사람이 네 경험을 궁금해한다. 주목받는 일이 반드시 자신의 목표였던 것은 아니다.',[
+ O('함께 일한 사람의 이야기도 전한다','개인의 성과를 넘어 관계와 팀을 돌아봤다.',{care:6,rep:5}),O('일과 삶의 경험을 기록한다','오랜 경력을 정리할 기회가 생겼다.',{learn:5,rep:4},{flag:'memoir'}),O('사적인 시간을 지킨다','필요한 거리와 생활의 균형을 유지했다.',{independence:6,stress:-6})],s=>s.rep>=75,6),
+ V('career_anniversary',28,76,15,'office','오랫동안 이어온 일','한 직업에 오래 몸담았다는 사실을 새삼 실감한다. 처음 배웠던 일과 현재의 책임은 많이 달라졌다.',[
+ O('신입에게 경험을 전한다','일의 경험이 새로운 세대로 이어졌다.',{care:6,skill:5,rep:4},{flag:'mentorLegacy'}),O('자신이 개선해 온 과정을 정리한다','전문성에 대한 자신감을 얻었다.',{learn:5,rep:7}),O('휴식과 개인 생활을 되찾는다','직업과 별개의 자신을 돌봤다.',{health:6,mood:6,stress:-7})],s=>working(s)&&s.jobYears>=10,10),
+ V('career_transition',32,75,11,'home','이전 직업에서 남은 것','여러 직업을 경험하고 보니 같은 도시에서도 사람들의 생활이 얼마나 다른지 이해하게 되었다.',[
+ O('예전 동료에게 안부를 전한다','경력의 변화가 모든 인연을 끊지는 않았다.',{mood:6,care:3},{rel:['colleague',6]}),O('경험을 다음 업무에 적용한다','다양한 직업에서 배운 능력이 연결되었다.',{skill:7,learn:5}),O('지금의 방향을 다시 고민한다','여러 길 중 무엇이 맞는지 돌아봤다.',{independence:5,stress:-4})],s=>Object.keys(s.career).length>=3,8),
+ V('independent_project',20,88,10,'home','자신의 이름으로 하는 일','누군가의 요청이나 직함 때문이 아니라 스스로 원하는 작업을 계획한다. 시간과 비용을 어디에 사용할지 정한다.',[
+ O('작은 프로젝트를 끝까지 진행한다','자발적인 성과를 만들었다.',{skill:8,learn:3,rep:3,money:-800},{flag:'personalProject'}),O('다른 창작자와 협력한다','독립적인 활동에도 관계가 필요함을 알았다.',{skill:5,care:4},{contact:'friend',rel:['friend',5]}),O('일단 충분한 휴식을 확보한다','자기만의 시간을 잃지 않으려 했다.',{mood:6,stress:-7})],s=>s.independence>=67,6),
+ V('personal_project_follow',25,94,12,'library','작은 작업의 다음 장','예전에 자신의 이름으로 시작했던 프로젝트가 생각난다. 결과를 남기거나 다른 사람과 공유할 수 있다.',[
+ O('기록을 정리해 공개한다','작업을 하나의 성과로 남겼다.',{rep:7,learn:5,skill:3},{flag:'memoir'}),O('소중한 사람에게만 보여 준다','공유할 관계를 스스로 선택했다.',{mood:7,care:3},{rel:['friend',5]}),O('새로운 작업을 시작한다','이전의 경험을 바탕으로 다른 방향을 탐색했다.',{skill:7,independence:4})],s=>f(s).personalProject,7),
+ V('homeowner_return',35,105,13,'home','오랫동안 지켜 온 집','직접 마련한 주거 공간에도 세월의 흔적이 남았다. 집은 자산인 동시에 생활의 기억이기도 하다.',[
+ O('필요한 부분을 정비한다','앞으로의 생활을 더 편안하게 만들었다.',{money:-3000,health:5,mood:6}),O('가까운 사람을 초대한다','집에 또 하나의 기억을 만들었다.',{money:-300,mood:8},{contact:'friend',rel:['friend',7]}),O('오래된 물건과 기록을 정리한다','지나온 생활을 차분히 돌아봤다.',{mood:6,stress:-5},{flag:'memoir'})],s=>f(s).homeowner,8),
+ V('debt_recovery',22,98,14,'home','생활비를 다시 계산하다','쌓여 온 빚과 고정 지출을 확인한다. 갑작스러운 큰 성과보다 지속적인 생활 안정이 필요한 때다.',[
+ O('필요한 공공 지원과 상담을 받는다','생활의 부담을 줄일 방법을 찾았다.',{money:2100,learn:3,stress:-6}),O('장기적인 지출을 정리한다','작은 절약을 꾸준히 이어 갔다.',{money:1700,stress:-3,independence:3}),O('현재 가능한 진로를 알아본다','생활을 재정비할 새로운 선택지를 검토했다.',{skill:5,learn:3},{flag:'jobSearch'})],s=>s.money<0,4),
+ V('affluence_choice',30,102,10,'city','여유가 생긴 생활','오랜 기간 소득과 저축을 쌓아 생활에 여유가 생겼다. 축적한 자원을 어떻게 사용할지 생각한다.',[
+ O('미래의 생활과 건강을 위해 남긴다','안정적인 생활 기반을 더 마련했다.',{money:1200,stress:-5}),O('가까운 사람 또는 공공 활동을 돕는다','자신의 여유를 의미 있는 곳에 사용했다.',{money:-3500,care:8,mood:6,rep:4}),O('오랫동안 꿈꾸던 경험을 한다','돈으로 얻을 수 있는 시간과 경험을 누렸다.',{money:-2500,mood:10,stress:-6})],s=>s.money>=100000,8),
+ V('committed_anniversary',28,104,14,'home','오랫동안 함께 살아온 사람','함께 생활하던 사람과 몇 년이 흘렀다. 처음 시작했을 때와는 다른 방식으로 서로를 이해하게 된다.',[
+ O('함께 보낸 시간을 기념한다','작은 추억과 현재의 관계를 확인했다.',{money:-350,mood:10},{rel:['partner',10]}),O('앞으로의 생활에 대해 이야기한다','서로의 장기적인 계획을 존중했다.',{care:6,stress:-4},{rel:['partner',8]}),O('평범한 하루를 함께 보낸다','특별하지 않은 시간도 귀중했다.',{mood:6,health:3},{rel:['partner',5]})],s=>partner(s)&&f(s).committed&&s.age-s.contacts.partner.joinedAge>=5,5),
+ V('family_choice_return',31,85,10,'park','가족의 여러 형태','예전에 선택한 가족의 모습과 현재의 생활을 돌아본다. 주변의 기대와 자신의 바람이 같을 필요는 없다.',[
+ O('지금의 생활을 소중히 한다','자신이 정한 생활의 의미를 확인했다.',{mood:7,independence:4},{rel:['partner',5]}),O('가까운 사람과 앞으로를 논의한다','생활의 방향을 함께 정리했다.',{care:6,stress:-4},{rel:['partner',6]}),O('자신의 시간과 관심사를 넓힌다','가족 외의 삶도 돌봤다.',{learn:5,mood:5})],s=>f(s).familyChoice&&partner(s),8),
+ V('former_partner_memory',26,98,9,'cafe','지난 관계의 기억','이전의 관계를 떠올리게 하는 익숙한 장소를 지나간다. 함께한 시간이 끝나도 그것이 의미 없어진 것은 아니다.',[
+ O('그 관계에서 배운 것을 생각한다','이전의 경험을 지금의 삶에 연결했다.',{care:5,learn:4,stress:-4}),O('현재의 일상에 집중한다','새로운 시간을 살아가기로 했다.',{mood:5,independence:4}),O('감정을 글로 정리한다','기억과 현재를 차분히 구분했다.',{mood:4,stress:-6},{flag:'memoir'})],s=>s.former.some(c=>c.role==='partner'),8),
+ V('parent_child_distance',35,103,12,'home','성인이 된 자녀와의 거리','자녀가 이제 자신의 삶을 계획한다. 도움을 주는 일과 상대의 독립을 존중하는 일은 구별되어야 한다.',[
+ O('필요한 때 도움이 되겠다고 전한다','관계를 유지하면서 독립을 존중했다.',{care:7,mood:4},{rel:['child',9]}),O('자신의 새로운 관심사도 찾는다','보호자로서의 삶과 개인의 삶을 함께 돌봤다.',{mood:7,independence:4}),O('서로의 생활에 대해 자주 이야기한다','관계가 일방적인 책임에서 대화로 변했다.',{care:6},{rel:['child',8]})],s=>child(s)&&s.age-s.contacts.child.joinedAge>=18,7),
+ V('loss_follow',40,105,12,'memory','남아 있는 일상','세상을 떠난 사람의 물건이나 익숙한 장소가 기억을 불러온다. 상실 이후에도 삶은 조금씩 이어진다.',[
+ O('그 사람과의 기억을 글로 남긴다','함께한 시간을 간직했다.',{mood:5,care:5,stress:-5},{flag:'memoir'}),O('가까운 사람과 기억을 나눈다','상실을 혼자 감당하지 않아도 된다는 것을 느꼈다.',{mood:7,stress:-6},{contact:'friend',rel:['friend',6]}),O('오늘의 생활에 집중한다','슬픔을 부정하지 않으면서 현재의 시간을 보냈다.',{health:4,mood:5})],s=>Object.values(s.contacts).some(c=>!c.alive&&s.year-c.lostYear>=1)||s.former.some(c=>!c.alive),7),
+ V('retirement_return',68,105,12,'park','일이 끝난 뒤의 직업인','오랜 경력을 마쳤어도 그때 배운 경험과 생각은 남아 있다. 이제 자신이 원하는 방식으로 시간을 사용할 수 있다.',[
+ O('젊은 사람에게 경험을 나눈다','경력의 일부가 다른 사람에게 이어졌다.',{care:7,rep:5,mood:5},{flag:'mentorLegacy'}),O('자신만의 일상과 취미를 즐긴다','직업 외의 자신을 새롭게 발견했다.',{mood:9,stress:-6,health:3}),O('생활에 필요한 배움을 이어 간다','나이에 맞는 관심 분야를 찾아 나갔다.',{learn:6,mood:4})],s=>s.retired&&s.yearsWorked>=10,7),
+ V('memoir_finish',55,106,14,'memory','한 권의 생애 기록','오랫동안 남겨 둔 기록을 모아 보니 하나의 삶이 보인다. 잘한 선택뿐 아니라 망설였던 순간들도 그 안에 있다.',[
+ O('있는 그대로 기록을 남긴다','자신의 삶을 완벽하지 않은 이야기로 간직했다.',{mood:10,learn:4,stress:-7},{flag:'legacy'}),O('소중한 사람과 기록을 나눈다','한 사람의 기억이 다른 사람과 이어졌다.',{care:7,mood:7},{rel:['friend',7],flag:'legacy'}),O('아직 채우지 않은 페이지를 남긴다','앞으로의 삶을 계속 살아가기로 했다.',{mood:6,independence:4})],s=>f(s).memoir&&!f(s).legacy),
+ V('residential_market',6,105,8,'shop','시장에 가는 길','생활·주거구역의 작은 가게들이 익숙해진다. 늘 같은 자리에서 인사를 나누는 사람이 있다.',[
+ O('동네 사람과 인사를 나눈다','지역 생활의 따뜻함을 느꼈다.',{mood:5,care:3}),O('새로운 음식과 물건을 구경한다','익숙한 장소에서도 흥미로운 것을 발견했다.',{mood:5,learn:2}),O('평소의 생활을 계속한다','부담 없는 하루를 보냈다.',{stress:-4})],s=>s.district==='residential',6),
+ V('district_industry',13,92,9,'industry','교대 시간의 풍경','산업·물류구역의 출퇴근 시간이 겹친다. 도시를 유지하는 일에는 눈에 띄지 않는 노동이 많다.',[
+ O('직업과 기술에 관한 이야기를 듣는다','실제 노동에 대한 관심이 생겼다.',{skill:5,learn:4}),O('가족이나 이웃의 사정을 듣는다','생활의 리듬을 이해했다.',{care:5,mood:3},{rel:['guardian',4]}),O('자신의 일정을 정리한다','하루의 시간을 효율적으로 사용했다.',{stress:-4})],s=>s.district==='industry',7),
+ V('district_tower',14,91,9,'tower','타워 아래에서','업무지구의 거대한 건물 사이에는 회사원과 서비스 직원, 학생과 다양한 시민이 오간다.',[
+ O('기술과 제품 전시를 둘러본다','산업의 새로운 관심사를 발견했다.',{learn:5,skill:4},{flag:'robotInterest'}),O('일하는 사람들의 생활을 살핀다','도시의 서로 다른 직업을 이해했다.',{care:5,learn:3}),O('평범한 휴식 시간을 갖는다','거대한 풍경 속에서도 자신의 일상을 지켰다.',{mood:5,stress:-4})],s=>s.district==='enterprise',7),
+ V('district_medical',9,101,9,'hospital','연구동과 주거지 사이','어사일럼 인접 생활권에는 의료진과 환자, 가족이 함께 일상을 꾸린다. 매일 보는 풍경에도 저마다 다른 이야기가 있다.',[
+ O('공개 보건 프로그램을 이용한다','생활 속 건강 관리를 배웠다.',{health:5,learn:4}),O('환자와 가족의 생활에 관심을 갖는다','변화된 몸으로 살아가는 사람들을 더 이해했다.',{care:6},{flag:'careInterest'}),O('자신의 일상을 이어 간다','평소의 생활에 집중했다.',{mood:4,stress:-3})],s=>s.district==='asylum',7),
+ V('district_night',13,90,9,'velvet','낮의 환락가','밤의 화려한 간판과 달리 낮의 벨벳 주변은 출근과 정리, 생활의 시간이다. 도시의 한 구역에도 여러 얼굴이 있다.',[
+ O('공연과 문화시설을 알아본다','예술과 공간에 관한 관심을 넓혔다.',{skill:5,mood:5},{flag:'artInterest'}),O('동네의 일상을 관찰한다','화려한 이미지 뒤의 노동을 이해했다.',{care:5,learn:3}),O('조용한 곳에서 시간을 보낸다','낮의 생활을 편안하게 즐겼다.',{mood:5,stress:-4})],s=>s.district==='velvet',7),
+ V('district_outer',7,100,10,'outer','봉쇄선 안쪽의 생활','외곽 인접 생활권에도 학교와 상점, 집이 있다. 도심보다 불편한 조건 속에서도 사람들은 생활을 이어 간다.',[
+ O('공개 생활 지원 안내를 확인한다','일상에 필요한 지원을 이해했다.',{learn:5,stress:-3}),O('이웃과 생활 경험을 나눈다','지역의 관계가 더 가까워졌다.',{care:5,mood:4},{contact:'friend',rel:['friend',5]}),O('익숙한 일과를 유지한다','평범한 생활을 꾸려 갔다.',{health:3,stress:-3})],s=>s.district==='outer'||s.district==='under',7)
+);
 window.CityLifeData={districts,backgrounds,jobs,orgs,powers,mutations,history,names,statLabels,events};
 })();
