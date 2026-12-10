@@ -12,7 +12,7 @@ const fieldNames=Object.keys(fieldMap).sort((a,b)=>b.length-a.length).join('|');
 const fieldRegex=new RegExp('(?:^|[\\n;；,，])\\s*('+fieldNames+')\\s*[:：=]\\s*([^\\n;；]+)','g');
 const directField=new RegExp('^(?:내\\s*(?:자캐|캐릭터)(?:의|는|가)?\\s*)?('+fieldNames+')(?:은|는|이|가|을|를|\\s*[:：=])\\s*(.{1,300})$','s');
 function extractFaction(q){const c=clean(q);return D.factions.filter(f=>f.aliases.some(a=>c.includes(clean(a)))).sort((a,b)=>Math.max(...b.aliases.map(x=>clean(x).length))-Math.max(...a.aliases.map(x=>clean(x).length)))}
-function extractPower(q){const c=clean(q);return D.abilities.find(a=>a.aliases.some(x=>c.includes(clean(x))))}
+function extractPower(q){const c=clean(q);return D.abilities.find(a=>clean(a.name)===c)||D.abilities.find(a=>a.aliases.some(x=>c.includes(clean(x))))}
 function extractTrait(q){const c=clean(q);return D.temperaments.find(a=>a.aliases.some(x=>c.includes(clean(x))))}
 const requests=/(추천|제안|아이디어|어때|어떻|고민|골라|정해줘|만들|짜줘|구상|설계|검토|피드백|평가|도와|정리|써줘|작성|비교|좋을까|뭐가좋|무엇이좋|어떤게|바꿔줘|알려줘|주세요|해줘)/;
 const official=/(?:공식|신청가능|신청조건|참가조건|선점조건|정원|공석|자리남|선점현황|현직|몇명|나이제한|연령제한|인장규정|부계정|창립자|창립연도|설립연도|운영규칙|확정설정)/;
@@ -135,7 +135,7 @@ function create(api={}){
   if(d.ability)parts.push('능력: '+(p?p.mechanic+'. '+(d.limit?'현재 제약: '+d.limit+'.':'제약으로 '+p.limits[0]+' 등을 고려할 수 있습니다.'):'작동 대상, 범위, 지속시간, 반동을 명시하면 다른 러너가 이해하기 쉬워집니다.'));
   const checks=[];
   const c=clean(Object.values(d).join(' '));
-  if(/배틀앤젤|seraph|halo|saint/.test(c)&&/^(남성|남자|xy|male)$/.test(clean(d.gender||'')))checks.push('배틀 엔젤은 공개 기록상 여성 특수 전력입니다. 성별과 해당 병종의 신청 조건이 충돌하지 않는지 아틀라스 문서를 확인하십시오.');
+  if(/배틀[앤엔]젤|seraph|halo|saint/.test(c)&&/^(남성|남자|xy|male)$/.test(clean(d.gender||'')))checks.push('배틀 엔젤은 공개 기록상 여성 특수 전력입니다. 성별과 해당 병종의 신청 조건이 충돌하지 않는지 아틀라스 문서를 확인하십시오.');
   if(/슬레이어|hellhound|behemoth|tyrant/.test(c)&&/^(여성|여자|xx|female)$/.test(clean(d.gender||'')))checks.push('슬레이어는 공개 기록상 남성 뮤턴트 특수 전력입니다. 해당 병종의 신청 조건과 현재 성별 설정을 확인하십시오.');
   if(d.faction==='velvet'&&/전체수장|벨벳수장|벨벳대표|벨벳보스/.test(c))checks.push('벨벳 전체를 대표하는 수장 설정은 불가합니다. 개별 업소나 하위 세력 창설 방향을 검토하십시오.');
   if(/특수개인|theone|더원선점|오메가선점/.test(c))checks.push('특수 개인 선점은 더 원과 오메가에 관한 별도 분류입니다. 개별 캐릭터의 직위나 능력과 동일시하지 않습니다.');
