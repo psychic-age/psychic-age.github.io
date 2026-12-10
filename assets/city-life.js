@@ -29,17 +29,17 @@ const pick=(s,a)=>a[int(s,0,a.length-1)];
 function weighted(s,a,fn){if(!a.length)return null;const ws=a.map(x=>Math.max(0,fn(x))),total=ws.reduce((n,v)=>n+v,0);if(total===0)return pick(s,a);let v=rand(s)*total;for(let i=0;i<a.length;i++){v-=ws[i];if(v<0)return a[i]}return a[a.length-1]}
 function name(s,sex=null,surname=null){return (surname||pick(s,D.names.surnames))+' '+pick(s,(sex|| (chance(s,.5)?'여성':'남성'))==='여성'?D.names.female:D.names.male)}
 function newContact(s,role){
- const base=role==='guardian'?int(s,24,42):role==='sibling'?int(s,-3,8):role==='mentor'?Math.max(s.age+int(s,10,27),20):role==='child'?0:Math.max(0,s.age+int(s,-(role==='friend'&&s.age<9?1:4),role==='colleague'?10:4));
+ const base=role==='guardian'?int(s,24,42):role==='sibling'?int(s,0,8):role==='mentor'?Math.max(s.age+int(s,10,27),20):role==='child'?0:Math.max(0,s.age+int(s,-(role==='friend'&&s.age<9?1:4),role==='colleague'?10:4));
  const sex=chance(s,.5)?'여성':'남성';
  const existing=Object.values(s.contacts).map(c=>c.name);
  let n=name(s,sex,role==='guardian'||role==='child'||role==='sibling'?s.surname:null);
  for(let i=0;i<10&&existing.includes(n);i++)n=name(s,sex);
  return {role,name:n,sex,born:s.year-base,joinedAge:s.age,bond:role==='guardian'?clamp(s.familySupport+15):role==='child'?72:role==='sibling'?64:role==='partner'?60:role==='friend'?55:50,alive:true};
 }
-function ensureContact(s,role){if(!roleNames[role])return;if(!s.contacts[role]||!s.contacts[role].alive||s.contacts[role].ended){s.contacts[role]=newContact(s,role)}}
+function ensureContact(s,role){if(!roleNames[role])return;if(!s.contacts[role]||!s.contacts[role].alive||s.contacts[role].ended){if(s.contacts[role])s.former.push({...s.contacts[role]});s.contacts[role]=newContact(s,role)}}
 function contactText(s,role){const c=s.contacts[role];return c?c.name:roleNames[role]||'가까운 사람'}
 function log(s,title,body,scene='home',choice='',delta={},extra={}){
- s.journal.push({year:s.year,age:s.age,title,body,scene,choice,delta,...extra});if(s.journal.length>230)s.journal.shift();
+ s.journal.push({year:s.year,age:s.age,title,body,scene,choice,delta,...extra});if(s.journal.length>400)s.journal.splice(1,1);
 }
 function add(s,d){
  for(const [k,v] of Object.entries(d||{})){
@@ -152,7 +152,10 @@ function yearRoutine(s){
 function materialize(s,e){
  const options=e.options.filter(o=>!o.when||o.when(s)).map(o=>{const {when,...rest}=o;return rest});
  if(options.length<2)return null;
- return {id:e.id,title:e.title,body:e.body,scene:e.scene,options,token:s.age+':'+e.id+':'+s.turns};
+ let body=e.body;
+ const role=e.id.startsWith('friend_')||e.id==='peer_awakening'||e.id==='lunch_friend'?'friend':e.id.startsWith('love_')&&e.id!=='love_meet'||e.id==='family_child'?'partner':e.id.startsWith('guardian_')||e.id==='family_budget'||e.id==='teen_disagreement'?'guardian':e.id.startsWith('child_')&&['child_school','child_adult'].includes(e.id)?'child':e.id==='work_colleague'||e.id==='atlas_welfare'?'colleague':null;
+ if(role&&s.contacts[role]?.alive&&!s.contacts[role].ended){const c=s.contacts[role];body+=' 이번 기억에는 '+c.name+'('+roleNames[role]+')이(가) 함께한다. '+(c.joinedAge<s.age?'알고 지낸 지 '+(s.age-c.joinedAge)+'년째다.':'')}
+ return {id:e.id,title:e.title,body,scene:e.scene,options,token:s.age+':'+e.id+':'+s.turns};
 }
 const opt=(text,outcome,d={},extra={})=>({text,outcome,d,...extra});
 function awakening(s){
@@ -197,6 +200,11 @@ function eventFor(s){
  if(s.age===6)return materialize(s,find('school_start'));
  if(s.age===18)return materialize(s,find('school_graduation'));
  if(s.latent&&s.age>=s.latent.age)return awakening(s);
+ // A rare later change is possible even after stable awakening, as a fictional gameplay event.
+ if(s.kind==='awakened'&&s.age>=20&&s.age-(s.flags.manifestedAge||0)>=5&&!s.flags.secondaryMutation&&chance(s,s.sex==='남성'?.003:.0008)){
+  s.flags.secondaryMutation=true;s.latent={kind:'mutant',age:s.age};s.power=null;s.powerSkill=0;
+  const m=awakening(s);m.title='안정 발현 이후의 변화';m.body='오랫동안 유지되어 온 사이킥 상태에 새로운 신체 변화가 나타났다. '+m.body;return m;
+ }
  if(s.year===2085&&!s.seen.news_blackout)return materialize(s,find('news_blackout'));
  if(s.year===2086&&!s.seen.news_control)return materialize(s,find('news_control'));
  if(s.education==='college'&&s.age>=22&&s.age<=24&&!s.seen.college_graduate)return materialize(s,find('college_graduate'));
@@ -231,7 +239,7 @@ function choice(s,index){
  if(o.housing)s.housing=o.housing;
  if(o.contact)ensureContact(s,o.contact);
  applyRel(s,o.rel);
- let extra='';
+ let extra=o.contact&&s.contacts[o.contact]?.alive?' '+roleNames[o.contact]+': '+contactText(s,o.contact)+'.':'';
  switch(o.action){
  case 'job':{const j=getJob(o.job);if(j&&availableJob(s,j)){s.job=j.id;s.org=j.org;s.jobLevel=1;s.jobYears=0;s.retired=false;s.flags.everEmployed=true;ensureContact(s,'colleague');if(j.cash)add(s,{money:-j.cash});extra=' 현재 직업: '+j.name+'.';}break;}
  case 'promote':s.jobLevel=Math.min(5,s.jobLevel+1);extra=' 경력 단계 '+s.jobLevel+'/5.';break;
@@ -277,7 +285,7 @@ function advance(s){
  if(D.history[s.year]){const [t,b]=D.history[s.year];log(s,t,b,'city','',{}, {history:true,milestone:true})}
  const reason=mortality(s);if(reason){endLife(s,reason);return true}
  const e=eventFor(s);
- if(e){s.pending=e;s.last={title:e.title,body:e.body,scene:e.scene,delta:routine.delta,notes:routine.notes};}
+ if(e){s.pending=e;s.last={title:e.title,body:e.body,scene:e.scene,delta:routine.delta,notes:routine.notes};log(s,'한 해의 생활 기록',phase(s.age)+'의 일상과 경제, 건강 및 관계에 변화가 있었다. '+routine.notes.join(' '),getJob(s.job)?.scene||district(s.district).scene,'',routine.delta,{routine:true});}
  else{const q=pick(s,quiet);const body=q[1]+(routine.notes.length?' '+routine.notes.join(' '):'');s.last={title:q[0],body,scene:getJob(s.job)?.scene||district(s.district).scene,delta:routine.delta};log(s,q[0],body,s.last.scene,'',routine.delta)}
  // Aging and money changes happen before a decision, and persist even if the tab closes.
  return true;
@@ -398,6 +406,7 @@ function btn(txt,fn,cls='cl-btn'){const b=E('button',cls,txt);b.type='button';b.
 function link(id,t){const a=E('a','cl-btn',t);a.href='#'+id;return a}
 const css=`
 .cl-game{--cl-ink:#222a2c;--cl-line:#b3b8b0;--cl-paper:#f4f3ec;--cl-mute:#636b65;--cl-accent:#526f66;max-width:930px;margin:0 auto 30px;font:14px/1.7 var(--font,Galmuri11,monospace);color:var(--cl-ink);min-width:0;word-break:keep-all;overflow-wrap:anywhere}.cl-game *{box-sizing:border-box}.cl-game h2,.cl-game h3,.cl-game p{margin:0}.cl-game h2{font-size:23px;line-height:1.35;letter-spacing:-.04em}.cl-game h3{font-size:15px;line-height:1.55}.cl-game p{font-size:13px;line-height:1.8}.cl-small{font-size:11px!important;color:var(--cl-mute);line-height:1.65}.cl-mono{font-size:10px;letter-spacing:.09em;color:var(--cl-mute)}.cl-header{border-top:2px solid var(--cl-ink);border-bottom:1px solid var(--cl-ink);padding:11px 0;margin:5px 0 14px;display:grid;gap:4px}.cl-frame{border:1px solid #303736;background:var(--cl-paper);padding:13px;margin:10px 0;box-shadow:3px 3px #b6bbb3;min-width:0;display:grid;gap:9px}.cl-pixel{border:1px solid #273333;background:#25313b;margin:0;overflow:hidden;min-width:0;box-shadow:3px 3px #afb6ae}.cl-pixel img{width:100%;height:auto;display:block;aspect-ratio:40/21;image-rendering:pixelated;image-rendering:crisp-edges}.cl-pixel figcaption{background:#232c31;color:#e7e8dc;padding:6px 8px;display:flex;justify-content:space-between;gap:6px;font-size:10px;line-height:1.4;flex-wrap:wrap}.cl-top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(210px,.85fr);gap:12px;align-items:start;margin:12px 0}.cl-id{border:1px solid #333e3a;background:#eceee6;padding:10px;display:grid;gap:7px;box-shadow:2px 2px #b7bdb4}.cl-id h2{font-size:22px}.cl-tagline{border-left:4px solid var(--cl-accent);padding-left:8px}.cl-tags{display:flex;flex-wrap:wrap;gap:5px}.cl-chip{font-size:10px;border:1px solid #9ba69c;padding:3px 6px;background:#f3f4ee;line-height:1.45}.cl-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cl-metric{background:#f4f3ed;border:1px solid #b2bbb2;padding:6px 8px;display:grid;gap:3px;min-width:0}.cl-metric b{font-size:13px}.cl-meter{height:7px;border:1px solid #7f8a80;background:#d9ded5;overflow:hidden}.cl-meter i{display:block;height:100%;background:var(--cl-fill,#58796b)}.cl-tabbar{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #606d66;padding-bottom:6px;margin:15px 0 8px}.cl-tab,.cl-btn{font:inherit;font-size:12px;text-align:center;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;border:1px solid #53615a;background:#eeefe8;color:#222a2c;padding:8px 11px;cursor:pointer;box-shadow:inset 1px 1px #fff,inset -1px -1px #b4bcb2;line-height:1.4;min-height:34px;touch-action:manipulation}.cl-tab:hover,.cl-btn:hover{background:#dce4d9}.cl-btn:focus-visible,.cl-tab:focus-visible,.cl-choice:focus-visible,.cl-select:focus-visible{outline:2px dashed #24382e;outline-offset:3px}.cl-tab[aria-pressed=true],.cl-primary{background:#263934;color:#f3f7eb;border-color:#263934;box-shadow:none}.cl-primary:hover,.cl-tab[aria-pressed=true]:hover{background:#435b51}.cl-btn:disabled{opacity:.45;cursor:default}.cl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0}.cl-grow{flex:1}.cl-year{display:flex;gap:10px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;border-bottom:1px solid var(--cl-line);padding-bottom:7px}.cl-year strong{font-size:22px;line-height:1.3}.cl-choice{width:100%;text-align:left;display:grid;grid-template-columns:25px minmax(0,1fr) 18px;align-items:center;gap:8px;background:#f9f8f1;border:1px solid #929d92;padding:11px 9px;color:#202a26;font:inherit;cursor:pointer;touch-action:manipulation;box-shadow:2px 2px #c7cdc4}.cl-choice:hover{background:#e7efe3;border-color:#556c5b}.cl-choice strong{font-size:13px;line-height:1.6}.cl-choice small{display:block;font-size:10px;color:#69736a;line-height:1.6;margin-top:3px}.cl-choices{display:grid;gap:8px}.cl-choose-mark{font-size:12px;color:#65766a}.cl-focus{display:grid;gap:4px;border-top:1px solid var(--cl-line);padding-top:8px}.cl-select{width:100%;font:inherit;font-size:12px;color:#24322b;background:#faf9f1;border:1px solid #849086;padding:8px}.cl-deltas{display:flex;flex-wrap:wrap;gap:4px}.cl-delta{border:1px solid #aeb6aa;padding:3px 6px;font-size:10px;background:#eef0e9}.cl-pos{color:#315e46}.cl-neg{color:#8b4349}.cl-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cl-record{border-top:1px solid var(--cl-line);padding:9px 0;display:grid;gap:4px}.cl-record h3{font-size:13px}.cl-record p{font-size:12px}.cl-contact{padding:10px;border:1px solid #aeb9ad;background:#f2f3eb;display:grid;gap:5px}.cl-contact b{font-size:13px}.cl-job{padding:8px 0;border-bottom:1px solid #c0c7bd;display:grid;gap:3px}.cl-job strong{font-size:13px}.cl-job span{font-size:11px;color:#657164}.cl-warning{border:1px dashed #8d9b8b;padding:9px;font-size:11px!important;background:#f1f1e8;color:#576356}.cl-options{display:grid;gap:8px}.cl-options label{font-size:12px;display:flex;gap:6px;align-items:flex-start}.cl-options input{accent-color:#466858}.cl-section-title{border-bottom:1px solid #819083;padding-bottom:4px;margin:13px 0 7px!important}.cl-statline{display:flex;justify-content:space-between;gap:6px;font-size:12px;border-bottom:1px dotted #aeb8ac;padding:5px 0}.cl-art-title{color:#ecebe0;background:#27343b;border:1px solid #283234;padding:14px;display:grid;gap:6px}.cl-art-title h2{font-size:clamp(26px,5vw,39px);letter-spacing:-.02em}.cl-art-title p{font-size:12px;color:#c3d3cb}.cl-birth-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.cl-birth-grid .cl-metric{padding:10px}.cl-birth-grid b{font-size:15px}.cl-history-note{font-size:10px!important;color:#7b6652}.cl-scroll-list{max-height:640px;overflow:auto;overscroll-behavior:contain;padding-right:5px}.cl-copy{width:100%;height:130px;border:1px solid #8b998e;background:#fcfbf4;font:12px/1.6 var(--font,monospace);padding:8px}.cl-archive-card{border-left:4px solid #687f72;padding:9px 11px;background:#e9ede4;display:grid;gap:5px;margin-bottom:8px}.cl-result-title{font-size:24px!important}.cl-death .cl-frame{background:#f1eee4}.cl-tabbar button{white-space:nowrap}.cl-price{font-size:17px!important;line-height:1.3}.cl-note{font-size:11px;color:#59665d}.cl-story{font-size:14px!important;line-height:1.95!important}.cl-checkpoint{color:#64746b;font-size:10px}
+.cl-preline{white-space:pre-line}.cl-year:focus{outline:none}.cl-year{scroll-margin-top:12px}
 @media(max-width:680px){.cl-top{grid-template-columns:1fr;gap:10px}.cl-id{grid-template-columns:minmax(0,1fr);padding:9px}.cl-id h2{font-size:19px}.cl-game h2{font-size:20px}.cl-columns{grid-template-columns:1fr}.cl-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-frame{padding:10px}.cl-btn,.cl-tab{font-size:11px;padding:8px 9px}.cl-choice{min-height:49px;padding:9px 7px}.cl-choice strong{font-size:13px}.cl-game .cl-story{font-size:13px!important}.cl-art-title h2{font-size:27px}.cl-pixel figcaption{font-size:9px}.cl-scroll-list{max-height:520px}.cl-year strong{font-size:19px}.cl-birth-grid b{font-size:13px}}@media(prefers-reduced-motion:reduce){.cl-game *{scroll-behavior:auto!important}}
 `;
 function style(){if(!document.getElementById('city-life-style')){const n=E('style');n.id='city-life-style';n.textContent=css;document.head.append(n)}}
@@ -443,8 +452,9 @@ function render(container){
   advance(s);persist();if(s.pending||s.ended)stop();draw(false)
  }
  function schedule(){if(timer!==null){clearTimeout(timer);timer=null}if(auto&&!s.pending&&!s.ended&&view==='play'&&tab==='life')timer=setTimeout(tick,speed)}
- function manual(){stop();if(advance(s)){persist();draw(false)}}
- function choose(i,token){if(!s.pending||s.pending.token!==token)return;stop();if(choice(s,i)){persist();draw(false)}}
+ function focusYear(){const target=root.querySelector?.('.cl-year');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'auto'})}}
+ function manual(){stop();if(advance(s)){persist();draw(false);focusYear()}}
+ function choose(i,token){if(!s.pending||s.pending.token!==token)return;stop();if(choice(s,i)){persist();draw(false);focusYear()}}
  function life(){
   const top=E('div','cl-top');top.append(figure(s,s.pending?.scene||s.last.scene||district(s.district).scene),identity());root.append(top);
   const box=E('div','cl-frame'),year=E('div','cl-year');year.append(E('strong','',s.year+'년 · '+s.age+'세'),E('span','cl-mono',s.year>2086?'FICTIONAL FUTURE / 가상 미래':'CITYNET TIMELINE / 설정 연혁'));box.append(year);
@@ -452,7 +462,7 @@ function render(container){
   if(s.pending){
    const event=s.pending;box.append(E('span','cl-mono','DECISION / 삶의 갈림길'),E('h2','',event.title),E('p','cl-story',event.body));
    if(s.age<6)box.append(E('p','cl-small','유아기의 선택은 아이의 반응 또는 보호자의 선택을 추상화한 것입니다.'));
-   if(s.last.notes?.length)box.append(E('p','cl-warning',s.last.notes.join(' ')));
+   if(s.last.notes?.length)box.append(E('p','cl-warning',s.last.notes.join(' ')));box.append(E('p','cl-small','이번 해의 생활 변화'),deltaRow(s.last.delta));
    const opts=E('div','cl-choices');event.options.forEach((o,i)=>{const b=btn('',()=>choose(i,event.token),'cl-choice'),mid=E('div');mid.append(E('strong','',o.text));if(o.meta)mid.append(E('small','',o.meta));b.append(E('span','cl-choose-mark',String(i+1).padStart(2,'0')),mid,E('span','cl-choose-mark','→'));opts.append(b)});box.append(opts,E('p','cl-small','선택하는 순간 현재 삶에 반영되며 저장됩니다. 모든 선택에 정답이 있는 것은 아닙니다.'));
   }else{
    box.append(E('span','cl-mono','LIFE JOURNAL / '+phase(s.age)),E('h2','',s.last.title),E('p','cl-story',s.last.body));if(s.last.choice)box.append(E('p','cl-small','선택: '+s.last.choice));box.append(deltaRow(s.last.delta));
@@ -499,7 +509,7 @@ function render(container){
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=E('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500)
  }
  function exports(){
-  const box=E('div','cl-frame');box.append(E('h3','','나의 생애 요약'),figure(s,'memory'),E('p','cl-story',summary(s)));root.append(box,copyBox(summary(s),'결과 요약 복사'));
+  const box=E('div','cl-frame');box.append(E('h3','','나의 생애 요약'),figure(s,'memory'),E('p','cl-story cl-preline',summary(s)));root.append(box,copyBox(summary(s),'결과 요약 복사'));
   const full=summary(s)+'\n\n[생애 기록]\n'+s.journal.map(x=>x.year+' · '+x.age+'세 / '+x.title+'\n'+x.body+(x.choice?'\n선택: '+x.choice:'')).join('\n\n');
   root.append(copyBox(full,'전체 기록 복사'),btn('전체 생애 기록 TXT 저장',()=>{try{downloadText(full,'CROSS-CITY-'+s.id+'.txt')}catch{}}),E('p','cl-small','공유 및 내보내기는 직접 선택한 경우에만 이루어집니다. 온라인 공개 게시판에 자동 업로드하지 않습니다.'))
  }
@@ -514,7 +524,7 @@ function render(container){
  function archivePage(){
   header('CITYNET / ARCHIVE','지나간 삶들','이 브라우저에 남은 최근 완료 생애 최대 12개');
   const a=archive();if(!a.length)root.append(E('div','cl-frame','아직 마친 삶이 없습니다. 첫 삶의 기록을 남겨 보세요.'));
-  if(archiveView){const b=E('div','cl-frame');b.append(figure(archiveView,'memory'),E('h2','',archiveView.name+'의 '+archiveView.age+'년'),E('p','cl-story',summary(archiveView)),copyBox(summary(archiveView),'이 삶의 요약 복사'),btn('목록으로 돌아가기',()=>{archiveView=null;draw(true)}));root.append(b)}
+  if(archiveView){const b=E('div','cl-frame');b.append(figure(archiveView,'memory'),E('h2','',archiveView.name+'의 '+archiveView.age+'년'),E('p','cl-story cl-preline',summary(archiveView)),copyBox(summary(archiveView),'이 삶의 요약 복사'),btn('목록으로 돌아가기',()=>{archiveView=null;draw(true)}));root.append(b);const list=E('div','cl-frame'),records=E('div','cl-scroll-list');list.append(E('h3','','지나간 삶의 전체 기록'));for(const rec of archiveView.journal.slice().reverse()){const row=E('article','cl-record');row.append(E('span','cl-mono',rec.year+' / '+rec.age+'세'),E('h3','',rec.title),E('p','',rec.body));if(rec.choice)row.append(E('p','cl-small','선택: '+rec.choice));row.append(deltaRow(rec.delta));records.append(row)}list.append(records);root.append(list)}
   else for(const life of a){const b=E('div','cl-archive-card');b.append(E('span','cl-mono',life.birthYear+'–'+life.year+' · #'+life.id),E('h3','',life.name+' · '+life.age+'세'),E('p','cl-small',kindName(life.kind)+' / '+district(life.birthDistrict).name+' / '+money(life.money)),btn('이 삶의 기록 열기 →',()=>{archiveView=life;draw(true)}));root.append(b)}
   const actions=E('div','cl-actions');actions.append(btn('← 게임 첫 화면',()=>{archiveView=null;nav('welcome')}));if(a.length)actions.append(btn('지난 삶 기록 지우기',()=>{if(confirm('이 브라우저의 완료 생애 기록을 모두 지울까요? 진행 중인 삶은 유지됩니다.')){jsonSet(ARCHIVE,[]);archiveView=null;draw(true)}}));root.append(actions)
  }
