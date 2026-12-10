@@ -26,7 +26,7 @@ function eligible(s,e){return (!Number.isFinite(e.min)||s.year>=e.min)&&(!Number
 function stage(s,e){
  if(s.scenario!=='omega')return;
  const o=s.omega;o.phase=e.phase||o.phase;o.time=e.time||o.time;o.chapter=e.chapter||o.chapter;o.scene=e.scene||o.scene;flags(s,e.set);
- if(o.phase==='sewer'){s.year=2086;s.age=32;o.time=e.time||'2086 · 지하 생활';s.district='under';s.flags.omegaSewer=true;}
+ if(o.phase==='sewer'){s.year=2086;s.age=32;o.time=e.time||o.time||'2086 · 지하 생활';s.district='under';s.flags.omegaSewer=true;}
  s.name=o.phase==='human'?'줄리안 F. 스콧':'맨 이터 · 오메가';s.kind=o.phase==='human'?'human':'mutant';
  s.housing=place(s);s.org='none';s.job=null;s.money=0;s.education='none';if(!focuses(s).some(x=>x[0]===s.focus))s.focus='balanced';
  s.power=s.flags.omegaTelekinesis?['원시적 염동력','극도의 흥분 상태에서 불안정하게 발현한다.']:null;
