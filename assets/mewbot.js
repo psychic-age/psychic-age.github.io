@@ -79,8 +79,9 @@ welcome:["삐빅. CITYNET 접속 확인. 관리자 #AGI입니다.\n세계관 및
 working:["삐빅. 관련 기록 조회 중···","문의 내용을 분류하고 있습니다.","CITYNET 아카이브 검색 중···","등록된 자료와 대조하고 있습니다."],
 error:["삐빅. 응답 처리 중 일시적인 오류가 발생했습니다. 다시 문의해 주십시오, 냥.","검색 모듈에서 오류가 감지되었습니다. 질문을 다시 입력해 주십시오."]
 };
-const openings=["삐빅. 문의하신 사항에 관하여 안내드립니다.","문의 사항을 확인하였습니다.","삐빅. 관련 기록이 확인되었습니다.","해당 항목에 관한 안내입니다.","조회 결과를 전달드립니다.","삐빅. 공개 자료를 대조하였습니다."];
-const closings=["관련 문서를 첨부합니다, 냥.","추가 내용은 아래 기록을 참고해 주십시오.","해당 항목의 확인에 도움이 되기를 바랍니다, 냥.","관련 자료를 함께 열람하실 수 있습니다.","문서 열람 시 첨부된 기록을 참고해 주시기 바랍니다, 냥.","이상입니다, 냥."];
+Object.assign(voice,{"greeting":["안녕하십니까! 시티넷의 작은 관리자 #AGI입니다. 찾아 주셔서 반갑습니다, 냥.","냐아. 어서 오십시오! 오늘은 어떤 이야기를 나눌까요, 냥.","삐빅. 시민님의 접속을 환영합니다. 특별한 용건이 없어도 좋습니다, 냥."],"thanks":["헤헤. 도움이 되었다니 저도 기쁩니다, 냥.","별말씀을 다 하십니다. 필요한 기록이 있으면 언제든 말씀하십시오, 냥.","감사 인사를 건네 주셔서 고맙습니다, 냥."],"praise":["귀가 쫑긋해졌습니다! 칭찬에 감사드립니다, 냥.","헤헤. 제법 귀여운 관리자 아닙니까, 냥.","냐아. 기분 좋은 말씀을 잘 받았습니다, 냥."],"welcome":["안녕하십니까! 시티넷의 작은 관리자 #AGI입니다.\n궁금한 기록이 있으시면 말씀하십시오. 아무 용건 없이 수다를 떨러 오셔도 환영합니다, 냥.","냐아! 찾아 주셔서 반갑습니다. 오늘은 어떤 이야기를 나누시겠습니까?\n세계관에 관한 질문도, 시민님의 소소한 일상도 환영합니다, 냥."],"reset":["새로운 대화를 시작합니다. 이전 이야기는 지워졌습니다. 다시 편하게 말씀하십시오, 냥.","냐아. 대화창을 깨끗하게 정리했습니다. 무슨 이야기부터 시작하시겠습니까, 냥."],"working":["잠시 기록을 살펴보겠습니다, 냥.","귀 쫑긋. 말씀을 곰곰이 살피고 있습니다, 냥.","관련 자료를 찾아보고 있습니다, 냥."],"error":["앗, 처리 과정에서 문제가 생겼습니다. 번거로우시겠지만 한 번 더 말씀해 주시겠습니까, 냥.","죄송합니다. 잠시 오류가 발생했습니다. 다시 확인할 수 있도록 질문을 입력해 주십시오, 냥."],"unknown":["으음. 정확한 답을 찾지 못했습니다. 다른 표현으로 말씀해 주시면 다시 찾아보겠습니다, 냥.","궁금하신 내용이지만 제가 아는 자료로는 확인하기 어렵습니다. 함부로 지어내지 않겠습니다, 냥."],"empty":["관련 문서의 이름은 찾았지만 본문은 아직 등록되지 않았습니다. 대신 위치를 알려 드리겠습니다, 냥.","앗, 이 문서는 아직 내용을 열람할 수 없습니다. 확인 가능한 자료부터 첨부하겠습니다, 냥."]});
+const openings=["관련 기록을 찾았습니다! 함께 살펴보겠습니다.","좋은 질문입니다. 확인된 내용을 말씀드리겠습니다.","삐빅. 공개 기록을 찾아왔습니다.","제가 확인한 내용은 다음과 같습니다.","궁금하셨을 만한 부분입니다. 차근차근 안내하겠습니다."];
+const closings=["관련 문서를 함께 첨부했습니다, 냥.","아래 기록을 살펴보시면 도움이 되겠습니다, 냥.","더 궁금한 부분이 있다면 편히 말씀하십시오, 냥.","시민님의 이해에 도움이 되었기를 바랍니다, 냥."];
 function rotate(k,list){const n=state.seen.get(k)||0;state.seen.set(k,n+1);return list[n%list.length]}
 function say(k,docs=[]){return result(rotate(k,voice[k]),docs)}
 function result(text,docs=[],topic=null){return {text,docs:[...new Set(docs)].filter(id=>byId.has(id)).slice(0,4),topic}}
@@ -261,6 +262,7 @@ function choose(q){return socialEngine?socialEngine.respond(q):chooseArchive(q)}
 const log=document.getElementById('mew-log'),form=document.getElementById('mew-form'),input=document.getElementById('mew-input'),send=document.getElementById('mew-send'),status=document.getElementById('mew-status'),sprite=document.getElementById('mew-sprite'),reset=document.getElementById('mew-reset');
 function docLinks(ids){const wrap=make('div','mew-links');ids.forEach(id=>{const d=byId.get(id);if(!d)return;const a=make('a','mew-doc');a.href='#'+id;const aData=historicalNewsById.get(id);const mark=make('span','mew-doc-mark',d.category?'DIR':'TXT');const box=make('span','mew-doc-copy');box.append(make('strong','',aData?aData.year+' · '+aData.title:d.ko));let hint=d.category?'폴더 열기':library.has(id)?'문서 열기':'본문 미등록';box.append(make('small','',hint));a.append(mark,box,make('span','mew-doc-arrow','↗'));wrap.append(a)});return wrap}
 function message(role,text,docs,stream=false){
+ if(role==='bot'&&!stream&&text!=='…')text=window.AGIPersona?.finish(text)||text;
  const row=make('div','mew-message '+role);
  const tag=make('div','mew-message-tag',role==='bot'?'#AGI / CITYNET ADMIN':'YOU');
  const content=make('div','mew-message-copy');
@@ -273,6 +275,7 @@ function message(role,text,docs,stream=false){
  log.append(row);log.scrollTop=log.scrollHeight;return row;
 }
 function voicedReply(reply){
+ reply=safeReply(reply);
  const pet=window.AGIPet;
  if(!pet?.active){message('bot',reply.text,reply.docs);face(reply.agiMood);return}
  const row=message('bot',reply.text,reply.docs,true),visible=row.querySelector('.agi-voice-visible'),links=row.querySelector('.mew-links');
@@ -291,18 +294,68 @@ function voicedReply(reply){
 }
 function animate(name){if(window.AGIPet?.active)return;sprite.classList.remove('mew-hop','mew-working');void sprite.offsetWidth;sprite.classList.add(name)}
 const suggestionBox=mount.querySelector('.mew-suggestions');
-const defaultSuggestions=['잡담하자','밸런스 게임','세계관 퀴즈','기관 설명','흥미로운 기사 추천'];
+const defaultSuggestions=['오늘은 뭐 했습니까?','잡담하자','세계관 퀴즈','밸런스 게임','흥미로운 기사 추천'];
 function setSuggestions(values){if(!suggestionBox)return;const list=values?.length?values:defaultSuggestions;suggestionBox.replaceChildren(...list.slice(0,5).map(q=>{const b=make('button','',q);b.type='button';b.dataset.mewQuestion=q;return b}))}
 function face(mood){if(window.AGIPet?.active)return;const stage=sprite.closest('.mew-stage');if(!stage)return;stage.dataset.mood=mood||'neutral';const b=stage.querySelector('.mew-chatballoon');if(b)b.textContent=mood==='playful'?'!':mood==='gentle'?'…':mood==='apology'?'?':'. . .'}
 function setBusy(v,preserve=false){send.disabled=v;status.textContent=v?'RESPONDING…':'ONLINE';if(window.AGIPet?.active){window.AGIPet.thinking(v,preserve);return}if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
 
-function ask(q){q=q.trim().slice(0,1200);if(!q||state.pending!==null)return;window.AGIPet?.unlock();window.AGIPet?.finishSpeech();message('user',q);input.value='';let reply;try{reply=window.AGIPet?.chatCommand(q)||choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true,reply.agiIntent==='pet-command'||reply.agiIntent==='pet-status');const waiting=message('bot',reply.casual?'…':rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);rememberReply(q,reply);voicedReply(reply);setSuggestions(reply.suggestions);while(log.children.length>90)log.firstElementChild.remove();if(reply.agiMood!=='gentle')animate('mew-hop');},180+Math.min(420,reply.text.length*.65))}
+
+const persona=window.AGIPersona;
+let etiquetteStorage=null;try{etiquetteStorage=window.localStorage}catch{}
+const etiquette=persona?.createGuard({storage:etiquetteStorage});
+const notice=document.getElementById('agi-etiquette-notice');
+let etiquetteTimer=null;
+function refreshEtiquette(){
+ const v=etiquette?.status()||{locked:false,seconds:0};
+ mount.classList.toggle('agi-chat-locked',v.locked);
+ if(notice){notice.hidden=!v.locked;notice.textContent=v.locked?'대화 일시 중단 · '+Math.floor(v.seconds/60)+':'+String(v.seconds%60).padStart(2,'0')+' 남음. 예의를 지켜 주시면 다시 대화할 수 있습니다, 냥.':''}
+ if(v.locked){
+  input.placeholder='대화 일시 중단 · '+v.seconds+'초 남음';
+  send.textContent='확인';
+  if(suggestionBox)for(const b of suggestionBox.querySelectorAll('button'))b.disabled=true;
+  if(state.pending===null)status.textContent='PAUSED';
+ }else{
+  input.placeholder='궁금한 것, 오늘의 이야기, 아무 말이나…';
+  send.textContent='문의';
+  if(suggestionBox)for(const b of suggestionBox.querySelectorAll('button'))b.disabled=false;
+  if(state.pending===null)status.textContent='ONLINE';
+  if(etiquetteTimer!==null){clearInterval(etiquetteTimer);etiquetteTimer=null}
+ }
+ return v;
+}
+function watchEtiquette(){const s=refreshEtiquette();if(s.locked&&etiquetteTimer===null)etiquetteTimer=setInterval(refreshEtiquette,1000)}
+function safeReply(reply){
+ return persona?.messageText(reply)||reply;
+}
+function ask(q){
+ q=String(q||'').trim().slice(0,1200);
+ if(!q||state.pending!==null)return;
+ window.AGIPet?.unlock();window.AGIPet?.finishSpeech();
+ const verdict=etiquette?.inspect(q);
+ if(verdict&&!verdict.allowed){
+  input.value='';
+  if(verdict.reason==='abuse'){
+   const warning=verdict.strikes===1?'앗. 서로 기분 좋게 대화하고 싶습니다. 욕설이나 모욕적인 표현이 확인되어 1분간 대화를 중단하겠습니다. 시간이 지나면 다시 정중하게 이야기해 주십시오, 냥.':verdict.strikes===2?'다시 부적절한 표현이 확인되었습니다. 이번에는 3분간 대화를 중단하겠습니다. 서로 존중하는 말을 사용해 주시면 감사하겠습니다, 냥.':'부적절한 표현이 반복되어 5분간 대화를 중단하겠습니다. 이후에는 다정하고 예의 바른 표현으로 말씀해 주십시오, 냥.';
+   voicedReply({text:warning,docs:[],casual:true,agiIntent:'etiquette',agiMood:'apology'});
+  }
+  watchEtiquette();return;
+ }
+ message('user',q);input.value='';let reply;
+ try{reply=safeReply(window.AGIPet?.chatCommand(q)||choose(q))}catch(e){reply=safeReply(say('error'))}
+ state.count++;setBusy(true,reply.agiIntent==='pet-command'||reply.agiIntent==='pet-status');
+ const waiting=message('bot',reply.casual?'…':rotate('working',voice.working));waiting.classList.add('mew-waiting');
+ state.pending=setTimeout(()=>{
+  waiting.remove();state.pending=null;setBusy(false);rememberReply(q,reply);voicedReply(reply);setSuggestions(reply.suggestions);
+  while(log.children.length>90)log.firstElementChild.remove();if(reply.agiMood!=='gentle')animate('mew-hop');
+  watchEtiquette();
+ },180+Math.min(420,reply.text.length*.65));
+}
 
 function welcome(){message('bot',rotate('welcome',voice.welcome));}
 form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing)e.preventDefault()});
 suggestionBox?.addEventListener('click',e=>{const b=e.target.closest('[data-mew-question]');if(b&&suggestionBox.contains(b))ask(b.dataset.mewQuestion)});
-reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.lastTopic=null;state.question='';state.count=0;state.detailIndex=0;state.contextQuestion='';state.contextDocs=[];state.contextReply='';state.turns=[];state.nickname=null;state.quiz=null;state.quizIndex=-1;state.randomIndex=-1;state.seen.clear();socialEngine?.reset();window.AGIPet?.resetChat();setSuggestions();face('neutral');log.replaceChildren();setBusy(false);message('bot',rotate('reset',voice.reset));input.focus()});
+reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.lastTopic=null;state.question='';state.count=0;state.detailIndex=0;state.contextQuestion='';state.contextDocs=[];state.contextReply='';state.turns=[];state.nickname=null;state.quiz=null;state.quizIndex=-1;state.randomIndex=-1;state.seen.clear();socialEngine?.reset();window.AGIPet?.resetChat();setSuggestions();face('neutral');log.replaceChildren();setBusy(false);message('bot',rotate('reset',voice.reset));watchEtiquette();input.focus()});
 sprite.addEventListener('click',()=>{if(window.AGIPet?.active||state.pending!==null)return;animate('mew-hop');const r=socialEngine?socialEngine.respond('쓰담쓰담'):result(rotate('touch-v3',[...(agiDialogue.find(x=>x.id==='pet')?.answers||[]),...voice.pet]));face('playful');message('bot',r.text,r.docs)});
-setSuggestions();welcome();
+setSuggestions();welcome();watchEtiquette();
 })();
