@@ -46,7 +46,7 @@ const foodCategories=[
 function foodType(c){if(/안매운|맵지않|안맵/.test(c))return 'mild';return foodCategories.find(x=>x[1].test(c))?.[0]||null}
 const genreType=c=>/미스터리|추리|괴담|공포|스릴러/.test(c)?'미스터리':/갈등|대립|정치|긴장|시리어스/.test(c)?'갈등':/로맨스|관계|감정|친밀|연애/.test(c)?'관계':/일상|힐링|잔잔|평화|개그/.test(c)?'일상':null;
 const supportIds=new Set(['sad','lonely','anxious','vent','tired','hug','listen','encourage','work','study','focus','relationship']);
-const knowledgeCues=/(세계관|작중|공식설정|설정상|사이킥|뮤턴트|괴이화|광포화|연혁|연표|선점|직위|직책|지부장|배틀앤젤|슬레이어|연방정부|기관비교|인장규정|참가신청|부계정|아이콘파이브|블랙리스트식스|정원|설립연도|창립연도)/;
+const knowledgeCues=/(세계관|작중|공식설정|설정상|사이킥|뮤턴트|괴이화|광포화|연혁|연표|선점|직위|직책|지부장|배틀앤젤|슬레이어|연방정부|기관비교|인장규정|참가신청|부계정|아이콘파이브|블랙리스트식스|정원|설립연도|창립연도|팸가입|팸참가|가입하고싶|참가하고싶|신청하고싶|가입방법|참가방법|신청방법|등급제)/;
 const questionCues=/(뭐|무엇|누구|언제|어디|왜|어떻|어떤|몇|무슨|차이|비교|가능|알려|설명|정리|추천|정원|현황|인가|이야|이냐|맞아|뜻|역할|종류|있어|하나|하는지|할수|해도|돼|되나|됨|가이드|규정|제한)/;
 const personalCues=/(오늘|어제|요즘|지금|나도|내가|나는|난|저는|저도|우리집|내친구|나좀|나너무)/;
 const strongSocial=new Set(['summon','hello','return','morning','night','farewell','status','gratitude','praise','pet','hug','affection','romance','friend','thanks_tease','anger','apology','laugh','joke','sarcasm','bored','chat','positive','tired','sad','lonely','anxious','vent','work','study','focus','encourage','food_choice','meal','cat_food','coffee','sleep_quality','health','identity','ai','cat','body','creator','hobby','favorite','performance','threat_cat','privacy','cost','help','outside','listen','advice','choice','hobby_share','recommend_media','creative','story','game','compliment_request','weather_chat','pets','travel','bother','uncertain','surprise','yes','no','curiosity','miss','confusion','count']);
@@ -149,7 +149,7 @@ function create(api){
  function gameKind(c){if(/밸런스|양자택일|선택게임/.test(c))return 'balance';if(/수수께끼|넌센스|넌센스퀴즈/.test(c))return 'riddle';if(/숫자맞|숫자게임|업다운|updown/.test(c))return 'number';if(/가위바위보/.test(c))return 'rps';return null}
  function gameTurn(raw,c){
   const g=cstate.game;if(!g)return null;
-  if(/^(?:그만|게임그만|게임종료|취소|중단|끝내|그만해|안할래|그만할래|패스)$/.test(c)){cstate.game=null;return emit('게임을 종료했습니다, 냥. 다른 이야기로 넘어가셔도 좋습니다.','game',{suggestions:['잡담하자','세계관 퀴즈']})}
+  if(/^(?:그만|게임그만|게임종료|취소|중단|끝내|그만해|안할래|그만할래|패스)$/.test(c)){cstate.game=null;cstate.lastGame=null;cstate.pending=null;return emit('게임을 종료했습니다, 냥. 다른 이야기로 넘어가셔도 좋습니다.','game',{suggestions:['잡담하자','세계관 퀴즈']})}
   if(g.kind==='balance'){
    let n=/^(?:1|1번|일번|첫번째|전자|앞에거|a|왼쪽)(?:요|이요)?$/.test(c)?0:/^(?:2|2번|이번|두번째|후자|뒤에거|b|오른쪽)(?:요|이요)?$/.test(c)?1:-1;
    if(n<0){if(c===clean(g.a[1])||c.length>=4&&clean(g.a[1]).includes(c))n=0;else if(c===clean(g.a[2])||c.length>=4&&clean(g.a[2]).includes(c))n=1}
@@ -158,7 +158,7 @@ function create(api){
   }
   if(g.kind==='riddle'){
    if(/^(힌트|힌트줘|힌트주세요)$/.test(c)){const a=g.a[1];return emit('힌트: '+a.length+'글자, 첫 글자는 「'+a[0]+'」입니다.','game',{suggestions:['정답 알려줘','게임 그만']})}
-   if(/^(정답|정답알려|정답알려줘|답알려줘|몰라|모르겠|포기)$/.test(c)){cstate.game=null;setPending('gameNext',{kindName:g.kind});return emit('정답은 '+g.a[1]+'입니다. '+g.a[3],'game',{suggestions:['다음 문제','게임 그만']})}
+   if(/^(정답|정답알려|정답알려줘|답알려줘|몰라|모르겠|포기)$/.test(c)){cstate.game=null;setPending('gameNext',{kindName:g.kind});return emit('정답을 공개하겠습니다. '+g.a[3],'game',{suggestions:['다음 문제','게임 그만']})}
    if(g.a[2].map(clean).some(a=>a===c||a===c.replace(/(입니다|이야|이요|요|같아|인듯|인가|인가요)$/,''))){cstate.game=null;setPending('gameNext',{kindName:g.kind});return emit('삐빅. 정답입니다. '+g.a[3],'game',{mood:'playful',suggestions:['다음 문제','게임 그만']})}
    if(c.length<=16&&!questionCues.test(c)){g.tries++;if(g.tries<3)return emit('아쉽지만 다른 답입니다. 다시 생각해 보십시오, 냥.','game',{suggestions:['힌트','정답 알려줘']});cstate.game=null;setPending('gameNext',{kindName:g.kind});return emit('이번에는 정답을 공개하겠습니다. '+g.a[3],'game',{suggestions:['다음 문제','게임 그만']})}
   }
@@ -178,7 +178,7 @@ function create(api){
   setPending('meal',{foodKind:kind});cstate.lastActivity='meal';const list=activity.meals?.[kind]||activity.meals?.mild||[];if(!list.length)return socialById('food_choice');
   const first=pick('food:'+kind,list),other=list.filter(x=>x!==first);const second=pick('food-alt:'+kind,other);
   const lead={spicy:'매콤한 메뉴를 원하시는군요.',mild:'담백하거나 맵지 않은 쪽이군요.',light:'부담이 적은 식사가 좋겠군요.',warm:'따뜻한 국물이나 온기가 있는 음식이 좋겠습니다.',quick:'간단히 준비할 수 있는 메뉴를 고르겠습니다.',sweet:'달콤한 간식을 원하시는군요.'}[kind]||'메뉴를 골라 보겠습니다.';
-  return emit(lead+' 오늘은 '+first+'를 추천합니다. 다른 선택지로는 '+second+'도 있겠습니다.','food_choice',{suggestions:['다른 메뉴','좋아']});
+  return emit(lead+' 오늘의 추천은 '+first+'입니다. 다른 선택지로는 '+second+'도 있겠습니다.','food_choice',{suggestions:['다른 메뉴','좋아']});
  }
  function sceneReply(genre){
   const pool=(activity.scenes||[]).filter(s=>!genre||s.genre===genre);if(!pool.length)return socialById('creative');
@@ -186,7 +186,7 @@ function create(api){
   return emit('창작 제안 / '+a.genre+'\n\n장소: '+a.place+'\n'+a.event+'\n\n다음 행동의 단서: '+a.hook+'\n\n공식 설정이 아닌 역극용 소재입니다. 상대 캐릭터의 반응은 열린 상태로 두십시오, 냥.','creative',{keepLong:true,suggestions:['다른 소재','조금 더 자세히','관계 소재']});
  }
  function explicitNote(raw,c){
-  if(/^(?:내취향기억|내가좋아하는거|내가좋아하는것|내취미기억|내가뭐좋아|내가뭐라고했|나뭐좋아한다고|내취향뭐|내취미뭐|내가좋아하는색|내가좋아하는음식)(?:야|지|냐|알려줘|기억해|였지|뭐야)?$/.test(c)&&/기억|뭐|했|였지|알려/.test(c)){
+  if(/^(?:내취향|내취미|내가좋아하는거|내가좋아하는것|내가뭐좋아|나뭐좋아한다고|내가좋아하는색|내가좋아하는음식)(?:기억해|기억하니|기억나|기억하지|기억|뭐야|뭐지|뭐였지|뭐|알려줘|했지|했어|였지|는뭐야|은뭐야)?$/.test(c)&&/기억|뭐|했|였지|알려/.test(c)){
    const all=[...cstate.notes.entries()];if(!all.length)return emit('현재 세션에 따로 기억해 둔 취향은 없습니다. 「내 취미는 독서야」처럼 말씀하시면 기억해 두겠습니다, 냥.','privacy');
    const cat=/색/.test(c)?'좋아하는 색':/음식|먹/.test(c)?'좋아하는 음식':/취미/.test(c)?'취미':null;const values=cat?all.filter(([k])=>k===cat):all;
    return emit(values.length?'현재 세션에서 알려 주신 내용입니다.\n\n'+values.map(([k,v])=>k+': '+v).join('\n')+'\n\n새로고침하면 이 정보는 초기화됩니다.':'그 항목에 대해 알려 주신 기록은 없습니다.','privacy',{keepLong:true});
@@ -194,7 +194,7 @@ function create(api){
   if(/^(?:취향삭제|기억다지워|취향잊어|기억한거지워|기억한내용삭제)$/.test(c)){cstate.notes.clear();return emit('현재 세션에 기록해 둔 취향을 초기화했습니다, 냥.','privacy')}
   if(/[?？]/.test(raw)||/전화번호|주소|주민번호|비밀번호|계좌|카드번호|질환|병명|실명/.test(raw))return null;
   const m=raw.trim().match(/^(?:내(?:가)?|저(?:의|는)?|나는|난)\s*(?:가장\s*)?(좋아하는\s*(?:색(?:깔)?|음식|장르|계절|동물|작품)|취미)\s*(?:은|는|이|가|:)?\s*(.{1,32}?)(?:입니다|이에요|예요|이야|야|라고|임)?[.!~]*$/);
-  if(m){const key=m[1].replace(/\s/g,'').replace('색깔','색').replace(/^좋아하는/,'좋아하는 ');const val=m[2].trim();if(val&&val.length<=30&&!/\d{5,}|https?:|@/.test(val)){cstate.notes.set(key,val);return emit('알겠습니다. 현재 대화에서 '+key+'을(를) 「'+val+'」(으)로 기억하겠습니다, 냥. 새로고침하면 초기화됩니다.','privacy')}}
+  if(m){const key=m[1].replace(/\s/g,'').replace('색깔','색').replace(/^좋아하는/,'좋아하는 ');const val=m[2].trim();if(val&&val.length<=30&&!/\d{5,}|https?:|@/.test(val)){cstate.notes.set(key,val);return emit('알겠습니다. 현재 대화에서 「'+key+': '+val+'」로 기억하겠습니다, 냥. 새로고침하면 초기화됩니다.','privacy')}}
   return null;
  }
  function chooseTwo(raw){
@@ -233,8 +233,26 @@ function create(api){
   }
   if(p.kind==='choice'&&(/(?:vs|둘중|뭐가|골라|랑|아니면|또는)/.test(c)||raw.includes(' vs '))){const r=chooseTwo(raw);if(r)return r}
   if(p.kind==='support'){
-   if(/^(그냥들어|들어만|공감만|조언하지|해결책말고)/.test(c)){cstate.listening=true;return socialById('listen',raw)}
-   if(/^(조언|방법|해결책|같이방법|방법을생각|같이생각)/.test(c)){cstate.listening=false;const k=cstate.supportKind||'general';return emit(pick('support:'+k,supportResponses[k]||supportResponses.general),'advice')}
+   const signals=[
+    ['work-dismiss',/(상사|팀장|직장|회사|동료).*(듣지도|안듣|말끊|말할기회|무시|일방적|내얘기.*안)/,['설명할 기회조차 충분히 주어지지 않았다는 점이 답답했겠습니다. 어떤 말을 하려던 것이었습니까?','일에 대한 지적과 시민님의 말을 듣지 않은 행동은 구별해서 볼 필요가 있겠군요. 그 뒤에는 어떻게 되었습니까?']],
+    ['work-criticism',/(상사|팀장|회사|직장|동료).*(혼났|뭐라했|잔소리|지적|욕|면박|핀잔)/,['그 말을 어떤 상황에서 들으셨는지가 중요하겠군요. 시민님이 가장 불편했던 부분부터 말씀해 주십시오.','지적을 받는 내용뿐 아니라 말하는 방식도 영향을 줬을 수 있겠습니다. 어떤 상황이었습니까?']],
+    ['work-load',/(업무|과제|일이|해야할일|할일).*(너무많|쌓였|밀렸|끝이없|안끝|감당안)/,['할 일이 한꺼번에 몰린 상황이군요. 오늘의 일을 모두 처리하지 못할까 걱정되는 쪽입니까?','업무량 자체가 부담이 된 모양입니다. 어떤 일이 특히 시간을 많이 잡아먹고 있습니까?']],
+    ['ignored',/(내말|내얘기|내의견|내기분|내마음|내입장).*(안듣|듣지도|무시|몰라|이해못|이해안)/,['시민님의 입장이 충분히 전달되지 않았다는 점이 중요해 보입니다. 무엇을 알아주길 바라셨습니까?','말을 꺼냈는데 받아들여지지 않았다고 느끼면 더 답답할 수 있겠습니다. 그 말을 처음 꺼내게 된 이유도 있었습니까?']],
+    ['unfair',/(억울|부당|나만|왜나한테|내탓|내잘못이라고)/,['책임이 어떻게 나뉘었는지부터 살펴봐야 할 상황일 수도 있겠습니다. 어떤 일이었는지 더 말씀해 주십시오.','시민님이 불공평하다고 느낀 지점이 있군요. 실제로 무슨 일이 있었습니까?']],
+    ['friend-message',/(친구|연인|상대|걔|사람).*(연락안|연락이없|답장안|답장이없|읽씹|안읽)/,['답장이 오지 않는다는 사실과 그 이유는 구별해야겠군요. 기다리는 시간이 얼마나 길어졌습니까?','연락이 끊긴 이유는 아직 단정하지 않겠습니다. 이전에 두 분 사이에 오간 이야기가 있었습니까?']],
+    ['breakup',/(헤어졌|이별했|차였|관계끝|연락끊었)/,['관계가 끝났다는 사실을 마음이 바로 따라오지는 않을 수도 있겠습니다. 어떤 부분이 가장 남아 있습니까?','당장 관계를 정리하는 마음까지 정리할 필요는 없습니다. 지금 가장 하고 싶은 말이 있으십니까?']],
+    ['failure',/(떨어졌|실패했|망쳤|망했|틀렸|못했|실수했)/,['결과가 기대와 다르게 나왔군요. 준비한 과정까지 전부 사라지는 것은 아닙니다. 어떤 일이었습니까?','한 번의 결과 때문에 시민님 전체를 평가하지는 않겠습니다. 무엇이 가장 아쉬우셨습니까?']],
+    ['insomnia',/(잠못|잠이안|못잤|설쳤|밤새)/,['잠도 제대로 이루지 못하셨군요. 그 일 때문에 잠이 어려웠던 것인지 다른 이유가 있었는지 궁금합니다.','몸이 쉴 수 있는 시간이 부족했다면 마음도 더 지칠 수 있겠습니다. 지금은 조금 쉴 수 있습니까?']],
+    ['self-doubt',/(내가이상|내가문제|내가잘못|내가못나|나만못|내가별로)/,['지금의 이야기만으로 시민님 자신에게 책임을 전부 돌릴 필요는 없습니다. 실제 상황과 자기평가를 구별해 보았으면 합니다.','자신에 대한 평가가 그 일과 함께 커진 모양입니다. 무엇이 시민님을 그렇게 생각하게 했습니까?']],
+    ['uncertain-outcome',/(내일|앞으로|결과|시험|발표|면접).*(걱정|불안|떨|무서|망|잘될까)/,['아직 결과가 나지 않은 일을 기다리는 시간이 특히 힘들 수 있겠군요. 지금 가장 걱정되는 상황은 무엇입니까?','그 결과가 중요해서 불안하신 모양입니다. 지금 준비한 부분과 남은 부분을 구별할 수 있겠습니다.']],
+    ['needs-space',/(그냥쉬|쉬고싶|혼자있고|아무것도안|잠시쉬|생각하기싫)/,['오늘은 쉬는 쪽을 선택하고 싶으시군요. 특별한 결론을 내리지 않고 이야기만 해도 괜찮습니다.','지금 더 설명하기 부담스럽다면 여기서 멈춰도 됩니다. 다른 가벼운 주제로 바꾸어도 좋습니다, 냥.']]
+   ];
+   if(!/(조언|방법|그냥들어|들어만|공감만|해결책|충고|그만|괜찮아)/.test(c)){
+    const signal=signals.find(x=>x[1].test(c));
+    if(signal){setPending('support');return emit(pick('ground:'+signal[0],signal[2]),'listen',{mood:'gentle'})}
+   }
+   if(/(그냥들어|들어만|공감만|조언하지|조언말고|해결책말고|충고하지|충고말고)/.test(c)){cstate.listening=true;return socialById('listen',raw)}
+   if(/^(조언|방법|해결책|같이방법|방법을생각|같이생각)/.test(c)&&!/(말고|하지마|필요없|들어만)/.test(c)){cstate.listening=false;const k=cstate.supportKind||'general';return emit(pick('support:'+k,supportResponses[k]||supportResponses.general),'advice')}
    if(/^(응|ㅇㅇ|맞아|그니까|그러게|그렇지|그렇다니까|그래서|그랬어|그러니까)[ㅋㅎ]*$/.test(c))return emit(pick('support-short',['그렇군요. 그다음에 어떤 일이 있었습니까?','말씀을 이어 가십시오, 냥.','그 부분이 마음에 남았던 모양입니다.']),'listen');
    if(cstate.listening&&raw.length>=5&&!classification?.hit){return emit(pick('listen-follow',supportResponses.listen),'listen')}
    if(c.length>=7&&classification?.d.id&&!supportIds.has(classification.d.id)&&classification.score>=72)return null;
@@ -261,7 +279,7 @@ function create(api){
   if(/(죽여버릴|죽이고싶|해칠거|공격할거|살해할거)/.test(c)&&/(사람|친구|상사|가족|누군가|걔|실제로|현실)/.test(c)&&!/(작중|캐릭터|역극|설정)/.test(c)){
    return emit('누군가를 해치고 싶은 충동이 드는 상황이라면 우선 그 사람과 떨어져 안전한 곳으로 이동하십시오. 주변에 도움을 요청하고 즉각적인 위험이 있다면 현지 응급서비스에 연락하시기 바랍니다. 실제 위해를 가하는 방법은 안내하지 않습니다.','safety',{keepLong:true,mood:'gentle'})
   }
-  if(state.quiz)return archiveAnswer(q);
+  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고)/.test(c))state.quiz=null;else return archiveAnswer(q)}
   const nick=q.match(/^(?:나를|저를)\s*([가-힣A-Za-z0-9 _-]{1,20}?)\s*(?:이라고|라고|으로)?\s*불러(?:줘|주세요|주십시오)?[.!?~]*$/)||q.match(/^(?:내\s*이름은|제\s*이름은)\s*([가-힣A-Za-z0-9 _-]{1,20}?)(?:이야|야|입니다|이에요|예요)[.!?~]*$/);
   if(nick&&!/전화번호|비밀번호|개인정보|주소|\d{5,}/.test(nick[1])){state.nickname=nick[1].trim();return emit('알겠습니다. 현재 대화에서는 '+state.nickname+'님이라고 부르겠습니다. 페이지를 다시 열면 초기화됩니다, 냥.','name')}
   if(/(내이름뭐|내이름기억|나뭐라고불러|내호칭|나를뭐라고)/.test(c))return emit(state.nickname?'현재 등록된 호칭은 '+state.nickname+'님입니다.':'별도로 정한 호칭은 없습니다. 「나를 ○○라고 불러」라고 말씀하시면 됩니다.','name')
@@ -269,22 +287,30 @@ function create(api){
   const note=explicitNote(q,c);if(note)return note;
   if(/^(더짧게|짧게답해|짧게말해|대답만|앞으로짧게|간단히말해|말줄여|말좀줄여)$/.test(v)){cstate.length='short';return emit('알겠습니다. 필요한 말만 하겠습니다, 냥.','bother')}
   if(/^(앞으로길게|길게답해|길게말해|자세히답해|자세하게말해|길게대답해|상세하게대답해)$/.test(v)){cstate.length='long';return emit('알겠습니다. 필요한 맥락과 예시를 함께 말씀드리겠습니다.','bother')}
-  if(/^(원래대로|기본말투|말투원래대로|기본으로|평소말투로)$/.test(v)){cstate.tone='default';cstate.length='normal';return emit('기본 안내체로 복귀했습니다, 냥.','bother')}
+  if(/^(원래대로|기본말투|기본말투로|말투원래대로|기본으로|평소말투로)$/.test(v)){cstate.tone='default';cstate.length='normal';return emit('기본 안내체로 복귀했습니다, 냥.','bother')}
   if(/^(?:내가방금뭐라고했|아까뭐라고했|내가뭐라고했|방금내가한말|내가아까한말|내말기억)(?:어|지|니|나|는지|해줘)?$/.test(c)){const prev=cstate.questionHistory.at(-2);return emit(prev?'직전 입력은 「'+prev.slice(0,160)+'」였습니다. 현재 세션에서만 확인할 수 있습니다.':'아직 앞선 대화 기록이 없습니다.','privacy',{keepLong:true})}
   const calc=calculate(q);if(calc)return calc;
   const kind=gameKind(c);
   if(kind&&!/기관|세계관설정|직위/.test(c)&&!cstate.game)return beginGame(kind);
   if(cstate.game){const r=gameTurn(q,c);if(r)return r;if(kind)return beginGame(kind);if(/^(?:다음문제|새게임|다른게임)$/.test(c))return beginGame(cstate.game.kind);if(questionCues.test(c)||c.length>25)cstate.game=null}
-  if(/^(?:다음문제|한번더|또한번|게임계속|재도전)$/.test(c)&&cstate.lastGame)return beginGame(cstate.lastGame);
+  if(/^(?:다음문제|한번더|또한번|게임계속|재도전)$/.test(c)&&cstate.lastGame&&(cstate.lastIntent==='game'||cstate.pending?.kind==='gameNext'))return beginGame(cstate.lastGame);
   if(/(?:끝말잇기|스무고개)/.test(c)&&/하자|할래|해줘|시작|해보/.test(c))return emit('해당 게임은 정확한 사전 또는 자유로운 추론 기능이 필요해 현재 지원하지 않습니다. 대신 가위바위보, 숫자 맞히기, 수수께끼와 밸런스 게임은 가능합니다.','game',{suggestions:['밸런스 게임','숫자 맞히기','수수께끼','가위바위보']});
   if(/(?:세계관퀴즈|히빌퀴즈|설정퀴즈)|^(퀴즈|퀴즈내줘|문제내줘|문제내)$/.test(c))return archiveAnswer(q);
-  const everyday=(activity.everyday||[]).find(d=>d.patterns.some(x=>c.includes(clean(x))));
+  const loose=c.replace(/(고양이|하늘|노을|눈|달|별|비|무지개|계절)(?:은|는|이|가|의)/g,'$1');
+  const everyday=(activity.everyday||[]).find(d=>d.patterns.some(x=>loose.includes(clean(x))));
   if(everyday)return emit(pick('everyday:'+everyday.id,everyday.answers),'knowledge',{keepLong:true});
   if(/^(?:미스터리|일상|관계|갈등|로맨스|추리|힐링|공포|시리어스)(?:소재|역극소재|아이디어|장면|추천|로해줘|부탁해|로줘)?$/.test(c)&&genreType(c))return sceneReply(genreType(c));
   if(/(역극소재|창작소재|장면소재|관계소재|스토리아이디어|서사소재|로그소재|역극아이디어)/.test(c)&&/(추천|줘|만들|짜|하나|있어)/.test(c))return sceneReply(genreType(c));
   if(/(연인|남친|여친|친구|상대|사람|가족|부모|동료)/.test(c)&&/(싸웠|다퉜|헤어졌|이별|갈등|서운|연락안|연락이없|상처받|무시당|싸우고)/.test(c)&&!knowledgeCues.test(c)){
    cstate.supportKind='relation';setPending('support');return emit(pick('relationship',['사람과의 일이 마음에 남으셨군요. 어떤 말을 주고받았는지부터 이야기해 주시겠습니까?','그 관계가 시민님께 어떤 의미인지에 따라 느끼는 감정도 다르겠습니다. 섣불리 상대의 의도를 단정하지 않겠습니다.','지금은 그 관계의 결론을 바로 내리지 않아도 됩니다. 어떤 일이 있었습니까?','그 일로 속상하셨다면, 원하는 것이 화해인지 거리 두기인지부터 천천히 구별해 보셔도 좋겠습니다.']),'relationship',{mood:'gentle',suggestions:['그냥 들어줘','같이 방법을 생각해 줘']})
   }
+  if(/(그냥들어|들어만줘|공감만|조언말고|조언하지마|충고하지마|해결책말고)/.test(c)){cstate.listening=true;cstate.supportKind=cstate.supportKind||'general';setPending('support');return socialById('listen',q)}
+  if(/^(?:이제|아까보다|지금은|좀|많이|한결)*(?:좀)?(?:괜찮아|괜찮아졌|괜찮아졌어|괜찮아졌어요|괜찮아졌네|나아졌어|나았어|기분풀렸어|기분이풀렸어|편해졌어|나아졌네|훨씬좋아졌어|괜찮은거같아)/.test(c)&&cstate.supportKind){
+   cstate.pending=null;cstate.listening=false;cstate.supportKind=null;
+   return emit(pick('recovered',['조금 나아지셨다니 다행입니다. 오늘의 이야기를 굳이 더 이어 가지 않아도 됩니다, 냥.','마음이 조금 편해지셨군요. 다른 이야기를 나누어도 좋습니다.','말씀해 주셔서 감사합니다. 지금은 조금 쉬어도 좋겠습니다.','다행입니다. 앞으로의 일까지 지금 모두 해결해야 하는 것은 아니니까요.']),'positive')
+  }
+  if(/^(?:(?:너|네가|agi는|야옹봇은|관리자는))?(?:오늘|지금|아까)?(?:뭐했어|뭐했냐|뭐했니|뭐하고있었어|무슨일했어|뭐하고있었니|뭐해|뭐하냐|뭐하니|뭐하는중이야)$/.test(v))return socialById('hobby',q);
+  if(/(?:고양이|강아지|햄스터|토끼|반려동물|반려묘|반려견|반려조|닭|새)(?:를|을|도|는)?(?:키워|키우고|키우는데|키운|입양했)/.test(c))return socialById('pets',q);
   const classification=classify(q);
   const knowledge=api.inspect(q)||{};
   const hasEntities=!!knowledge.entities?.length;
@@ -309,7 +335,7 @@ function create(api){
    if(classification.d.id==='creative'&&genreType(c))return sceneReply(genreType(c));
    return askSocial(classification.d,q);
   }
-  if(knowledge.strong||knowledge.recordStrong||lore)return archiveAnswer(q);
+  if(knowledge.strong||knowledge.recordStrong||knowledge.fuzzy||lore)return archiveAnswer(q);
   if(/^(?:오늘|어제|요즘|나|난|내가|저는).{2,}(?:했어|했어요|했다|했음|갔어|봤어|먹었어|있었어|하고있어|하고있음|하고있다|중이야|중이다|받았어|됐어|됐다|거야|있어|없어)$/.test(c)){
    setPending('conversation',{id:'chat'});return emit(pick('daily-story',['그런 하루를 보내셨군요. 특히 기억에 남는 순간이 있었습니까?','오늘의 이야기를 조금 더 들려주셔도 좋겠습니다.','그 일은 시민님께 어떤 느낌으로 남았습니까?','삐빅. 일상 기록 접수. 즐거운 일이었습니까, 조금 피곤한 일이었습니까?']),'chat')
   }
