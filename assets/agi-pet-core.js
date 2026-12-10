@@ -50,7 +50,7 @@ function normalizeSave(raw,now=Date.now()){
 function create(opts={}){
  const rng=typeof opts.random==='function'?opts.random:Math.random;
  const saved=normalizeSave(opts.saved,opts.now??Date.now());
- const s={t:0,x:204,y:191,dir:1,mode:'idle',since:0,until:Infinity,target:null,marker:null,food:null,ball:null,laser:null,particles:[],events:[],stats:saved.stats,interactions:saved.interactions,idleAt:4,lastInput:0,lastStroke:-99,lastFeed:-99,lastPlay:-99,caption:'CITYNET 관리자 대기 중.',face:'neutral',faceUntil:0,thinking:false,talkUntil:0,sleepManual:false,sound:saved.sound,sequence:0};
+ const s={t:0,x:204,y:191,dir:1,mode:'idle',since:0,until:Infinity,target:null,marker:null,food:null,ball:null,laser:null,particles:[],events:[],stats:saved.stats,interactions:saved.interactions,idleAt:4,lastInput:0,lastStroke:-99,petStreak:0,lastFeed:-99,lastPlay:-99,caption:'CITYNET 관리자 대기 중.',face:'neutral',faceUntil:0,thinking:false,talkUntil:0,sleepManual:false,sound:saved.sound,sequence:0};
  const choose=(list)=>list[Math.floor(rng()*list.length)]||list[0];
  function event(kind,data={}){s.events.push({kind,...data});if(s.events.length>32)s.events.shift()}
  function say(kind,override){s.caption=override||choose(talk[kind]||talk.idle);s.sequence++;event('caption',{text:s.caption})}
@@ -115,14 +115,14 @@ function create(opts={}){
  }
  function pet(stroke=false){
   if(s.t-s.lastStroke<.18)return false;
-  s.lastStroke=s.t;markInput();
+  s.petStreak=s.t-s.lastStroke<1.0?s.petStreak+1:1;s.lastStroke=s.t;markInput();
   if(s.mode==='sleep'){
    if(stroke){addStats({mood:.7,bond:.4});particle('heart',s.x,s.y-42,1);say('pet','냐··· 수면 중입니다. 살살 부탁드립니다.');event('sound',{name:'purr'});return true}
    wake();return true;
   }
   cancelAction();
   addStats(stroke?{mood:1.5,bond:.5}:{mood:4,bond:1.4});
-  begin('pet',stroke?.85:2.3);face('happy',2.2);particle('heart',s.x,s.y-46,stroke?1:3);event('sound',{name:stroke?'purr':'pet'});return true;
+  begin('pet',stroke?.85:2.3);face(s.petStreak>=4?'wink':'happy',2.2);if(s.petStreak>=4)say('pet','골골··· 쓰다듬기 만족도 상승, 냥.');particle('heart',s.x,s.y-46,stroke?1:3);event('sound',{name:stroke?'purr':'pet'});return true;
  }
  function finish(){
   const mode=s.mode;
@@ -143,7 +143,7 @@ function create(opts={}){
   if(name==='pet')return pet(false);
   if(name==='stroke')return pet(true);
   if(name==='walk')return point(param?.x,param?.y);
-  if(name==='wake'){markInput();if(s.mode==='sleep')wake();else if(s.target?.after==='sleep'){cancelAction();idle();}else{begin('curious',1.3);say('wake','이미 정상 가동 중입니다, 냥.');}return true}
+  if(name==='wake'){markInput();if(s.mode==='sleep')wake();else if(s.target?.after==='sleep'){cancelAction();idle();}else{cancelAction();begin('curious',1.3);say('wake','이미 정상 가동 중입니다, 냥.');}return true}
   if(name==='sleep'&&(s.mode==='sleep'||s.target?.after==='sleep'))return action('wake');
   if(name==='laser'&&s.laser){markInput();stopPlay();idle();say('idle','빛 놀이를 종료했습니다, 냥.');return true}
   if(name==='feed'&&(s.food||s.t-s.lastFeed<3.2)){say('eat','간식을 먼저 처리하고 있습니다, 냥.');return true}
@@ -237,7 +237,7 @@ function create(opts={}){
  function chatEnd(mood='neutral',intent=''){
   s.thinking=false;s.talkUntil=s.t+1.5;s.lastInput=s.t;s.idleAt=s.t+8+rng()*4;
   if(s.mode==='sleep')return;
-  const f=mood==='playful'?'happy':mood==='gentle'?'content':mood==='apology'?'unsure':intent==='unknown'?'unsure':'neutral';
+  const f=intent==='thanks_tease'?'unimpressed':intent==='sad'||intent==='lonely'||intent==='anxious'?'concerned':intent==='surprise'?'surprise':mood==='playful'?'happy':mood==='gentle'?'content':mood==='apology'?'unsure':intent==='unknown'?'unsure':'neutral';
   if(!['eat','charge','clean','dance','pet','happy','chase','laser'].includes(s.mode))face(f,2.7);
   if(mood==='playful'){particle('spark',s.x,s.y-45,2)}
  }
