@@ -260,7 +260,35 @@ const socialEngine=window.AGISocialEngine?.create({
 function choose(q){return socialEngine?socialEngine.respond(q):chooseArchive(q)}
 const log=document.getElementById('mew-log'),form=document.getElementById('mew-form'),input=document.getElementById('mew-input'),send=document.getElementById('mew-send'),status=document.getElementById('mew-status'),sprite=document.getElementById('mew-sprite'),reset=document.getElementById('mew-reset');
 function docLinks(ids){const wrap=make('div','mew-links');ids.forEach(id=>{const d=byId.get(id);if(!d)return;const a=make('a','mew-doc');a.href='#'+id;const aData=historicalNewsById.get(id);const mark=make('span','mew-doc-mark',d.category?'DIR':'TXT');const box=make('span','mew-doc-copy');box.append(make('strong','',aData?aData.year+' · '+aData.title:d.ko));let hint=d.category?'폴더 열기':library.has(id)?'문서 열기':'본문 미등록';box.append(make('small','',hint));a.append(mark,box,make('span','mew-doc-arrow','↗'));wrap.append(a)});return wrap}
-function message(role,text,docs){const row=make('div','mew-message '+role);const tag=make('div','mew-message-tag',role==='bot'?'#AGI / CITYNET ADMIN':'YOU');const content=make('div','mew-message-copy',text);row.append(tag,content);if(docs?.length)row.append(docLinks(docs));log.append(row);log.scrollTop=log.scrollHeight;return row}
+function message(role,text,docs,stream=false){
+ const row=make('div','mew-message '+role);
+ const tag=make('div','mew-message-tag',role==='bot'?'#AGI / CITYNET ADMIN':'YOU');
+ const content=make('div','mew-message-copy');
+ if(stream){
+  const accessible=make('span','sr',text),visible=make('span','agi-voice-visible','');
+  visible.setAttribute('aria-hidden','true');content.append(accessible,visible);
+ }else content.textContent=text;
+ row.append(tag,content);
+ if(docs?.length){const links=docLinks(docs);if(stream)links.hidden=true;row.append(links)}
+ log.append(row);log.scrollTop=log.scrollHeight;return row;
+}
+function voicedReply(reply){
+ const pet=window.AGIPet;
+ if(!pet?.active){message('bot',reply.text,reply.docs);face(reply.agiMood);return}
+ const row=message('bot',reply.text,reply.docs,true),visible=row.querySelector('.agi-voice-visible'),links=row.querySelector('.mew-links');
+ const skip=make('button','agi-voice-skip','즉시 표시');
+ skip.type='button';skip.setAttribute('aria-label','발화 건너뛰고 전체 답변 표시');
+ row.querySelector('.mew-message-tag').append(skip);row.classList.add('agi-speaking');
+ skip.addEventListener('click',()=>pet.finishSpeech());
+ const render=(text,done)=>{
+  const atBottom=log.scrollHeight-log.scrollTop-log.clientHeight<85;
+  if(visible)visible.textContent=text;
+  if(done){row.classList.remove('agi-speaking');skip.remove();if(links)links.hidden=false}
+  if(atBottom)log.scrollTop=log.scrollHeight;
+ };
+ try{pet.reply(reply.text,reply.agiMood,reply.agiIntent,render)}
+ catch(e){render(reply.text,true)}
+}
 function animate(name){if(window.AGIPet?.active)return;sprite.classList.remove('mew-hop','mew-working');void sprite.offsetWidth;sprite.classList.add(name)}
 const suggestionBox=mount.querySelector('.mew-suggestions');
 const defaultSuggestions=['잡담하자','밸런스 게임','세계관 퀴즈','기관 설명','흥미로운 기사 추천'];
@@ -268,7 +296,7 @@ function setSuggestions(values){if(!suggestionBox)return;const list=values?.leng
 function face(mood){if(window.AGIPet?.active)return;const stage=sprite.closest('.mew-stage');if(!stage)return;stage.dataset.mood=mood||'neutral';const b=stage.querySelector('.mew-chatballoon');if(b)b.textContent=mood==='playful'?'!':mood==='gentle'?'…':mood==='apology'?'?':'. . .'}
 function setBusy(v,preserve=false){send.disabled=v;status.textContent=v?'RESPONDING…':'ONLINE';if(window.AGIPet?.active){window.AGIPet.thinking(v,preserve);return}if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
 
-function ask(q){q=q.trim().slice(0,1200);if(!q||state.pending!==null)return;message('user',q);input.value='';let reply;try{reply=window.AGIPet?.chatCommand(q)||choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true,reply.agiIntent==='pet-command'||reply.agiIntent==='pet-status');const waiting=message('bot',reply.casual?'…':rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);message('bot',reply.text,reply.docs);rememberReply(q,reply);if(window.AGIPet?.active)window.AGIPet.reply(reply.text,reply.agiMood,reply.agiIntent);else face(reply.agiMood);setSuggestions(reply.suggestions);while(log.children.length>90)log.firstElementChild.remove();if(reply.agiMood!=='gentle')animate('mew-hop');},180+Math.min(420,reply.text.length*.65))}
+function ask(q){q=q.trim().slice(0,1200);if(!q||state.pending!==null)return;window.AGIPet?.unlock();window.AGIPet?.finishSpeech();message('user',q);input.value='';let reply;try{reply=window.AGIPet?.chatCommand(q)||choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true,reply.agiIntent==='pet-command'||reply.agiIntent==='pet-status');const waiting=message('bot',reply.casual?'…':rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);rememberReply(q,reply);voicedReply(reply);setSuggestions(reply.suggestions);while(log.children.length>90)log.firstElementChild.remove();if(reply.agiMood!=='gentle')animate('mew-hop');},180+Math.min(420,reply.text.length*.65))}
 
 function welcome(){message('bot',rotate('welcome',voice.welcome));}
 form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
