@@ -175,7 +175,7 @@ function create(api){
   return null;
  }
  function mealReply(kind){
-  cstate.pending=null;cstate.lastActivity='meal';const list=activity.meals?.[kind]||activity.meals?.mild||[];if(!list.length)return socialById('food_choice');
+  setPending('meal',{foodKind:kind});cstate.lastActivity='meal';const list=activity.meals?.[kind]||activity.meals?.mild||[];if(!list.length)return socialById('food_choice');
   const first=pick('food:'+kind,list),other=list.filter(x=>x!==first);const second=pick('food-alt:'+kind,other);
   const lead={spicy:'매콤한 메뉴를 원하시는군요.',mild:'담백하거나 맵지 않은 쪽이군요.',light:'부담이 적은 식사가 좋겠군요.',warm:'따뜻한 국물이나 온기가 있는 음식이 좋겠습니다.',quick:'간단히 준비할 수 있는 메뉴를 고르겠습니다.',sweet:'달콤한 간식을 원하시는군요.'}[kind]||'메뉴를 골라 보겠습니다.';
   return emit(lead+' 오늘은 '+first+'를 추천합니다. 다른 선택지로는 '+second+'도 있겠습니다.','food_choice',{suggestions:['다른 메뉴','좋아']});
@@ -219,7 +219,7 @@ function create(api){
   if(p.kind==='gameNext'&&/^(?:다음|다음문제|한번더|또|응|ㅇㅇ|좋아|계속|다음게임|또해줘|다른문제|그래)[ㅋㅎ]*$/.test(c))return beginGame(p.kindName);
   if(p.kind==='meal'||cstate.lastActivity==='meal'){
    const kind=foodType(c);if(kind&&c.length<35)return mealReply(kind);
-   if(/^(다른메뉴|다른음식|다른거|아무거나|그냥추천|골라줘|추천해줘)$/.test(c))return mealReply('mild');
+   if(/^(다른메뉴|다른음식|다른거|아무거나|그냥추천|골라줘|추천해줘)$/.test(c))return mealReply(p.foodKind||'mild');
    if(/^(응|ㅇㅇ|그래|좋아|오케이)$/.test(c)&&p.kind==='meal')return mealReply('quick');
   }
   if(p.kind==='creative'||cstate.lastActivity==='creative'){
@@ -297,7 +297,7 @@ function create(api){
   if(/(랜덤기사|아무기사|흥미로운기사|기사추천|문서추천|무작위기록)/.test(c))return archiveAnswer(q);
   // Preserve lore across ordinary archive questions, but avoid redirecting social follow-ups to old topics.
   if(explicitArchive&&!socialPersonal){return archiveAnswer(q)}
-  if(cstate.lastMode==='archive'&&state.lastTopic&&/^(그럼|그러면|그래서|그거|그건|그쪽|그녀|그는|걔|언제|누가|왜|어디|몇살|몇명|무슨능력|어떤능력|창립자|창립연도|설립연도|수장|대표|본명|이름|나이|능력|자세히|더자세|더알려|좀더|추가설명|짧게|간단히|한줄|요약|관련문서|다른기사|출처|근거)/.test(v)&&!(classification?.hit&&['sad','work','anxious','anger','listen','joke','bored','chat'].includes(classification.d.id)))return archiveAnswer(q);
+  if((cstate.lastMode==='archive'||['gratitude','yes','laugh','surprise','apology'].includes(cstate.lastIntent))&&state.lastTopic&&/^(그럼|그러면|그래서|그거|그건|그쪽|그녀|그는|걔|언제|누가|왜|어디|몇살|몇명|무슨능력|어떤능력|창립자|창립연도|설립연도|수장|대표|본명|이름|나이|능력|자세히|더자세|더알려|좀더|추가설명|짧게|간단히|한줄|요약|관련문서|다른기사|출처|근거)/.test(v)&&!(classification?.hit&&['sad','work','anxious','anger','listen','joke','bored','chat'].includes(classification.d.id)))return archiveAnswer(q);
   if(!lore||socialPersonal){const fr=follow(q,v,classification);if(fr)return fr}
   if(/^[ㅠㅜ]+$/.test(c)){cstate.supportKind='general';setPending('support');return emit(pick('cry',['무슨 일이 있으셨습니까? 말씀하고 싶으시면 이야기해 주십시오.','냐옹. 속상한 일이 있으신 모양입니다. 편한 만큼 말씀하십시오.','시민님께 필요한 것이 위로라면 조언부터 하지 않겠습니다.']),'sad',{mood:'gentle'})}
   if(/^[ㅋㅎ]+$/.test(c))return socialById('laugh',q);
