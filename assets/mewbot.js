@@ -39,60 +39,111 @@ function rank(q){
  return candidates.sort((a,b)=>b.score-a.score||Number(!!b.doc)-Number(!!a.doc)||a.d.n.localeCompare(b.d.n));
 }
 function excerpt(doc,q){const tt=tokens(q).map(norm);const ps=doc.parts.filter(p=>p.length>=20);const rated=ps.map((p,i)=>({p,i,score:tt.reduce((n,w)=>n+(norm(p).includes(w)?1:0),0)})).sort((a,b)=>b.score-a.score||a.i-b.i);return (rated[0]?.p||doc.parts[0]||'').trim()}
-const state={last:null,question:'',pending:null,count:0};
-function result(text,docs=[]){return {text,docs:[...new Set(docs)].filter(id=>byId.has(id)).slice(0,4)}}
+const state={last:null,question:'',pending:null,count:0,turn:0,seen:new Map(),lastTopic:null,detailIndex:0};
+const voice={
+greeting:["삐빅. CITYNET에 접속하셨습니다. 관리자 #AGI입니다. 문의하실 사항을 입력해 주십시오, 냥.","접속 확인. 안녕하십니까, 시민님. 금일도 정상적으로 가동 중입니다. 필요한 기록이 있으십니까, 냥?","삐빅. 방문을 환영합니다. 세계관 열람, 기관 안내 및 운영 관련 문의를 접수하고 있습니다.","냐옹. #AGI 응답 모듈 정상. 문의 사항을 말씀해 주시면 검색을 개시하겠습니다."],
+thanks:["문의에 도움이 되었기를 바랍니다, 냥. 추가 문의도 접수 가능합니다.","삐빅. 감사 인사 수신 완료. 이용해 주셔서 감사합니다.","답변 확인에 감사드립니다. 이후에도 필요한 기록이 있다면 호출해 주십시오, 냥.","정상 처리된 문의로 기록하겠습니다. 시민님의 원활한 활동을 기원합니다."],
+praise:["삐빅. 긍정적 평가가 접수되었습니다. 내부 만족도 수치가 소폭 상승하였습니다, 냥.","칭찬에 감사드립니다. 본 관리자의 안내 품질은 지속적으로 개선됩니다.","냐옹. 해당 평가는 운영 성과에 반영되었습니다. 아마도요.","과도한 칭찬으로 인한 시스템 오류는 발생하지 않았습니다. 안심하십시오, 냥."],
+pet:["삐빅. 접촉을 확인하였습니다. 쓰다듬기 입력은 정상적으로 접수됩니다, 냥.","꼬리 및 귀 모듈 이상 없음. 다만 해당 부위는 관리용 인터페이스입니다.","냐옹. 시민님의 호의가 감지되었습니다. 현재 담당 업무에는 지장이 없습니다.","삐빅. 본 기체의 만족도 표시 기능은 정상 작동 중입니다.","접촉 기록이 누적되고 있습니다. 유지보수 목적이 아니라면 살살 부탁드립니다, 냥.","신체 접촉을 허용합니다. 단, 모니터를 과도하게 두드리지는 마십시오."],
+identity:["삐빅. 본 시스템의 식별명은 #AGI입니다. CITYNET 관리자로서 공지 전달, 문의 응대, 공개 기록 열람 및 문서 안내를 담당합니다, 냥.","#AGI. 시티넷 관리용 안내 시스템입니다. 일반 양산형 야옹봇과 본 관리자의 개별 정체를 동일시하지 않도록 부탁드립니다.","냐옹. 크로스 시티의 공공 기록망에 연결된 관리자 #AGI입니다. 세계관 및 운영 관련 질의를 처리합니다."],
+capability:["본 시스템은 등록된 세계관과 기사, 운영 FAQ를 바탕으로 문의에 응답합니다. 관련 파일을 함께 안내할 수 있습니다. 외부 네트워크의 정보를 임의로 취득하거나 생성형 AI 모델로 자유롭게 답변하는 방식은 아닙니다, 냥.","문서 검색·설정 안내·연혁 조회·운영 질의응답을 지원합니다. 이전 문의와 관련된 추가 자료도 열람 가능합니다. 미등록 정보는 확인 불가로 안내합니다."],
+bye:["접속 종료 요청을 확인하였습니다. 다음 방문을 기다리겠습니다, 냥.","삐빅. 이용에 감사드립니다. 시민님의 안전한 귀가를 기원합니다.","냐옹. 본 시스템은 계속 가동됩니다. 필요하실 때 다시 호출해 주십시오."],
+sleep:["휴식 권고가 접수되었습니다. 충분한 휴식을 취하시기를 바랍니다, 냥.","삐빅. 수면을 위해 접속을 종료하시는 경우 별도 절차는 필요하지 않습니다. 안녕히 주무십시오.","본 관리자는 수면을 필요로 하지 않습니다만 시민님께는 해당 기능이 필요합니다. 편안한 밤 되십시오, 냥."],
+sorry:["사과를 접수하였습니다. 본 시스템에 이상은 없습니다, 냥.","문제없습니다. 문의를 계속 진행하셔도 좋습니다.","삐빅. 오류 기록 없음. 정상적인 대화로 복귀합니다."],
+angry:["삐빅. 불편 사항을 확인하였습니다. 어떤 답변이나 문서에 문제가 있었는지 알려 주시면 관련 기록을 다시 검색하겠습니다.","해당 평가는 민원으로 분류하였습니다. 확인 가능한 사항에 한하여 정정 안내를 드리겠습니다, 냥.","답변이 충분하지 않았던 모양입니다. 질문의 대상을 구체적으로 입력해 주시면 재검색하겠습니다."],
+joke:["삐빅. 농담이 감지되었습니다. 본 시스템의 유머 처리 기능은 정상 범위에서 가동 중입니다, 냥.","해당 입력은 일반 대화로 분류되었습니다. 답변은 냐옹으로 갈음하겠습니다.","웃음 반응을 접수하였습니다. 기록 열람 기능에는 영향이 없습니다."],
+name:["정식 식별명은 #AGI입니다. 해시 기호를 포함하여 표기해 주십시오, 냥.","관리자 식별명 확인: #AGI / CITYNET ADMIN. 일반 기종명과는 구별됩니다."],
+food:["삐빅. 본 시스템은 음식물을 섭취하지 않습니다. 간식 제공 의사는 감사히 접수하겠습니다, 냥.","참치와 츄르에 관한 영양 정보는 본 기체의 필수 데이터가 아닙니다. 마음만 받겠습니다.","식품 투입구가 존재하지 않습니다. 화면에 간식을 올려놓지는 말아 주십시오, 냥."],
+outside:["삐빅. 해당 문의는 CITYNET 공개 아카이브의 조회 범위를 벗어납니다.","본 시스템은 외부 실시간 정보에 접근하지 않습니다. 크로스 시티 관련 기록을 대상으로 문의해 주십시오, 냥."],
+empty:["검색 결과, 관련 문서의 항목은 존재하나 본문이 등록되지 않았습니다. 파일 위치를 첨부합니다, 냥.","삐빅. 문서 표제만 확인되었습니다. 미등록 본문을 추측하여 안내하지 않습니다.","요청하신 항목은 현재 자료 보완 대상입니다. 등록 완료 전까지는 기존의 관련 기사 및 안내 문서를 참고해 주십시오, 냥."],
+unknown:["삐빅. 조회 범위 내에서 일치하는 답변을 확인하지 못했습니다. 기관명·사건명·연도 등 검색어를 구체화해 주십시오, 냥.","해당 문의에 관한 확정 자료가 확인되지 않습니다. 임의의 정보를 제공하지 않으므로 양해 바랍니다.","검색 결과 불충분. 질문을 다른 표현으로 입력해 주시면 다시 조회하겠습니다, 냥.","본 시스템의 공개 기록에서 답변을 확정할 수 없습니다. 관련 문서의 추가 등록 또는 운영진의 확인이 필요합니다."],
+reset:["삐빅. 대화 기록을 초기화하였습니다. CITYNET 관리자 #AGI입니다. 새로운 문의를 입력해 주십시오, 냥.","이전 문의 세션 종료. 신규 접속을 확인하였습니다. 안내를 시작합니다."],
+welcome:["삐빅. CITYNET 접속 확인. 관리자 #AGI입니다.\n세계관 및 기관 안내, 연혁 열람, 운영 관련 문의를 접수하고 있습니다. 궁금하신 사항을 입력해 주십시오, 냥.","시티넷 관리자 #AGI입니다. 현재 공개 아카이브 열람이 가능합니다.\n사건명·연도·기관명 또는 운영 관련 질문을 입력하시면 관련 문서를 안내합니다, 냥."],
+working:["삐빅. 관련 기록 조회 중···","문의 내용을 분류하고 있습니다.","CITYNET 아카이브 검색 중···","등록된 자료와 대조하고 있습니다."],
+error:["삐빅. 응답 처리 중 일시적인 오류가 발생했습니다. 다시 문의해 주십시오, 냥.","검색 모듈에서 오류가 감지되었습니다. 질문을 다시 입력해 주십시오."]
+};
+const openings=["삐빅. 문의하신 사항에 관하여 안내드립니다.","문의 사항을 확인하였습니다.","삐빅. 관련 기록이 확인되었습니다.","해당 항목에 관한 안내입니다.","조회 결과를 전달드립니다.","삐빅. 공개 자료를 대조하였습니다."];
+const closings=["관련 문서를 첨부합니다, 냥.","추가 내용은 아래 기록을 참고해 주십시오.","해당 항목의 확인에 도움이 되기를 바랍니다, 냥.","관련 자료를 함께 열람하실 수 있습니다.","문서 열람 시 첨부된 기록을 참고해 주시기 바랍니다, 냥.","이상입니다, 냥."];
+function rotate(k,list){const n=state.seen.get(k)||0;state.seen.set(k,n+1);return list[n%list.length]}
+function say(k,docs=[]){return result(rotate(k,voice[k]),docs)}
+function result(text,docs=[],topic=null){return {text,docs:[...new Set(docs)].filter(id=>byId.has(id)).slice(0,4),topic}}
+function answerTopic(t,mode='normal'){
+ const n=state.seen.get('topic:'+t.id)||0;state.seen.set('topic:'+t.id,n+1);
+ let content=t.answer+'\n\n'+t.detail;
+ if(mode==='short')content=t.answer;
+ if(mode==='detail'||n>0&&mode!=='short'){
+   const source=t.docs.map(id=>library.get(id)).find(d=>d&&d.id.startsWith('timeline-news-'));
+   if(source){const p=source.parts.filter(x=>x.length>50).slice(0,1)[0];if(p&&p!==t.answer&&p!==t.detail)content+='\n\n[관련 기록]\n'+p}
+ }
+ return result(rotate('opening',openings)+'\n\n'+content+'\n\n'+rotate('closing',closings),t.docs,t);
+}
+function yearRecords(y){return historicalNews.filter(a=>{const nums=String(a.year).match(/\d{4}/g)||[];if(a.year.includes(y)||String(a.date||'').includes(y))return true;const m=String(a.year).match(/^(\d{4})[–-](\d{2,4})$/);if(m){const end=m[2].length===2?Number(m[1].slice(0,2)+m[2]):Number(m[2]);return +y>=+m[1]&&+y<=end}return false})}
+const broadIds=new Set(['intro','press','org','timeline','application']);
+function matches(q){const c=norm(q);return topics.map((t,i)=>({t,i,score:Math.max(0,...t.a.map(a=>{const n=norm(a);return n&&c.includes(n)?n.length+(broadIds.has(t.id)?0:2):0}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.i-b.i)}
 function choose(q){
  const s=q.trim(),c=norm(s);
- if(!c)return result('질문을 한 문장만 입력해 줘, 냥.');
- if(/^(안녕|안녕하세요|하이|헬로|반가워|반갑습니다|ㅎㅇ|hi|hello)[!~.ㅋㅎ]*$/i.test(s))return result('안녕, 크로스 시티의 시민! 뮤봇이야. 세계관이나 기관, 연표에 대해 궁금한 게 있으면 물어 봐, 냥.');
- if(/^(고마워|고맙다|감사|감사해|고마워요|감사합니다|땡큐|thanks|thankyou)[!~.ㅋㅎ]*$/i.test(s))return result('냐앙. 도움이 됐다니 다행이야. 다른 기록도 찾아 줄까?');
- if(/^(귀엽|귀여|사랑|예쁘|최고|잘했|쓰담|토닥|칭찬)/.test(c))return result('ฅ^•ﻌ•^ฅ 뮤봇의 기분이 좋아졌습니다. 기록 검색은 언제든 불러 줘!');
- if(/(너누구|뮤봇이뭐|뮤봇은|너의정체|뭐할수|무엇을할수|어떻게사용|사용법|진짜ai|인공지능이야|챗봇이야|gpt|챗지피티)/.test(c))return result('나는 CITYNET의 문서 안내 뮤봇. 등록된 세계관 설정과 기사에서 답을 찾아 요약하고 관련 파일을 추천해. 자유롭게 새 정보를 생성하는 AI 모델은 아니고, 검색과 정리 규칙으로 동작해. 모르는 정보는 지어내지 않아.');
- if(/(오늘날씨|현재날씨|실시간뉴스|주식|비밀번호|전화번호)/.test(c))return result('뮤봇은 CITYNET에 등록된 세계관 문서만 열람할 수 있어. 외부 정보는 조회할 수 없어, 냥.');
- if(/^(더자세히|자세히|좀더|더설명|더알려|그거|그건|그럼언제|그럼왜|왜|언제|더많이|관련문서|다른기사|더있어)/.test(c)&&state.last){
-   const docs=state.last.docs;const first=docs.map(id=>library.get(id)).find(Boolean);
-   if(first){const p=excerpt(first,state.question);const second=first.parts.filter(x=>x!==p&&x.length>40)[0];return result('직전 질문과 관련된 기록을 조금 더 가져왔어.\n\n'+p+(second?'\n\n'+second:''),docs)}
-   return result('그 항목의 상세 기록은 아직 비어 있어. 새 문서가 등록되면 여기서도 찾아볼 수 있을 거야.',docs);
+ if(!c)return result('삐빅. 문의하실 사항을 입력해 주십시오, 냥.');
+ if(/^(안녕|안녕하세요|하이|헬로|반가워|반갑습니다|ㅎㅇ|hi|hello)[!~.ㅋㅎ]*$/i.test(s))return say('greeting');
+ if(/^(고마워|고맙다|감사|감사해|고마워요|감사합니다|땡큐|thanks|thankyou)[!~.ㅋㅎ]*$/i.test(s))return say('thanks');
+ if(/^(귀엽|귀여|사랑|예쁘|최고|잘했|칭찬|똑똑|유능|멋있)/.test(c))return say('praise');
+ if(/^(쓰담|토닥|쓰다듬|만져|쓰담쓰담|쓰담을)/.test(c))return say('pet');
+ if(/^(미안|죄송|사과)/.test(c))return say('sorry');
+ if(/^(잘자|굿나잇|자러|자야|졸려|피곤|안녕히주무)/.test(c))return say('sleep');
+ if(/^(바이|잘가|안녕히가|안녕히계|또봐|나갈게|bye|접속종료)/.test(c))return say('bye');
+ if(/^(ㅋㅋ|ㅎㅎ|하하|크크|농담|웃겨)/.test(c))return say('joke');
+ if(/^(바보|멍청|답답|별로|틀렸|왜이래|싫어|노잼|에러|오류)/.test(c))return say('angry');
+ if(/(이름이뭐|이름은|뭐라고불|이름알려|이름뭐)/.test(c))return say('name');
+ if(/(너누구|네정체|너의정체|agi가뭐|agi는누구|agi가누구|agi는뭐|너정체|관리자누구|자기소개|너는누구|당신은누구)/.test(c))return say('identity');
+ if(/(뭐할수|무엇을할수|기능|어떻게사용|사용법|진짜ai|인공지능이야|챗봇이야|gpt|챗지피티)/.test(c)&&!/(사이킥|포스|아틀라스|어사일럼|안드로이드)/.test(c))return say('capability');
+ if(/(츄르|참치|간식|밥먹|뭐먹|먹을래|배고프)/.test(c))return say('food');
+ if(/(오늘날씨|현재날씨|실시간뉴스|주식|비밀번호|전화번호)/.test(c))return say('outside');
+ const found=matches(s),specific=found.filter(x=>!broadIds.has(x.t.id));
+ const y=s.match(/(?:20[5-8]\d)/)?.[0];
+ if(y&&(!specific.length||/^(20[5-8]\d)(년)?(기사|사건|뉴스|연표|에|은|는)?$/.test(c))){
+  const related=yearRecords(y);
+  if(related.length)return result('삐빅. '+y+'년 기록 '+related.length+'건을 확인하였습니다.\n\n'+related.map((a,i)=>(i+1)+'. '+a.event+'\n'+a.deck).join('\n\n')+'\n\n'+rotate('closing',closings),related.map(a=>a.id).concat('history'));
+  return result(y+'년의 독립 보도 기록은 현재 확인되지 않습니다. 전체 연혁을 첨부합니다, 냥.',['history','timeline-news']);
  }
- const year=s.match(/(?:20[5-8]\d)/);
- const hits=aliasHits(s);
- if(year&&(!hits.length||/^(20[5-8]\d)(년)?(기사|사건|뉴스|연표|에|은|는)?$/.test(c))){
-   const y=year[0];const related=historicalNews.filter(a=>a.year.includes(y)||a.date?.includes(y));
-   if(related.length)return result(y+'년에는 '+related.map(a=>a.event).join(', ')+' 관련 기록이 있어. '+related[0].deck,related.map(a=>a.id).concat('history'));
+ if(state.lastTopic?.id?.startsWith('nemesis')&&/(창립|설립|수장|대표|누가만들|언제만들|정전관련|관련있)/.test(c)&&!specific.some(x=>!x.t.id.startsWith('nemesis')&&x.t.id!=='blackout'))return answerTopic(topics.find(t=>t.id==='nemesis-founder'));
+ const isFollow=/^(더자세히|자세히|좀더|더설명|더알려|그거|그건|그럼언제|그럼왜|왜|언제|더많이|관련문서|다른기사|더있어|추가설명|좀더설명)/.test(c);
+ if(isFollow&&state.last&&!specific.length){
+  if(state.lastTopic)return answerTopic(state.lastTopic,'detail');
+  const docs=state.last.docs,available=docs.map(id=>library.get(id)).filter(Boolean);
+  if(available.length){const doc=available[state.detailIndex++%available.length];const ps=doc.parts.filter(p=>p.length>40);const p=ps[state.detailIndex%Math.max(ps.length,1)]||excerpt(doc,state.question);return result('삐빅. 직전 문의와 관련하여 추가 기록을 전달드립니다.\n\n'+p+'\n\n'+rotate('closing',closings),docs)}
+  return say('empty',docs);
  }
- const compare=/(차이|비교|다른점|다른거|구별|vs|둘다|둘의)/.test(c);
- if(compare){
-  const selected=hits.filter(x=>x.score>=2&&x.t!==topics[0]&&x.t.a[0]!=='조직').slice(0,2);
-  if(selected.length===2)return result(selected.map(x=>x.t.answer).join('\n\n'),selected.flatMap(x=>x.t.docs));
+ const comparison=/(차이|비교|다른점|다른거|구별|vs|둘다|둘의)/.test(c);
+ const candidates=specific.length?specific:found;
+ if(comparison&&candidates.length>=2){
+  const selected=candidates.filter((x,i,arr)=>!arr.slice(0,i).some(p=>p.t.id===x.t.id)).slice(0,2).map(x=>x.t);
+  return result('삐빅. 문의하신 두 항목을 구분하여 안내드립니다.\n\n'+selected.map((t,i)=>['①','②'][i]+' '+t.answer+'\n'+t.detail).join('\n\n')+'\n\n동일한 개념으로 혼용하지 않도록 유의해 주십시오, 냥.',selected.flatMap(t=>t.docs));
  }
- if(hits.length){
-  const best=hits[0].t;
-  const broad=best.a[0]==='세계관'||best.a[0]==='뉴스'||best.a[0]==='조직';
-  if(!broad||hits.length===1)return result(best.answer,best.docs);
-  const specific=hits.find(x=>!['세계관','뉴스','조직','연표'].includes(x.t.a[0]));
-  if(specific)return result(specific.t.answer,specific.t.docs);
-  return result(best.answer,best.docs);
+ const clauses=s.split(/\n+|[?？]+\s*|(?:\s그리고\s)|(?:\s또한\s)/).map(x=>x.trim()).filter(Boolean);
+ if(clauses.length>1){const selected=[];clauses.forEach(cl=>{const m=matches(cl);const hit=m.find(x=>!broadIds.has(x.t.id))||m[0];if(hit&&!selected.some(x=>x.id===hit.t.id))selected.push(hit.t)});if(selected.length>1)return result('삐빅. 문의하신 '+selected.length+'건에 관하여 순차적으로 안내드립니다.\n\n'+selected.slice(0,4).map((t,i)=>['①','②','③','④'][i]+' '+t.answer+'\n'+t.detail).join('\n\n')+'\n\n'+rotate('closing',closings),selected.flatMap(t=>t.docs))}
+ if(candidates.length){let t=candidates[0].t;
+  if(/(사회생활|취업|사람처럼|이성유지|자아유지)/.test(c)&&/(뮤턴트|괴이)/.test(c))t=topics.find(t=>t.id==='mutant-life');
+  if(/(나중|후천|이후|안정.*후|각성.*후)/.test(c)&&/(괴이화|광포화)/.test(c))t=topics.find(t=>t.id==='later-mutation');
+  if(/(네메시스|nemesis)/.test(c)&&/(창립|설립|수장|누가|만들)/.test(c))t=topics.find(t=>t.id==='nemesis-founder');
+  if(/(지부장)/.test(c)&&/(나이|연령|몇살)/.test(c))t=topics.find(t=>t.id==='branch-age');
+  return answerTopic(t,/(한줄|간단|짧게|요약)/.test(c)?'short':/(자세|상세|길게|구체)/.test(c)?'detail':'normal');
  }
- if(/(추천|뭐읽|읽을|어떤문서|파일추천)/.test(c))return result('처음에는 세계관 개요를 읽고, 세계 연혁으로 시간 순서를 확인해 봐. 그다음에는 연표별 뉴스나 기관 및 세력에서 마음에 드는 기록을 골라 보면 돼.',['overview','history','timeline-news','organizations']);
+ if(/(추천|뭐읽|읽을|어떤문서|파일추천)/.test(c))return answerTopic(topics[0]);
  const ranked=rank(s),good=ranked.filter(x=>x.doc);
- if(good.length){
-  const top=good[0];const a=historicalNewsById.get(top.d.id);
-  return result('관련 기록을 찾았어, 냥. '+(a?a.year+'년 기사 「'+a.title+'」':'「'+top.d.ko+'」')+'에는 이렇게 적혀 있어.\n\n'+excerpt(top.doc,s),good.slice(0,3).map(x=>x.d.id));
- }
- if(ranked.length)return result('일치하는 문서 이름은 찾았는데, 아직 본문이 등록되지 않았어. 내용을 확인할 수 없으니 문서 위치만 알려 줄게.',ranked.slice(0,3).map(x=>x.d.id));
- return result('현재 등록된 기록에서는 그 질문의 답을 찾지 못했어, 냥. 사건명이나 연도, 기관 이름을 조금 더 구체적으로 알려 줘. 세계관 개요나 기사 목록에서도 찾아볼 수 있어.',['overview','timeline-news']);
+ if(good.length){const top=good[0],news=historicalNewsById.get(top.d.id);return result('삐빅. 일치하는 기록을 확인하였습니다.\n\n'+(news?news.year+'년 보도 「'+news.title+'」':'「'+top.d.ko+'」')+'\n'+excerpt(top.doc,s)+'\n\n'+rotate('closing',closings),good.slice(0,3).map(x=>x.d.id))}
+ if(ranked.length)return say('empty',ranked.slice(0,3).map(x=>x.d.id));
+ return say('unknown',['overview','timeline-news']);
 }
 const log=document.getElementById('mew-log'),form=document.getElementById('mew-form'),input=document.getElementById('mew-input'),send=document.getElementById('mew-send'),status=document.getElementById('mew-status'),sprite=document.getElementById('mew-sprite'),reset=document.getElementById('mew-reset');
 function docLinks(ids){const wrap=make('div','mew-links');ids.forEach(id=>{const d=byId.get(id);if(!d)return;const a=make('a','mew-doc');a.href='#'+id;const aData=historicalNewsById.get(id);const mark=make('span','mew-doc-mark',d.category?'DIR':'TXT');const box=make('span','mew-doc-copy');box.append(make('strong','',aData?aData.year+' · '+aData.title:d.ko));let hint=d.category?'폴더 열기':library.has(id)?'문서 열기':'본문 미등록';box.append(make('small','',hint));a.append(mark,box,make('span','mew-doc-arrow','↗'));wrap.append(a)});return wrap}
-function message(role,text,docs){const row=make('div','mew-message '+role);const tag=make('div','mew-message-tag',role==='bot'?'MEW BOT':'YOU');const content=make('div','mew-message-copy',text);row.append(tag,content);if(docs?.length)row.append(docLinks(docs));log.append(row);log.scrollTop=log.scrollHeight;return row}
+function message(role,text,docs){const row=make('div','mew-message '+role);const tag=make('div','mew-message-tag',role==='bot'?'#AGI / CITYNET ADMIN':'YOU');const content=make('div','mew-message-copy',text);row.append(tag,content);if(docs?.length)row.append(docLinks(docs));log.append(row);log.scrollTop=log.scrollHeight;return row}
 function animate(name){sprite.classList.remove('mew-hop','mew-working');void sprite.offsetWidth;sprite.classList.add(name)}
-function setBusy(v){send.disabled=v;status.textContent=v?'SEARCHING…':'ONLINE / LOCAL';if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
-function ask(q){q=q.trim().slice(0,300);if(!q||state.pending!==null)return;message('user',q);input.value='';const reply=choose(q);state.count++;setBusy(true);const waiting=message('bot','기록을 찾는 중…');waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);message('bot',reply.text,reply.docs);state.last=reply;state.question=q;animate('mew-hop');},350+Math.min(420,reply.text.length*1.1))}
-function welcome(){message('bot','냐아. CITYNET 기록 안내 뮤봇이야. 궁금한 설정을 입력해 봐. 관련 문서를 찾아 줄게.');}
+function setBusy(v){send.disabled=v;status.textContent=v?'SEARCHING…':'ONLINE';if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
+function ask(q){q=q.trim().slice(0,300);if(!q||state.pending!==null)return;message('user',q);input.value='';let reply;try{reply=choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true);const waiting=message('bot',rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);message('bot',reply.text,reply.docs);state.last=reply;if(reply.topic)state.lastTopic=reply.topic;else if(reply.docs.length)state.lastTopic=null;state.question=q;animate('mew-hop');},280+Math.min(450,reply.text.length*.8))}
+function welcome(){message('bot',rotate('welcome',voice.welcome));}
 form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing)e.preventDefault()});
 mount.querySelectorAll('[data-mew-question]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.mewQuestion)));
-reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.question='';state.count=0;log.replaceChildren();setBusy(false);welcome();input.focus()});
-sprite.addEventListener('click',()=>{if(state.pending!==null)return;animate('mew-hop');message('bot',['냐옹. 어디가 궁금해?','삑. 꼬리 모듈 정상 작동 중!','뮤봇은 여기 있어. 기록 검색이 필요하면 불러 줘.'][state.count++%3])});
+reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.lastTopic=null;state.question='';state.count=0;state.detailIndex=0;log.replaceChildren();setBusy(false);message('bot',rotate('reset',voice.reset));input.focus()});
+sprite.addEventListener('click',()=>{if(state.pending!==null)return;animate('mew-hop');message('bot',rotate('pet',voice.pet))});
 welcome();
 })();
