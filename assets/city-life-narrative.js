@@ -19,7 +19,8 @@ function enrich(s,event,context={},baseBody=''){
  const original=source(s,event.id),extra=text(authored.body,s,context);
  if(extra){
   const body=String(event.body||'');
-  event.body=baseBody&&body.includes(baseBody)?body.replace(baseBody,baseBody+'\n\n'+extra):[body,extra].filter(Boolean).join('\n\n');
+  const anchor=baseBody||(typeof original?.body==='string'?original.body:'');
+  event.body=anchor&&body.includes(anchor)?body.replace(anchor,anchor+'\n\n'+extra):[body,extra].filter(Boolean).join('\n\n');
  }
  event.options=(event.options||[]).map((option,index)=>{
   let at=Number.isInteger(option._narrativeChoice)?option._narrativeChoice:Number.isInteger(option._ordinaryChoice)?option._ordinaryChoice:-1;
@@ -44,6 +45,7 @@ function refresh(s){
  if(lastScene)s.last.scene=lastScene;
  if(!s.pending)return s;
  const current=s.pending;
+ current.body=String(current.body||'').split(/\n{2,}/).filter(p=>!/^앞서 .+ 쪽을 택했던 일은 아직 기억에 남아 있다\.$/.test(p.trim())&&!/^지난번 .+ 쪽을 택했던 일이 이번 판단에도 남아 있다\.$/.test(p.trim())).join('\n\n');
  const correctedScene=s.scenario==='one'?window.CityLifeAi?.legacyOverrides?.[current.id]?.scene:null;
  if(correctedScene)current.scene=correctedScene;
  enrich(s,current,{visit:s.story?.visits?.[current.id]?.count||1,restored:true});
