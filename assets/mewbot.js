@@ -254,7 +254,7 @@ const socialEngine=window.AGISocialEngine?.create({
   const specific=m.find(x=>!generalTopics.has(x.t.id)&&x.score>=4);
   const strong=!!specific||m.some(x=>x.score>=5)||/^(세계관|기관|연혁|연표|뉴스|운영규칙|등급제|선점|인장|화폐)$/.test(c);
   const recordStrong=recordsFor(q)[0]?.score>=16;
-  return {entities:ents,roleStrong,strong,recordStrong};
+  return {entities:ents,roleStrong,strong,recordStrong,fuzzy:!!typo(q)};
  }
 });
 function choose(q){return socialEngine?socialEngine.respond(q):chooseArchive(q)}
