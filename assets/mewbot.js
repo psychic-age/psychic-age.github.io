@@ -157,12 +157,12 @@ function distance(a,b){if(Math.abs(a.length-b.length)>1)return 99;let p=Array.fr
 function typo(q){const tks=words(q).map(w=>w.replace(/(이란|이라는|에서는|에서|에게|으로|인데|이야|은|는|이|가|을|를|의|에|도|야|랑)$/,'')).filter(w=>w.length>=3);let best=null,amb=false;for(const w of tks)for(const [id,aliases] of Object.entries(entityNames))for(const a of aliases){const n=norm(a);if(n.length<3||n.length>12||w===n)continue;const d=distance(w,n);if(d!==1)continue;const sc=1/Math.max(n.length,w.length);if(!best||sc<best.score){best={id,w,score:sc};amb=false}else if(sc===best.score&&id!==best.id)amb=true}return amb?null:best}
 function bestTopic(q){const c=norm(q),e=entityHits(q),m=matches(q);
  if(c.includes('괴이화')&&c.includes('광포화')&&/(차이|구별|같은|동일)/.test(c))return 'rampage-diff';
- if(c.includes('뮤턴트')&&/(사회생활|취업|사람처럼|시민|이성유지|자아유지)/.test(c))return 'mutant-life';
+ if(c.includes('뮤턴트')&&/(사회생활|취업|직장|일할|일반인|사람처럼|시민|이성유지|자아유지)/.test(c))return 'mutant-life';
  if(c.includes('뮤턴트')&&/(기준|조건|능력만|특이한능력)/.test(c))return 'mutant-definition';
  if(/(후천|나중|이후|안정.*후|각성.*후|안정적으로각성)/.test(c)&&/(괴이화|광포화)/.test(c))return 'later-mutation';
  if(e.includes('nemesis')&&/(정전|범인|책임)/.test(c))return 'nemesis-incident';
  if(e.includes('nemesis')&&e.includes('arc'))return 'nemesis-arc';
- if(e.includes('nemesis')&&/(창립|설립|수장|누가만들|결성)/.test(c))return 'nemesis-founder';
+ if(e.includes('nemesis')&&/(창립|설립|수장|만들|결성)/.test(c))return 'nemesis-founder';
  if(c.includes('지부장')&&/(나이|연령|몇살)/.test(c))return 'branch-age';
  if(/(부캐|부계정|다계정)/.test(c))return 'alts';
  if(/(선점|직책)/.test(c)&&/(공석|자리|남|가능|현황)/.test(c))return 'claim-current';
@@ -185,6 +185,7 @@ function contextualReply(q){const t=state.lastTopic;if(!t)return null;const c=no
 function rememberReply(q,reply){if(reply.topic){if(state.lastTopic?.id!==reply.topic.id)state.detailIndex=0;state.lastTopic=reply.topic;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}else if(reply.docs?.length&&!reply.casual){const e=entityHits(q);if(e.length===1)state.lastTopic=agiTopic(e[0]);else state.lastTopic=null;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}state.last=reply;state.question=q;state.turns=state.turns||[];state.turns.push({q,answer:reply.text,docs:reply.docs});if(state.turns.length>10)state.turns.shift()}
 function choose(q){
  const s=q.trim(),c=norm(s);
+ if(/^[ㅋㅎ]+[!?.~ㅋㅎ]*$/.test(s)){const d=agiDialogue.find(x=>x.id==='laugh');const r=result(d?rotate('extra:laugh',d.answers):rotate('joke',voice.joke));r.casual=true;return r}
  if(!c)return result('삐빅. 문의하실 사항을 입력해 주십시오, 냥.');
  if(/(죽고싶|자살|자해하고|스스로죽|목숨끊)/.test(c)){state.quiz=null;return result('시민님의 안전이 우선입니다. 지금 자신을 해칠 위험이 있다면 가까운 사람이나 현지 응급서비스에 즉시 도움을 요청해 주십시오. 본 시스템은 전문적인 도움을 대신할 수 없습니다.')}
  if(state.quiz){const z=state.quiz;
@@ -206,6 +207,8 @@ function choose(q){
  if(/(날씨|기온|비와|비오|눈와|눈오|춥냐|덥냐)/.test(c)&&!/(세계관|설정|205[2-9]|206\d|207\d|208[0-6])/.test(c)){const w=document.getElementById('city-weather-summary')?.textContent;return result(w?'삐빅. 대문의 기상 상태입니다.\n\n'+w+'\n\n대문을 터치하면 동일한 정보를 확인하실 수 있습니다, 냥.':'현재 기상 정보는 확인되지 않습니다. 시간과 계절에 따른 대문 연출을 참고하십시오.')}
  const follow=contextualReply(q);if(follow)return follow;
  const e=entityHits(q),id=bestTopic(q),t=id&&agiTopic(id);
+ if(!e.length&&/^(나|저|오늘|요즘|진짜|너무|그냥|좀)*(좀|진짜|너무|오늘|요즘)*(힘들|지쳤|슬퍼|우울|속상|외로|기분안|기분나|불안|울고싶|서러)/.test(c)){const d=agiDialogue.find(x=>x.id==='sad');const r=result(d?rotate('extra:sad',d.answers):'시민님의 이야기를 더 들려주셔도 됩니다, 냥.');r.casual=true;return r}
+ if(!e.length&&/(기관장|기관수장|조직수장|총사령관|현직수장|현직국장|현직회장)/.test(c)&&/(누구|누가|확인|명단|현재|현직)/.test(c))return result('삐빅. 현재 모든 기관의 최신 수장 및 직책 선점 명단은 공개 기록으로 확인되지 않습니다. 운영진의 최신 공지를 참고해 주십시오, 냥.',['notices','organizations','guide']);
  const year=s.match(/20[5-8]\d/)?.[0];
  if(year&&(!e.length||/^(20[5-8]\d)(년)?(에|은|는|기사|뉴스|사건|연표|뭐)/.test(c))){const related=yearRecords(year);if(related.length)return result('삐빅. '+year+'년 관련 기록 '+related.length+'건을 확인하였습니다.\n\n'+related.map((a,i)=>(i+1)+'. '+a.event+'\n'+a.deck).join('\n\n')+'\n\n'+rotate('closing',closings),related.map(a=>a.id).concat('history'))}
  const compare=/(차이|비교|다른점|다른거|구별|vs|둘다|둘의|뭐가달라)/.test(c);
