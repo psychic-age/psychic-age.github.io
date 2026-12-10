@@ -68,7 +68,7 @@ function context(s,e){
   const oi=Math.floor(rand(s)*openings.length),si=Math.floor(rand(s)*sounds.length),pi=pressurePool.length?Math.floor(rand(s)*pressurePool.length):-1;
   const recent=t.memories.slice(-8);const memory=recent.length&&rand(s)>.42?pick(s,recent):null;
   const p=pi>=0?pressurePool[pi]:null,con=consequencePool.length?pick(s,consequencePool):null;
-  c={opening:txt(openings[oi],s),sensory:txt(sounds[si],s),pressure:txt(typeof p==='string'?p:p?.text,s),memory:con?txt(con.text,s):memory?'앞서 '+memory.text.replace(/[.!?。]$/,'')+' 쪽을 택했던 일은 아직 기억에 남아 있다.':'',visit:(t.visits[e.id]?.count||0)+1,variant:n};
+  c={opening:txt(openings[oi],s),sensory:txt(sounds[si],s),pressure:txt(typeof p==='string'?p:p?.text,s),memory:con?txt(con.text,s):'',visit:(t.visits[e.id]?.count||0)+1,variant:n};
   signature=e.id+':'+oi+':'+si+':'+pi+':'+(con?.id||memory?.id||'none')+':'+(s.scenario==='omega'?Math.floor(s.omega.hunger/20)+'.'+Math.floor(s.omega.exposure/25):Math.floor((s.contacts?.eddie?.bond||0)/20)+'.'+Math.floor((s.stress||0)/20));
   if(!t.signatures.includes(signature))break;
  }
@@ -80,7 +80,7 @@ function materialize(s,e,type='episode'){
  const t=setup(s);stage(s,e);
  const c=type==='chapter'||type==='fixed'?{opening:'',sensory:'',pressure:'',memory:'',visit:1,signature:e.id}:context(s,e);
  const body=txt(e.body,s,c),parts=type==='chapter'||type==='fixed'?[body]:[c.opening,body,c.sensory,c.pressure,c.memory];
- const options=(e.options||[]).filter(o=>!o.when||o.when(s,c)).map((o,i)=>{
+ const options=(e.options||[]).map((o,i)=>({...o,_narrativeChoice:i})).filter(o=>!o.when||o.when(s,c)).map((o,i)=>{
   const result={};for(const [k,v] of Object.entries(o)){if(k==='when'||typeof v==='function')continue;result[k]=v;}
   result.id=o.id||e.id+'_'+i;result.text=txt(o.text,s,c);result.outcome=txt(o.outcome,s,c);result.d=typeof o.d==='function'?o.d(s,c):{...(o.d||{})};result.od=typeof o.od==='function'?o.od(s,c):{...(o.od||{})};
   result.flags=o.flags||[];result.meta=o.meta?txt(o.meta,s,c):'';
@@ -88,9 +88,10 @@ function materialize(s,e,type='episode'){
  });
  if(options.length<2)throw Error('Playable scene requires two choices: '+e.id);
  const value={id:e.id,title:txt(e.title,s,c),body:parts.filter(Boolean).join('\n\n'),scene:e.scene||'hospital',chapter:e.chapter||'',time:e.time||stamp(s),options,token:s.id+':'+t.step+':'+e.id+':'+hash(c.signature),storyType:type,signature:c.signature};
+ window.CityLifeNarrative?.enrich(s,value,c,body);
  t.visits[e.id]={at:t.step,count:(t.visits[e.id]?.count||0)+1};t.recent.push(e.id);if(t.recent.length>24)t.recent.shift();t.signatures.push(c.signature);if(t.signatures.length>4096)t.signatures.shift();t.contextCount++;
  if(type==='fixed')t.fixed[e.id]=true;
- s.pending=value;s.last={title:value.title,body:value.body,scene:value.scene,delta:{},chapter:value.chapter};return value;
+ s.pending=value;s.last={eventId:value.id,title:value.title,body:value.body,scene:value.scene,delta:{},chapter:value.chapter};return value;
 }
 function scheduled(s,pool){const t=setup(s);while(t.queue.length){const id=t.queue.shift(),e=pool.find(x=>x.id===id);if(e&&eligible(s,e))return e;}return null;}
 function draw(s,pool){
@@ -179,7 +180,7 @@ function choose(s,index){
  const d=delta(s,b);s.seen[e.id]=s.age;s.turns++;t.choices++;
  const memory={id:o.id||e.id+':'+index,text:o.text,title:e.title,step:t.step,flags:Array.isArray(o.flags)?o.flags.slice():Object.keys(o.flags||{})};t.memories.push(memory);if(t.memories.length>32)t.memories.shift();
  append(s,e.title,o.outcome,e.scene,o.text,d,{eventId:e.id,branch:o.id||index,signature:e.signature,situation:e.body,milestone:e.storyType==='chapter'||e.storyType==='fixed',chapter:e.chapter});
- s.last={title:e.title,body:o.outcome,scene:e.scene,delta:d,choice:o.text,chapter:e.chapter,followup:!!o.next};
+ s.last={eventId:e.id,title:e.title,body:o.outcome,scene:e.scene,delta:d,choice:o.text,chapter:e.chapter,followup:!!o.next};
  if(s.scenario==='one')setAi(s);else{stage(s,{phase:s.omega.phase});s.health=Math.max(10,s.health);}
  return true;
 }
@@ -207,6 +208,7 @@ function progress(s){const t=setup(s);return s.scenario==='omega'?{label:t.curso
 function summary(s){const p=progress(s);return ['[CITYNET / CHARACTER CAMPAIGN 3]',s.name+' · '+status(s),stamp(s)+' / '+ageLabel(s),'현재: '+place(s),...(s.scenario==='omega'?['인간 시절: 줄리안 F. 스콧 · 남성 · 31세 · 180cm · 71kg',(s.omega?.phase==='human'?'현재 신체: 31세 · 180cm · 71kg':!s.flags.omegaSpines?'변이 이후 프로필: 체고 1.8m · 몸길이 8m · 직립 4.5m · 체중 미상':'현재 신체: 체고 1.8m · 몸길이 8m · 직립 4.5m · 체중 미상')]:[]),...metrics(s,true).map(m=>m.label+' '+Math.round(m.value)+' / 100'),...(s.contacts.eddie?['에디와의 유대 '+Math.round(s.contacts.eddie.bond)+' / 100']:[]),'플레이한 선택: '+s.story.choices+'회',p.label,'',s.last.body,'','원본 프로필과 세계관을 바탕으로 한 가상 분기. 선택 결과와 미공개 사건의 세부 전개는 게임 각색.'].join('\n');}
 function upgrade(s){
  if(!s||!['one','omega'].includes(s.scenario))return s;
+ window.CityLifeNarrative?.refresh(s);
  if(s.scenario==='one'){if(s.specialRev!==3){setup(s);s.specialRev=3;setAi(s);if(s.ended){s.pending=null;s.flags.storyUpdated=true;return s;}const fixed=(U()?.ai||[]).find(e=>e.id===s.pending?.id&&e.year);if(fixed)materialize(s,fixed,'fixed');else {s.pending=null;nextAi(s);}s.flags.storyUpdated=true;}return s;}
  if(s.specialRev===3&&s.omega?.revision===3){setup(s);return s;}
  if(s.ended){setup(s);s.specialRev=3;s.omega={revision:3,phase:'sewer',time:'이전 관찰 기록 · '+s.year+'년',chapter:'종료된 기록',scene:'under',hunger:65,senses:s.skill||50,stealth:50,exposure:0,territory:50,control:50,patrol:0};s.flags.omegaSpines=true;s.flags.storyUpdated=true;s.pending=null;return s;}
@@ -220,6 +222,7 @@ function decorate(s,e){
  if(!e||e.storyDecorated||['one','omega'].includes(s.scenario))return e;const t=setup(s),pool=genericPlaces[e.scene]||genericPlaces[e.scene==='tower'?'office':'home'],opening=pick(s,pool),past=t.memories.at(-1);
  if(window.CityLifeOrdinary)e=window.CityLifeOrdinary.decorate(s,e);
  else e.body=opening+'\n\n'+e.body+(past&&rand(s)<.35?'\n\n지난번 '+past.text.replace(/[.!?。]$/,'')+' 쪽을 택했던 일이 이번 판단에도 남아 있다.':'');
+ window.CityLifeNarrative?.enrich(s,e);
  e.storyDecorated=true;e.stamp=stamp(s);e.signature=e.id+':'+hash(opening+':'+(past?.id||''));e.options=e.options.map((o,i)=>({...o,id:o.id||e.id+'_'+i,meta:o.meta||'',outcome:o.outcome}));return e;
 }
 function recordOrdinary(s,event,o){window.CityLifeOrdinary?.afterChoice(s,event,o);const t=setup(s);t.choices++;t.memories.push({id:o.id||event.id,text:o.text,title:event.title,step:t.step++});if(t.memories.length>24)t.memories.shift();}

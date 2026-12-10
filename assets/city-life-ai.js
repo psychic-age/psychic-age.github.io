@@ -205,7 +205,7 @@ episodes.push(
  O('slow','높이를 낮추고 아주 짧게 움직여 본다.','눈에 띄는 성공 대신 작은 동작을 골랐다. 소리가 한 번 줄었고 두통이 얼마나 따라오는지도 확인했다.',{powerSkill:4,learn:2,stress:1},{flags:['ai3_smallControl'],next:'ai3_power_follow'}),
  O('stop','오늘 실패한 위치를 표시하고 멈춘다.','끝내 성공해야만 연습이 끝나는 것은 아니었다. 다음번에 확인할 자리를 표시하고 손을 내려놓았다.',{health:3,stress:-3,learn:2},{flags:['ai3_controlLimit'],next:'ai3_power_follow'}),
  O('show','에디에게 보고만 있지 말고 소리가 난 순간을 말해 달라고 한다.','혼자 감각을 맞추는 대신 상대가 들은 시간을 기준으로 삼았다. 같은 일을 하고도 서로 다르게 느낀 부분이 생겼다.',{powerSkill:3,care:1},{rel:['eddie',1],flags:['ai3_controlTogether'],next:'ai3_power_follow'})],{group:power,scene:'awakening',chapter:'힘의 크기보다',pressures:['큰 힘을 보이는 일과 섬세하게 멈추는 일은 다르다.','종이 울릴 때마다 작은 실수도 병실 전체에 알려진다.','두통이 시작되기 전에 끝내고 싶다.','성공한 장면만 기록한다면 오늘 배운 것을 놓칠 수 있다.']}),
- E('power_follow','어제의 표시',s=>s.story?.memories?.at(-1)?.id==='stop'?'멈췄던 위치에 남긴 표시가 아직 있다. 아이는 그것을 보자 실패보다 멈추기로 정했던 순간을 먼저 떠올렸다. 오늘의 몸 상태가 어제와 같다는 보장은 없다.':'종 아래에 붙였던 작은 표지가 조금 벗겨졌다. 전번보다 쉽게 될 것 같다가도 첫 동작을 시작하려면 다시 힘을 조절해야 한다. 익숙함은 능력을 대신 움직여 주지 않는다.',[
+ E('power_follow','남겨 둔 표시',s=>s.story?.memories?.at(-1)?.id==='stop'?'멈췄던 위치에 남긴 표시가 아직 있다. 아이는 그것을 보자 실패보다 멈추기로 정했던 순간을 먼저 떠올렸다. 지금의 몸 상태가 그때와 같다는 보장은 없다.':'종 아래에 붙였던 작은 표지가 조금 벗겨졌다. 전번보다 쉽게 될 것 같다가도 첫 동작을 시작하려면 다시 힘을 조절해야 한다. 익숙함은 능력을 대신 움직여 주지 않는다.',[
  O('repeat','이전에 정한 작은 범위만 다시 확인한다.','동작 하나를 확인하고 끝냈다. 더 크게 할 수 있다는 생각이 들었지만 오늘의 기준은 바꾸지 않았다.',{powerSkill:3,health:1,stress:-2},{flags:['ai3_repeatableControl']}),
  O('compare','기록과 실제 느낌이 다른 부분을 말한다.','밖에서 보이는 안정과 몸 안에서 느끼는 부담을 구별해 설명했다. 능력의 수치만으로 남지 않을 말이었다.',{learn:3,independence:3},{flags:['ai3_powerFeedback']}),
  O('replace','오늘은 종 대신 더 부드러운 물건을 쓰자고 한다.','같은 연습을 같은 물건으로만 할 이유는 없었다. 불필요한 소리를 줄이고 감각을 다시 찾았다.',{powerSkill:2,stress:-3,mood:2},{flags:['ai3_softPractice']})],{group:power,scene:'awakening',followupOnly:true,chapter:'힘의 크기보다'}),
@@ -382,14 +382,14 @@ episodes.push(
 const locations={hospital:room.contexts,lab:desk.contexts,media:media.contexts,memory:keepsake.contexts,awakening:power.contexts,city:threshold.contexts,park:outside.contexts};
 const atmospheres={hospital:room.sensory,lab:desk.sensory,media:media.sensory,memory:keepsake.sensory,awakening:power.sensory,city:threshold.sensory,park:outside.sensory};
 const pressures=[
- {id:'body',when:s=>s.health<50,text:'마음을 정하는 사이에도 몸의 피로는 조금씩 늘어난다.'},
- {id:'headache',when:s=>s.stress>65,text:'두통이 심해지기 전에 오늘 할 수 있는 범위를 정해야 한다.'},
- {id:'bondlow',min:2052,when:s=>bond(s)<35,text:'익숙한 사람에게 부탁하는 일도 요즘은 예전만큼 쉽지 않다.'},
- {id:'bondhigh',min:2052,when:s=>bond(s)>70,text:'편하게 기대고 싶은 마음과 당연하게 기대고 싶지 않은 마음이 함께 있다.'},
- {id:'public',scenes:['media'],min:2055,text:'한번 공개된 말이 어떤 부분만 남아 돌아올지는 알 수 없다.'},
- {id:'quiet',scenes:['hospital','memory'],text:'지금은 아무 일 없이 넘길 수도 있는 시간이다.'},
- {id:'plans',scenes:['city','park'],min:2074,text:'예정된 동행과 이동 범위 안에서도 자기 선택은 남아 있다.'},
- {id:'control',scenes:['awakening'],min:2052,text:'더 해낼 수 있다는 느낌이 오늘 더 해야 한다는 뜻은 아니다.'}
+ {id:'body',when:s=>s.health<50,text:'몸을 바로 세우려다 가까운 곳에 손을 짚는다. 손바닥을 뗄 때는 조금 더 천천히 움직인다.'},
+ {id:'headache',when:s=>s.stress>65,text:'관자놀이 안쪽이 다시 조인다. 말을 꺼내려고 벌렸던 입을 잠깐 닫고, 손끝으로 머리카락을 귀 옆에 밀어 둔다.'},
+ {id:'bondlow',min:2052,when:s=>bond(s)<35,text:'에드윈에게 꺼낼 말을 속으로 한번 골라 본다. 이름을 부르는 부분부터 자꾸 고쳐 말하게 된다.'},
+ {id:'bondhigh',min:2052,when:s=>bond(s)>70,text:'에디를 부를 때 쓰던 짧은 말투가 먼저 떠오른다. 뒤에 붙일 부탁은 아직 한 문장으로 다듬어지지 않는다.'},
+ {id:'public',scenes:['media'],min:2055,text:'검토 화면에서 작은 문장이 잘린 채 표시된다. 아이는 그 앞에 있던 말을 다시 보려고 손가락을 옮긴다.'},
+ {id:'quiet',scenes:['hospital','memory'],text:'문밖에서 멈췄던 발소리가 다시 멀어진다. 손안에 있던 물건을 내려놓아도 한동안 새로 들리는 소리는 없다.'},
+ {id:'plans',scenes:['city','park'],min:2074,text:'동행 인력이 약속된 시간을 확인하고 손목을 내린다. 아이는 이동할 쪽과 잠깐 더 보고 싶은 쪽을 번갈아 본다.'},
+ {id:'control',scenes:['awakening'],min:2052,text:'작은 물건의 가장자리가 아직 미세하게 떨린다. 아이가 손가락을 펴 보아도 팔에 주었던 힘은 바로 풀리지 않는다.'}
 ];
 const approaches=[
  '아이에게 필요한 대답과 상대가 준비한 설명은 꼭 같은 것은 아니다.',
@@ -402,26 +402,26 @@ const approaches=[
  '익숙함이 편한 날에도, 익숙해서 더 거슬리는 날에도 선택은 조금씩 달라진다.'
 ];
 const consequences=[
- {id:'childmap',min:2052,when:s=>has(s,'ai3_childMap'),text:'어릴 때 종이 끝까지 그렸던 길이 떠오른다. 빈칸에는 늘 함께할 일을 먼저 적었다.'},
- {id:'waiting',when:s=>open(s,'ai3_timeAsked')||open(s,'ai3_noticeAsked'),text:'앞서 남겨 둔 시간에 관한 부탁은 아직 끝난 것으로 치지 않았다.'},
- {id:'copy',when:s=>open(s,'ai3_copyRequested'),text:'요청했던 검사 설명 사본을 아직 확인해야 한다는 생각이 한쪽에 남아 있다.'},
- {id:'cold',min:2068,when:s=>open(s,'ai3_directorName'),text:'전번에 일부러 바꿔 부른 호칭을 아직 자연스럽게 돌려주지 못했다.'},
- {id:'name',min:2068,when:s=>has(s,'ai3_nameReturned'),text:'다시 에디라고 부르기 시작했다고 서운했던 날들까지 없어진 것은 아니었다.'},
- {id:'quiet',when:s=>has(s,'ai3_quietCompany'),text:'말없이 함께 있는 것도 부탁할 수 있다는 사실을 이제는 기억하고 있다.'},
- {id:'record',when:s=>has(s,'ai3_ownRecord'),text:'기관의 기록 옆에 자기 말로 남긴 문장이 조금씩 늘고 있다.'},
- {id:'room',when:s=>has(s,'ai3_roomConsent')||has(s,'ai3_roomObjects'),text:'지금의 병실에는 직접 남기겠다고 고른 물건들이 있다.'},
- {id:'letter',min:2074,when:s=>open(s,'ai3_letterPending'),text:'아직 보내지 않은 답장은 버릴 편지와 다른 자리에 놓여 있다.'},
- {id:'photo',min:2055,when:s=>has(s,'ai3_photoPrivate'),text:'공개하지 않고 자신만 갖기로 한 사진이 따로 있다.'},
- {id:'outplan',min:2074,when:s=>open(s,'ai3_outingPlan'),text:'외출 신청서에는 가고 싶은 곳보다 하고 싶은 일을 먼저 적어 두었다.'},
- {id:'outreturn',min:2074,when:s=>has(s,'ai3_outingNotes'),text:'다녀온 오후에서 좋았던 것과 불편했던 것을 따로 적어 두었다.'},
- {id:'tea',when:s=>open(s,'ai3_teaRescheduled'),text:'함께 마시기로 미뤄 둔 차는 단순히 잊어버린 약속이 아니었다.'},
- {id:'initiative',when:s=>has(s,'ai3_waitingInitiative'),text:'자기가 먼저 말하지 않아도 다음 시간을 비워 줄지 아직 궁금하다.'},
- {id:'boundary',when:s=>has(s,'ai3_knockRule'),text:'문을 두드린 뒤 대답을 기다려 달라고 말했던 작은 기준이 있다.'},
- {id:'control',min:2052,when:s=>has(s,'ai3_controlLimit'),text:'지난번에는 성공할 때까지 버티지 않고 자신이 정한 곳에서 연습을 멈췄다.'},
- {id:'interview',min:2055,when:s=>has(s,'ai3_contextMatters'),text:'자기 목소리로 한 말도 앞뒤가 잘리면 달라질 수 있다는 것을 한 번 확인했다.'},
- {id:'childtime',min:2052,when:s=>has(s,'ai3_timeBesidesCure')||has(s,'ai3_notOnlyPatient'),text:'오래전에도 치료받는 시간 말고 함께 있을 시간을 따로 원했다.'},
- {id:'private',when:s=>has(s,'ai3_privateDrawer')||has(s,'ai3_closedEnvelope'),text:'친한 사람에게도 아직 열어 보이지 않은 서랍 한 칸이 있다.'},
- {id:'ownhour',when:s=>has(s,'ai3_ownHour')||has(s,'ai3_emptyTime'),text:'아무에게도 빌려주지 않은 시간을 한번 마련하고 나니 빈칸의 느낌이 조금 달라졌다.'}
+ {id:'childmap',min:2052,when:s=>has(s,'ai3_childMap'),text:'어린 시절 지도의 빈칸에 그렸던 동그라미가 떠오른다. 그 안에는 장소 이름보다 에디와 해 볼 일이 먼저 들어갔었다.'},
+ {id:'waiting',when:s=>open(s,'ai3_timeAsked')||open(s,'ai3_noticeAsked'),text:'일정표를 내밀 때 손가락으로 짚었던 빈줄이 생각난다. 종이를 돌려주기 전에도 그 자리에서 손을 조금 늦게 뗐었다.'},
+ {id:'copy',when:s=>open(s,'ai3_copyRequested'),text:'검사 설명의 사본을 부탁하면서 읽어 두었던 제목이 다시 떠오른다. 원본의 모서리를 놓을 때도 모르는 약자 하나가 눈에 걸렸었다.'},
+ {id:'cold',min:2068,when:s=>open(s,'ai3_directorName'),text:'국장님이라고 끝까지 부르던 말투가 입안에 남아 있다. 그때는 건네받는 물건에도 손을 조금 늦게 뻗었었다.'},
+ {id:'name',min:2068,when:s=>has(s,'ai3_nameReturned'),text:'다시 에디라고 불렀던 짧은 틈이 떠오른다. 이름 뒤에 곧바로 다른 말을 붙이지 않고 그의 대답을 기다렸었다.'},
+ {id:'quiet',when:s=>has(s,'ai3_quietCompany'),text:'조용히 곁에 있어 달라고 말하던 때의 의자 소리가 생각난다. 움직임이 멎은 뒤에는 무슨 말을 할지 기다리지 않아도 됐다.'},
+ {id:'record',when:s=>has(s,'ai3_ownRecord'),text:'정리된 자료 곁에 덧붙였던 자기 글씨가 떠오른다. 줄이 모자라 옆으로 기울어진 문장까지 지우지 않고 남겨 두었었다.'},
+ {id:'room',when:s=>has(s,'ai3_roomConsent')||has(s,'ai3_roomObjects'),text:'정리 목록에서 같은 줄에 묶였던 물건들이 생각난다. 그 목록을 읽을 때 아이의 손은 종이와 다른 순서로 방 안을 가리켰었다.'},
+ {id:'letter',min:2074,when:s=>open(s,'ai3_letterPending'),text:'답장을 미뤄 둔 이유를 적은 메모가 생각난다. 편지를 다시 펼칠 때 먼저 읽을 수 있도록 봉투 위쪽에 놓아 두었었다.'},
+ {id:'photo',min:2055,when:s=>has(s,'ai3_photoPrivate'),text:'자기 몫의 사진 한 장을 따로 달라고 말하던 순간이 떠오른다. 누구에게 보여 줄지는 그때도 바로 정하지 않았었다.'},
+ {id:'outplan',min:2074,when:s=>open(s,'ai3_outingPlan'),text:'외출안에 걷고 싶은 곳과 쉬어 갈 자리를 다른 표시로 남겼었다. 접힌 지도를 다시 볼 때면 그 표시부터 찾게 된다.'},
+ {id:'outreturn',min:2074,when:s=>has(s,'ai3_outingNotes'),text:'다녀온 오후를 적은 종이에는 좋은 장면과 불편했던 조건 사이에 줄이 하나 그어져 있다. 돌아오는 길의 피로도 맨 끝에 덧붙였었다.'},
+ {id:'tea',when:s=>open(s,'ai3_teaRescheduled'),text:'다시 마시자고 말하며 옮겼던 쟁반이 떠오른다. 두 잔은 아직 조금 따뜻했고, 컵 받침이 서류 밑으로 들어가지 않게 빼 두었었다.'},
+ {id:'initiative',when:s=>has(s,'ai3_waitingInitiative'),text:'다음에도 먼저 부탁해야 하느냐고 물은 뒤 펜을 건네지는 않았었다. 에드윈이 자기 손으로 빈칸을 채울지 잠깐 기다렸던 자리가 남는다.'},
+ {id:'boundary',when:s=>has(s,'ai3_knockRule'),text:'노크 뒤에 대답을 기다려 달라고 했던 말이 떠오른다. 그때는 서둘러 펴 놓은 옷매무새를 다시 한번 손으로 눌렀었다.'},
+ {id:'control',min:2052,when:s=>has(s,'ai3_controlLimit'),text:'연습을 멈춘 자리에 붙였던 작은 표시가 떠오른다. 쉬기 시작한 시간도 그 옆에 적어 놓고 종에서 손을 뗐었다.'},
+ {id:'interview',min:2055,when:s=>has(s,'ai3_contextMatters'),text:'인터뷰에서 뜻이 달라진 구간을 앞뒤로 표시해 보냈었다. 재생을 멈춘 화면 속 입술은 아직 한 문장을 다 마치지 않은 모양이었다.'},
+ {id:'childtime',min:2052,when:s=>has(s,'ai3_timeBesidesCure')||has(s,'ai3_notOnlyPatient'),text:'소아병동의 작은 의자가 문 쪽으로 돌아가던 모양이 떠오른다. 진료가 끝난 뒤에도 그 의자를 가까이 붙잡아 두고 싶던 날이 있었다.'},
+ {id:'private',when:s=>has(s,'ai3_privateDrawer')||has(s,'ai3_closedEnvelope'),text:'바로 펼치지 않고 넣어 둔 종이의 접힌 선이 생각난다. 닫아 놓은 입구를 다시 만져 보면서도 안쪽까지 열지는 않았었다.'},
+ {id:'ownhour',when:s=>has(s,'ai3_ownHour')||has(s,'ai3_emptyTime'),text:'일정 하나가 빠진 칸에 곧바로 다른 약속을 적지 않았었다. 빈줄을 몇 번 읽고도 펜을 내려놓았던 손의 모양이 남는다.'}
 ];
 const legacyOverrides={
  ai_child_ward:{chapter:'처음 만난 병동',title:'2038 · 작은 의자 하나',body:'창문이 하나인 병실에 작은 의자가 들어왔다. 아이와 비슷한 또래의 남자아이가 그 앞에서 잠깐 서 있다. 이름이 에드윈이라고 한다. 아이는 이불 위에 놓은 놀이도구 하나를 들었다가 다시 내려놓았다. 처음 온 사람에게 아프다는 이야기부터 하고 싶지는 않았다.',options:[
@@ -444,7 +444,7 @@ const legacyOverrides={
  O('bargain','“한 입 더 먹으면 말해 줄게.” 하고 포크를 내민다.','답을 미루는 조건을 하나 정했다. 에드윈이 그것을 어떻게 받아들이는지 전부 안다고 생각하지는 않았다. 조건 뒤에는 결국 자기 말을 해야 할 차례가 남는다.',{mood:4,independence:2},{rel:['eddie',1],flags:['aiCake','ai3_cakeBargain'],next:'ai3_cake_follow'}),
  O('plain','누구와 왜 나가고 싶은지 먼저 이야기한다.','상대가 안심할 만한 말만 고르지는 않았다. 함께 노는 오후가 필요하다는 자신의 목적을 분명히 했다.',{independence:4,stress:-1},{flags:['ai3_cakeQuestion'],next:'ai3_cake_follow'}),
  O('break','지금은 케이크를 먹고, 그다음에 이야기하자고 한다.','영영 피하려는 말로 들리지 않도록 접시를 치운 뒤라고 정했다. 오늘의 단맛까지 모두 협상에 쓰고 싶지는 않았다.',{mood:3,stress:-3},{rel:['eddie',1],flags:['ai3_cakeQuiet'],next:'ai3_cake_follow'})]},
- ai_outing:{chapter:'바깥으로 가는 순서',title:'외출안의 첫 번째 줄',body:'창밖으로 보이는 건물 몇 개를 지도에서 찾아 표시했다. 외출 이야기를 하도 오래 해서 이미 다녀온 것 같은데 실제로 정해진 것은 많지 않다. 목적지와 동행자, 쉬어 갈 장소를 하나씩 분리하면 어느 부분에서 막히는지 알 수 있을 것이다.',options:[
+ ai_outing:{scene:'hospital',chapter:'바깥으로 가는 순서',title:'외출안의 첫 번째 줄',body:'창밖으로 보이는 건물 몇 개를 지도에서 찾아 표시했다. 외출 이야기를 하도 오래 해서 이미 다녀온 것 같은데 실제로 정해진 것은 많지 않다. 목적지와 동행자, 쉬어 갈 장소를 하나씩 분리하면 어느 부분에서 막히는지 알 수 있을 것이다.',options:[
  O('short','짧은 목적지 한 곳과 돌아올 시간을 제안한다.','가능한지 확인할 수 있을 만큼 계획을 줄였다. 대신 그곳에서 무엇을 하고 싶은지는 빼지 않았다.',{learn:2,independence:3},{flags:['ai3_outingPlan'],next:'ai3_route_follow'}),
  O('roles','친구와 경호 인력의 역할을 나누어 적는다.','안전한 이동만으로 즐거운 외출이 완성되지는 않는다고 설명했다. 어떤 조건을 다시 확인해야 하는지 문장으로 남았다.',{independence:4,stress:1},{flags:['ai3_outingRoles','ai3_outingPlan'],next:'ai3_route_follow'}),
  O('later','오늘의 몸 상태로는 미루고 계획만 남긴다.','하고 싶은 일을 포기하는 대신 가능한 날에 다시 꺼낼 수 있게 준비했다. 미룬다는 말이 언제나 거절은 아니었다.',{health:3,stress:-2},{flags:['ai3_savedRoute','ai3_outingDeferred']})]}

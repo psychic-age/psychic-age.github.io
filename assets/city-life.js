@@ -215,7 +215,7 @@ function jsonGet(key,fallback){try{const raw=localStorage.getItem(key);return ra
 function jsonSet(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 function save(s){return jsonSet(KEY,s)}
 function validLife(s){return !!s&&s.v===VERSION&&typeof s.name==='string'&&Number.isInteger(s.age)&&s.age>=0&&s.age<=110&&Number.isInteger(s.year)&&s.year===s.birthYear+s.age&&Array.isArray(s.journal)&&s.flags&&s.contacts&&s.career&&typeof s.rng==='number'&&typeof s.money==='number'&&(!s.pending||Array.isArray(s.pending.options))}
-function load(){const s=jsonGet(KEY,null);if(!validLife(s))return null;if(isUnique(s)&&s.specialRev!==3){const copy=JSON.parse(JSON.stringify(s));jsonSet('citynet.city-life.legacy-special.v3',copy);S.upgrade(s);if(!s.previousCampaign)s.previousCampaign=copy;}return s}
+function load(){const s=jsonGet(KEY,null);if(!validLife(s))return null;if(isUnique(s)&&s.specialRev!==3){const copy=JSON.parse(JSON.stringify(s));jsonSet('citynet.city-life.legacy-special.v3',copy);S.upgrade(s);if(!s.previousCampaign)s.previousCampaign=copy;}else if(isUnique(s))S.upgrade(s);window.CityLifeNarrative?.refresh(s);return s}
 function archive(){const a=jsonGet(ARCHIVE,[]);return Array.isArray(a)?a.filter(validLife).slice(0,12):[]}
 function archiveLife(s){if(!s.ended)return;const a=archive().filter(x=>x.id!==s.id);jsonSet(ARCHIVE,[s,...a].slice(0,12))}
 function applyRel(s,rel){if(!rel)return;const [k,v]=rel,c=s.contacts[k];if(c&&c.alive&&!c.ended)c.bond=clamp(c.bond+v)}
@@ -446,7 +446,7 @@ function choice(s,index){
  s.peakMoney=Math.max(s.peakMoney,s.money);
  S.recordOrdinary(s,event,o);
  const delta=diff(s,b),body=o.outcome+extra;log(s,event.title,body,event.scene,o.text,delta,{milestone:['school_start','school_graduation','career_board','college_graduate','vocational','awakening_follow','mutant_follow','love_commit','family_child','retirement','home_buy'].includes(event.id)});
- s.last={title:event.title,body,scene:event.scene,delta,choice:o.text};return true;
+ s.last={eventId:event.id,title:event.title,body,scene:event.scene,delta,choice:o.text};return true;
 }
 function endLife(s,cause){
  s.ended=true;s.pending=null;s.ending={cause,year:s.year,age:s.age};
@@ -536,7 +536,7 @@ function pixel(s,scene){
   R(13,10,87,45,shadow);R(17,14,79,37,sky);R(17,35,79,16,horizon);for(let x=19;x<94;x+=13){let h=6+Math.floor(rnd()*15);R(x,50-h,10,h,dim)}R(55,14,3,37,shadow);R(17,31,79,2,shadow);
  }
  function table(x,y,w){R(x,y,w,4,'#463f3b');R(x,y-3,w,4,accent);R(x+3,y+4,4,16,'#62584d');R(x+w-7,y+4,4,16,'#62584d')}
- function monitor(x,y){R(x,y,32,21,shadow);R(x+3,y+3,26,15,'#81a8a4');for(let i=0;i<4;i++)R(x+6,y+6+i*3,9+i*3,1,'#dce6cd');R(x+14,y+21,4,6,shadow);R(x+8,y+26,16,2,shadow)}
+ function monitor(x,y){R(x,y,32,21,shadow);R(x+3,y+3,26,15,'#81a8a4');A.push('<g class="cl-citizen-screen">');for(let i=0;i<4;i++)R(x+6,y+6+i*3,9+i*3,1,'#dce6cd');A.push('</g>');R(x+14,y+21,4,6,shadow);R(x+8,y+26,16,2,shadow)}
  function books(x,y,w,h){R(x,y,w,h,'#5b5147');for(let j=y+3;j<y+h-4;j+=13){for(let i=x+3;i<x+w-4;i+=5){R(i,j,4,9,[accent,'#a36d62','#73958b','#d9c58d'][Math.floor(rnd()*4)])}R(x,j+9,w,2,'#433d36')}}
  const indoor=['birth','home','school','hospital','lab','office','library','cafe','shop','media','awakening','memory'].includes(scene);
  if(indoor)room();else skyline();
@@ -587,6 +587,7 @@ function pixel(s,scene){
  default: if(!indoor){bld(15,45,50,47,dim,accent);bld(173,38,50,54,dim,accent);}break;
  }
  // Persistent portrait made of whole pixels, including hair, clothes and stage of life.
+ A.push('<g class="cl-citizen-breathe">');
  if(isOmega(s)){
   const dark='#141a20',scale='#29333b',edge='#46545a',deep='#0b1014';
   R(90,118,60,4,'#14191d');
@@ -607,7 +608,7 @@ function pixel(s,scene){
  if(style==='bob'){R(px,py+4,5,head+4,hair);R(px+head,py+4,5,head+4,hair)}
  R(px+3,py+(style==='crop'?3:0),head,head-(style==='crop'?3:0),hair);R(px+1,py+4,head+4,head-4,hair);
  R(px+4,py+5,head-2,head-4,skin);R(px+2,py+9,3,5,skin);R(px+head,py+9,3,5,skin);
- R(px+6,py+10,2,2,eyes);R(px+head-5,py+10,2,2,eyes);R(px+Math.floor(head/2),py+14,4,1,'#9a6e63');
+ A.push('<g class="cl-citizen-eye">');R(px+6,py+10,2,2,eyes);R(px+head-5,py+10,2,2,eyes);A.push('</g>');R(px+Math.floor(head/2),py+14,4,1,'#9a6e63');
  if(style==='crop'){R(px+4,py+4,head-1,2,hair)}
  else if(style==='side'){R(px+4,py+2,head-1,5,hair);R(px+head-8,py+6,8,8,hair);R(px+head-4,py+13,5,4,hair)}
  else if(style==='short'){R(px+4,py+2,head-1,4,hair);R(px+2,py+3,7,5,hair)}
@@ -619,10 +620,11 @@ function pixel(s,scene){
  if(s.age>=18&&s.org!=='none')R(px+head-2,by+7,3,3,white);
  if(s.scenario==='one'){if(age>=18){R(px-3,by+8,head+9,3,'#b4b9b7');R(px+4,by+5,head-3,2,'#a3aa9f');R(px+8,py+14,7,2,'#a0776b');for(let i=0;i<3;i++)R(px+8+i*2,py+14,1,1,'#faf9eb');}if(style==='side'&&s.year>=2086){R(px-1,py+head-4,5,body-1,hair);R(px+head+1,py+head-4,5,body-1,hair)}}
  }
+ A.push('</g>');
  // A minimal frame and color-key pixels, not text embedded in the art.
  R(0,0,W,2,shadow);R(0,H-2,W,2,shadow);R(0,0,2,H,shadow);R(W-2,0,2,H,shadow);
  R(5,5,28,4,shadow);R(6,6,8,2,accent);R(16,6,5,2,white);R(23,6,4,2,white);
- return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+(scene==='portrait'?504:960)+'" height="'+(scene==='portrait'?552:504)+'" viewBox="'+(scene==='portrait'?'89 43 63 69':'0 0 '+W+' '+H)+'" shape-rendering="crispEdges">'+A.join('')+'</svg>');
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" class="'+(scene==='portrait'||s.presentation?.motion===false?'motion-off':'motion-on')+'" width="'+(scene==='portrait'?504:960)+'" height="'+(scene==='portrait'?552:504)+'" viewBox="'+(scene==='portrait'?'89 43 63 69':'0 0 '+W+' '+H)+'" shape-rendering="crispEdges"><style>'+(window.CityLifePresentation?.spriteCSS||'')+'</style>'+A.join('')+'</svg>');
 }
 const E=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
 function btn(txt,fn,cls='cl-btn'){const b=E('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b}
@@ -634,23 +636,23 @@ const css=`
 @media(max-width:520px){.cl-creator{grid-template-columns:1fr}.cl-preview{grid-template-columns:108px minmax(0,1fr);align-items:center}.cl-route-grid{gap:5px}.cl-route{padding:7px}.cl-route strong{font-size:12px}}
 @media(max-width:680px){.cl-top{grid-template-columns:1fr;gap:10px}.cl-id{grid-template-columns:minmax(0,1fr);padding:9px}.cl-id h2{font-size:19px}.cl-game h2{font-size:20px}.cl-columns{grid-template-columns:1fr}.cl-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cl-frame{padding:10px}.cl-btn,.cl-tab{font-size:11px;padding:8px 9px}.cl-choice{min-height:49px;padding:9px 7px}.cl-choice strong{font-size:13px}.cl-game .cl-story{font-size:13px!important}.cl-art-title h2{font-size:27px}.cl-pixel figcaption{font-size:9px}.cl-scroll-list{max-height:520px}.cl-year strong{font-size:19px}.cl-birth-grid b{font-size:13px}}@media(prefers-reduced-motion:reduce){.cl-game *{scroll-behavior:auto!important}}
 `;
-function style(){if(!document.getElementById('city-life-style')){const n=E('style');n.id='city-life-style';n.textContent=css;document.head.append(n)}}
-function figure(s,scene){const f=E('figure','cl-pixel'),im=E('img');im.src=pixel(s,scene);im.alt='크로스 시티 '+scene+' 장면 · '+ageLabel(s)+' 픽셀 일러스트';im.width=960;im.height=504;const cap=E('figcaption');cap.append(E('span','','CITYNET / LIFE #'+s.id.toUpperCase()),E('span','',isUnique(s)?timeLabel(s):s.year+' A.D. · '+phase(s.age)));f.append(im,cap);return f}
+function style(){if(!document.getElementById('city-life-style')){const n=E('style');n.id='city-life-style';n.textContent=css+(window.CityLifePresentation?.css||'');document.head.append(n)}}
+function figure(s,scene){const f=E('figure','cl-pixel'),im=E('img');im.src=pixel(s,scene);im.alt='크로스 시티 '+scene+' 장면 · '+ageLabel(s)+' 픽셀 일러스트';im.width=960;im.height=504;const motionNote=window.CityLifeArt?.describe(s,scene);if(motionNote)im.title=motionNote;const cap=E('figcaption');cap.append(E('span','','CITYNET / LIFE #'+s.id.toUpperCase()),E('span','',isUnique(s)?timeLabel(s):s.year+' A.D. · '+phase(s.age)));f.append(im,cap);window.CityLifePresentation?.decorateFigure(f,s,scene);return f}
 function deltaRow(d,subject){const row=E('div','cl-deltas');const labels=subject?labelsFor(subject):D.statLabels;for(const [k,v] of Object.entries(d||{})){if(!v||subject&&isUnique(subject)&&!labels[k])continue;const good=['stress','hunger','exposure'].includes(k)?v<0:v>0;const text=(labels[k]||k)+' '+(v>0?'+':'−')+(k==='money'?money(Math.abs(v)):Math.abs(v));row.append(E('span','cl-delta '+(good?'cl-pos':'cl-neg'),text))}return row}
 function meter(label,val,color){const n=E('div','cl-metric'),head=E('div','cl-statline'),b=E('div','cl-meter'),i=E('i');head.append(E('span','',label),E('b','',whole(val)+' / 100'));i.style.width=clamp(val)+'%';if(color)b.style.setProperty('--cl-fill',color);b.append(i);n.append(head,b);return n}
 function field(label,value){const n=E('div','cl-metric');n.append(E('span','cl-small',label),E('b','',value));return n}
 function render(container){
- style();const root=E('section','cl-game');container.append(root);let s=load(),view='welcome',tab='life',auto=s?.playback?.enabled!==false,autoChoices=s?.playback?.choose===true,timer=null,speed=s?.playback?.speed||8000,saved=true,archiveView=null;
+ style();const root=E('section','cl-game');container.append(root);let s=load(),view='welcome',tab='life',auto=s?.playback?.enabled!==false,autoChoices=s?.playback?.choose===true,timer=null,speed=s?.playback?.speed||8000,readingTime=s?.playback?.readingTime!==false,saved=true,archiveView=null;
  const lifecycle=new AbortController();if(window.__cityLifeCleanup)window.__cityLifeCleanup();window.__cityLifeCleanup=()=>{clearTimeout(timer);lifecycle.abort()};
- document.addEventListener('visibilitychange',()=>{clearTimeout(timer);timer=null;if(!document.hidden)schedule()},{signal:lifecycle.signal});
+ document.addEventListener('visibilitychange',()=>{clearTimeout(timer);timer=null;if(!document.hidden){if(auto&&view==='play'&&tab==='life'&&root.isConnected)draw(false);else schedule()}},{signal:lifecycle.signal});
  let setup={era:'current',gentle:true,scenario:'ordinary',entry:'birth',sex:'random',name:'',appearance:{hair:'random',eyes:'random',style:'random'}};
  let setupSeed=(Date.now()^Math.floor(Math.random()*4294967296))>>>0;
- function persist(){if(s){s.playback={enabled:auto,choose:autoChoices,speed};saved=save(s);if(s.ended)archiveLife(s)}}
+ function persist(){if(s){s.playback={enabled:auto,choose:autoChoices,speed,readingTime};s.presentation=s.presentation||{motion:true};saved=save(s);if(s.ended)archiveLife(s)}}
  function stop(){if(timer!==null){clearTimeout(timer);timer=null}}
  function nav(v){stop();view=v;draw(true)}
  function start(){
   if(s&&!s.ended&&!confirm('진행 중인 삶을 새 삶으로 교체할까요? 이전에 완료한 삶의 기록은 유지됩니다.'))return;
-  stop();s=newLife(setupSeed,setup);setupSeed=(Date.now()^Math.floor(Math.random()*4294967296))>>>0;tab='life';view='play';auto=true;persist();draw(true)
+  stop();const presentation=s?.presentation||{motion:true};s=newLife(setupSeed,setup);s.presentation=presentation;setupSeed=(Date.now()^Math.floor(Math.random()*4294967296))>>>0;tab='life';view='play';auto=true;persist();draw(true)
  }
  function header(k,title,sub){const h=E('header','cl-header');h.append(E('span','cl-mono',k),E('h2','',title),E('p','cl-small',sub));root.append(h)}
  function welcome(){
@@ -707,22 +709,31 @@ function render(container){
   select.setAttribute('aria-label','생활 우선순위');for(const [id,t] of available){const o=E('option','',t);o.value=id;select.append(o)}select.value=s.focus;desc.textContent=available.find(x=>x[0]===s.focus)?.[2]||'';
   select.addEventListener('change',()=>{s.focus=select.value;desc.textContent=available.find(x=>x[0]===s.focus)?.[2]||'';persist()});label.append(select);box.append(label,desc);return box
  }
+ function delay(){return window.CityLifePresentation?.readingDelay(s,speed,readingTime)||speed}
  function playbackPanel(){
   const panel=E('div','cl-playback'),buttons=E('div','cl-actions');panel.setAttribute('aria-label','자동 진행 설정');
   const toggle=btn(auto?'자동 진행 켜짐 · 일시정지':'자동 진행 꺼짐 · 재생',()=>{auto=!auto;stop();persist();draw(false)},auto?'cl-btn cl-primary':'cl-btn');toggle.setAttribute('aria-pressed',String(auto));buttons.append(toggle);
   const mode=E('select','cl-select');mode.style.width='auto';mode.setAttribute('aria-label','자동 선택 방식');for(const [v,label] of [['manual','선택은 직접 하기'],['automatic','선택까지 자동 진행']]){const o=E('option','',label);o.value=v;mode.append(o)}mode.value=autoChoices?'automatic':'manual';mode.addEventListener('change',()=>{autoChoices=mode.value==='automatic';persist();draw(false)});buttons.append(mode);
-  const sp=E('select','cl-select');sp.style.width='auto';sp.setAttribute('aria-label','자동 진행 속도');for(const [v,label] of [[18000,'천천히 · 18초'],[8000,'보통 · 8초'],[2500,'빠르게 · 2.5초']]){const o=E('option','',label);o.value=String(v);sp.append(o)}sp.value=String(speed);sp.addEventListener('change',()=>{speed=Number(sp.value);persist();draw(false)});buttons.append(sp);panel.append(buttons);
-  let message=!auto?'읽는 동안 멈춥니다. 다음 장면은 직접 넘길 수 있습니다.':s.pending&&!autoChoices?'선택을 기다립니다. 선택 후 결과를 보여 주고 다음 장면으로 자동 이동합니다.':s.pending?'설정한 속도에 맞춰 현재 성향으로 선택합니다. 직접 선택하거나 일시정지할 수 있습니다.':'약 '+speed/1000+'초 뒤 다음 장면으로 이어집니다. 읽는 시간이 더 필요하면 일시정지할 수 있습니다.';
-  const status=E('p','cl-playback-status',message);status.setAttribute('role','status');panel.append(status);return panel;
+  const sp=E('select','cl-select');sp.style.width='auto';sp.setAttribute('aria-label','자동 진행 속도');for(const [v,label] of [[18000,'천천히 · 기본 18초'],[8000,'보통 · 기본 8초'],[2500,'빠르게 · 기본 2.5초']]){const o=E('option','',label);o.value=String(v);sp.append(o)}sp.value=String(speed);sp.addEventListener('change',()=>{speed=Number(sp.value);persist();draw(false)});buttons.append(sp);panel.append(buttons);
+  const preferences=E('div','cl-reading-options');
+  function check(label,checked,onChange){const wrap=E('label','cl-reading-option'),input=E('input');input.type='checkbox';input.checked=checked;input.setAttribute('aria-label',label);input.addEventListener('change',()=>{onChange(input.checked);persist();draw(false)});wrap.append(input,E('span','',label));preferences.append(wrap)}
+  check('분량에 맞춰 읽는 시간 늘리기',readingTime,value=>{readingTime=value});
+  check('도트와 장면 움직임',s.presentation?.motion!==false,value=>{s.presentation={...(s.presentation||{}),motion:value}});panel.append(preferences);
+  const seconds=Math.ceil(delay()/1000),running=auto&&(!s.pending||autoChoices);
+  let message=!auto?'읽는 동안 멈춥니다. 다음 장면은 직접 넘길 수 있습니다.':s.pending&&!autoChoices?'선택을 기다립니다. 선택한 결과를 보여 준 뒤 다음 장면으로 자동 이동합니다.':s.pending?'약 '+seconds+'초 뒤 현재 성향에 따라 선택합니다. 그 전에 직접 선택해도 됩니다.':'약 '+seconds+'초 뒤 다음 장면으로 이어집니다. 아래 버튼으로 바로 넘길 수도 있습니다.';
+  if(running&&readingTime&&delay()>speed)message+=' 지금 장면의 분량에 맞춘 읽기 시간입니다.';
+  const status=E('p','cl-playback-status',message);status.setAttribute('role','status');panel.append(status);
+  if(running){const track=E('div','cl-progress-track'),fill=E('span','cl-progress-fill');track.setAttribute('aria-hidden','true');fill.style.setProperty('--cl-reading-ms',delay()+'ms');track.append(fill);panel.append(track)}
+  return panel;
  }
  function tick(){
   timer=null;if(!auto||!s||s.ended||tab!=='life'||view!=='play'||!root.isConnected||document.hidden)return;
   if(typeof location!=='undefined'&&location.hash&&location.hash!=='#'+ID)return;
   if(s.pending){if(!autoChoices)return;choice(s,S.autoChoice(s));}else advance(s);
-  persist();draw(false);
+  persist();draw(false);focusYear(false);
  }
- function schedule(){if(timer!==null){clearTimeout(timer);timer=null}if(auto&&s&&!s.ended&&view==='play'&&tab==='life'&&root.isConnected&&!document.hidden&&(!s.pending||autoChoices))timer=setTimeout(tick,speed)}
- function focusYear(){const target=root.querySelector?.('.cl-year');if(target){target.setAttribute('tabindex','-1');target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'auto'})}}
+ function schedule(){if(timer!==null){clearTimeout(timer);timer=null}if(auto&&s&&!s.ended&&view==='play'&&tab==='life'&&root.isConnected&&!document.hidden&&(!s.pending||autoChoices))timer=setTimeout(tick,delay())}
+ function focusYear(moveFocus=true){const target=root.querySelector?.('.cl-year');if(target){if(moveFocus){target.setAttribute('tabindex','-1');target.focus({preventScroll:true})}target.scrollIntoView({block:'start',behavior:'auto'})}}
  function manual(){stop();if(advance(s)){persist();draw(false);focusYear()}}
  function choose(i,token){if(!s.pending||s.pending.token!==token)return;stop();if(choice(s,i)){persist();draw(false);focusYear()}}
  function life(){
@@ -796,7 +807,7 @@ function render(container){
   root.append(copyBox(full,'전체 기록 복사'),btn('전체 생애 기록 TXT 저장',()=>{try{downloadText(full,'CROSS-CITY-'+s.id+'.txt')}catch{}}),E('p','cl-small','공유 및 내보내기는 직접 선택한 경우에만 이루어집니다. 온라인 공개 게시판에 자동 업로드하지 않습니다.'))
  }
  function play(){
-  header('CITYNET / LIFE RECORD','ONE LIFE : CROSS CITY','#'+s.id.toUpperCase()+' · '+(isUnique(s)?'STORY 3.0':s.gentle?'부드러운 모드':'일반 모드')+' · '+(saved?'이 브라우저에 저장됨':'저장 공간 사용 불가 · 현재 창에서 진행 중'));
+  header('CITYNET / LIFE RECORD','ONE LIFE : CROSS CITY','#'+s.id.toUpperCase()+' · '+(isUnique(s)?'STORY 3.1':s.gentle?'부드러운 모드':'일반 모드')+' · '+(saved?'이 브라우저에 저장됨':'저장 공간 사용 불가 · 현재 창에서 진행 중'));
   const tabs=E('nav','cl-tabbar');tabs.setAttribute('aria-label','생애 기록 메뉴');
   for(const [id,label] of (isUnique(s)?[['life','삶'],['profile','고유 개체'],['contacts','관계'],['journal','생애 기록'],['export','공유']]:[['life','삶'],['profile','신상·능력'],['contacts','인연'],['careers','진로 도감'],['journal','생애 기록'],['export','공유']])){const b=btn(label,()=>{stop();tab=id;draw(true)},'cl-tab');b.setAttribute('aria-pressed',String(tab===id));tabs.append(b)}root.append(tabs);
   if(tab==='life')life();else if(tab==='profile')profile();else if(tab==='contacts')contacts();else if(tab==='careers')careers();else if(tab==='journal')journal();else exports();
@@ -810,7 +821,7 @@ function render(container){
   else for(const life of a){const b=E('div','cl-archive-card');b.append(E('span','cl-mono',life.birthYear+'–'+life.year+' · #'+life.id),E('h3','',life.name+' · '+ageLabel(life)),E('p','cl-small',isUnique(life)?uniqueStatus(life)+(life.specialRev?'':' · 이전 버전 기록'):kindName(life.kind)+' / '+district(life.birthDistrict).name+' / '+money(life.money)),btn('이 삶의 기록 열기 →',()=>{archiveView=life;draw(true)}));root.append(b)}
   const actions=E('div','cl-actions');actions.append(btn('← 게임 첫 화면',()=>{archiveView=null;nav('welcome')}));if(a.length)actions.append(btn('지난 삶 기록 지우기',()=>{if(confirm('이 브라우저의 완료 생애 기록을 모두 지울까요? 진행 중인 삶은 유지됩니다.')){jsonSet(ARCHIVE,[]);archiveView=null;draw(true)}}));root.append(actions)
  }
- function draw(focus){if(timer!==null){clearTimeout(timer);timer=null}root.replaceChildren();if(view==='play'&&s)play();else if(view==='archive')archivePage();else welcome();if(focus){root.setAttribute('tabindex','-1');root.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'})}schedule()}
+ function draw(focus){if(timer!==null){clearTimeout(timer);timer=null}root.replaceChildren();root.setAttribute('data-motion',s?.presentation?.motion===false?'off':'on');if(view==='play'&&s)play();else if(view==='archive')archivePage();else welcome();if(focus){root.setAttribute('tabindex','-1');root.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'})}schedule()}
  draw(false)
 }
 window.CityLife={has:id=>id===ID,render,newLife,advance,choose:choice,summary,pixel,availableJob,validLife,stats:statKeys.slice(),focuses:focuses.map(x=>x[0]),scenarios:D.scenarios.map(x=>({...x})),appearanceOptions:{hairColors,eyeColors,hairStyles},actualAge,storyStats:S.stats,storyRevision:3};
