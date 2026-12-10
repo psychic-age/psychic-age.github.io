@@ -267,7 +267,7 @@ function create(api){
 
   // Short answers to a question we just asked should continue that topic,
   // instead of being interpreted as a fresh document search.
-  if(p.kind==='conversation'&&!questionCues.test(c)&&!classification?.hit&&c.length>=2&&c.length<=70){
+  if(p.kind==='conversation'&&(!questionCues.test(c)||/^(?:[가-힣a-z0-9]+){2,}(?:이야|입니다|이에요|예요|했어|했어요)$/.test(c)&&!/[?？]/.test(raw)&&!/(뭐|무엇|어떤|누구|왜|어디|언제|몇|알려|설명|추천)/.test(c))&&!classification?.hit&&c.length>=2&&c.length<=70){
    const personal={
     achievement:['오랜 시간 준비하셨던 일이라면 마무리한 기쁨도 크겠습니다. 지금 가장 만족스러운 부분은 무엇입니까?','작업을 끝내셨다는 사실이 반갑습니다. 결과를 다른 분에게도 보여 드릴 예정입니까?'],
     music:['그 곡에서 특히 좋아하시는 부분은 무엇입니까?','그런 분위기의 음악을 들으면서 무엇을 하고 계십니까?'],
@@ -285,7 +285,7 @@ function create(api){
    };
    if(personal[p.id]){setPending('conversation',{id:p.id});return emit(pick('continuation-warm:'+p.id,personal[p.id]),p.id,{mood:'gentle'})}
   }
-  if(p.kind==='conversation'&&c.length>=2&&c.length<=100&&!classification?.hit&&!questionCues.test(c)){
+  if(p.kind==='conversation'&&c.length>=2&&c.length<=100&&!classification?.hit&&(!questionCues.test(c)||/(?:이야|입니다|이에요|예요)$/.test(c)&&!/[?？]/.test(raw)&&!/(뭐|무엇|어떤|누구|왜|어디|언제|몇|알려|설명|추천)/.test(c))){
    const responses={hobby:['그런 일을 하고 계시는군요. 어떻게 시작하셨습니까?','그 시간에서 가장 즐거운 부분은 무엇입니까?'],favorite:['그쪽을 좋아하시는군요. 어떤 점이 특히 좋으십니까?','취향은 사람마다 다르지요. 그 매력을 조금 더 들려주십시오.'],hobby_share:['어떤 점이 기억에 남았습니까?','그 활동을 자주 하시는 편입니까?'],pets:['그 친구의 평소 성격은 어떤가요?','재미있는 습관이 있습니까?'],positive:['좋은 소식이네요. 그 일을 위해 준비한 과정도 있었습니까?','시민님께 뜻깊은 일이었겠군요. 축하드립니다.'],study:['그 주제라면 먼저 공부할 범위를 작게 나누어 보십시오.','어느 부분에서 막히셨습니까?'],recommend_media:['그 장르에서는 분위기와 전개 속도도 중요하겠군요. 잔잔한 작품과 빠른 전개 중 어느 쪽이 좋으십니까?'],chat:lightResponses};
    const ar=responses[p.id]||lightResponses;setPending('conversation',{id:p.id});return emit(pick('continuation:'+p.id,ar),p.id)
   }
