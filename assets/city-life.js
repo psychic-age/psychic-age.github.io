@@ -97,13 +97,14 @@ function newLife(seed,settings={}){
  log(s,'탄생',body,'birth','',{}, {milestone:true});
  s.last={title:'탄생 · 새로운 생애 기록',body,scene:'birth',delta:{}};
  if(D.history[s.year]){const [t,h]=D.history[s.year];log(s,t,h,'city','',{}, {history:true,milestone:true})}
+ if(preset.id==='history'&&settings.entry!=='milestone'){const e=historicalEvent(s);if(e){s.pending=e;s.last={title:e.title,body:e.body,scene:e.scene,delta:{}}}}
  if(settings.entry==='milestone'&&preset.id!=='ordinary'){
   const target=preset.age;
   for(let i=1;i<=target;i++){s.age=i;s.year=s.birthYear+i;relocateCapital(s);yearRoutine(s);if(D.history[s.year]){const [t,h]=D.history[s.year];log(s,t,h,'city','',{}, {history:true,milestone:true})}}
   s.education='work';s.learn=Math.max(s.learn,42);s.skill=Math.max(s.skill,38);s.health=Math.max(s.health,55);
   if(s.latent&&s.latent.age<target&&preset.id!=='one'&&preset.id!=='omega'){const age=s.age,year=s.year;s.age=s.latent.age;s.year=s.birthYear+s.age;awakening(s);s.age=age;s.year=year;s.journal.sort((a,b)=>a.year-b.year)}
   log(s,'주요 시점부터 시작','탄생 이후 '+target+'년은 배경으로 요약되었다. 지금부터 직접 선택한다.','memory','',{}, {milestone:true});
-  const e=specialEvent(s)||((s.latent&&s.latent.age<=s.age)?awakening(s):null);
+  const e=specialEvent(s)||((s.latent&&s.latent.age<=s.age)?awakening(s):null)||historicalEvent(s);
   if(e){s.pending=e;s.last={title:e.title,body:e.body,scene:e.scene,delta:{}}}
   else s.last={title:s.year+'년 · 시대의 첫 장',body:'스무 살부터 직접 살아가는 기록이 시작된다. 지나온 시기는 배경으로 정리되었다.',scene:'home',delta:{}};
  }
@@ -258,10 +259,37 @@ function eraAllows(s,e){
  if(s.year<2082&&['enterprise_expo','enterprise_android','city_tech','toy_robot'].includes(e.id))return false;
  return !Object.values(milestoneIds).some(m=>Object.values(m).includes(e.id));
 }
+const historyChoices={
+ 2052:['설명할 수 없는 첫 발현','최초 각성의 소식이 알려지기 시작했다. 누구도 이후의 세계가 어떻게 변할지 알지 못한다.','공개된 기록을 차분히 확인한다','불확실한 현상과 확인된 사실을 구별하려 했다.','평소의 생활과 가까운 사람을 챙긴다','갑작스러운 변화 속에서도 일상을 이어갔다.','새로운 현상에 관심을 갖고 공부한다','과학과 사회의 관계에 대한 질문을 품었다.','hospital'],
+ 2053:['각성자가 늘어나는 해','여성 각성 사례가 늘고 동물에게도 이상 현상이 보고된다. 아직 원인과 대응이 명확하지 않다.','공개 보건 안내를 확인한다','확인 가능한 정보에 의지했다.','가족과 서로의 안부를 살핀다','낯선 시대에도 일상을 함께 유지했다.','변화에 대한 기록을 남긴다','처음 보는 사회 변화에 관심을 갖게 되었다.','home'],
+ 2054:['오메가라는 기록','최초 남성 괴이화 사례가 나타난다. 새로운 신체 변화를 어떻게 이해할지 사회의 질문이 깊어진다.','확인된 사실과 소문을 구분한다','새로운 현상을 함부로 단정하지 않았다.','변화된 사람의 일상에 관심을 갖는다','개체 기록 너머의 사람을 생각했다.','과학적 설명을 기다린다','아직 모르는 것이 많음을 받아들였다.','hospital'],
+ 2058:['광포화 대재난을 겪다','여러 지역의 피해와 봉쇄가 이어지며 평범한 일상도 바뀐다. 네 생활권에서는 공공 안전 안내가 전해진다.','공식 지원 안내와 일상을 확인한다','가족과 생활에 필요한 지원을 찾았다.','가까운 사람들의 안부를 살핀다','혼자가 아니라는 사실을 확인했다.','일상의 회복을 기다리며 기록한다','지나온 시간을 기억으로 남겼다.','home'],
+ 2061:['남성 안정 각성의 기록','처음 확인된 남성 자연 각성 사례로 기존의 설명이 수정된다. 발현 양상은 성별 하나로 설명할 수 없다.','새로운 설명을 공부한다','기존의 가설도 바뀔 수 있음을 배웠다.','각성한 사람들의 경험을 듣는다','변화의 의미를 사람의 입장에서 생각했다.','현재의 일상을 이어간다','뉴스와 개인의 생활을 구별했다.','school'],
+ 2064:['세계연방정부의 출범','기존 국가가 행정권역으로 편입되고 연방 차원의 제도가 정비된다. 새 행정 체계가 일상에 들어오기 시작한다.','공적 제도와 생활의 변화를 알아본다','새로운 사회적 환경을 이해했다.','주변 사람들과 변화에 대해 이야기한다','서로 다른 기대와 우려를 알게 되었다.','자신의 생활과 진로를 우선한다','시대의 변화 속에서 자기 방향을 생각했다.','capital'],
+ 2066:['아틀라스의 창설','뮤턴트 대응을 담당하는 연방 군사기관이 출범했다. 도시의 안전과 특수전력의 생활에 대한 이야기가 나오기 시작한다.','공개된 기관 역할을 살펴본다','군사 대응과 일상 생활의 차이를 이해했다.','복무하는 사람들의 생활에 관심을 갖는다','직무 뒤에 있는 사람들의 삶을 생각했다.','다른 진로를 계속 탐색한다','자신에게 맞는 방향을 찾았다.','atlas'],
+ 2068:['어사일럼 연구국의 출범','사이킥 연구와 의료 기능이 통합된다. 연구, 치료, 재활과 교육에 관한 새로운 직업이 주목받는다.','연구와 의료에 관심을 갖는다','새로운 전문 분야를 알아봤다.','환자의 생활과 권리에 대해 생각한다','의료와 삶의 관계를 돌아봤다.','현재의 관심 분야를 유지한다','자신의 속도로 미래를 계획했다.','hospital'],
+ 2072:['배틀 엔젤 최초 실전 배치','새로운 여성 특수전력의 첫 배치 소식이 전해진다. 공적 이미지와 실제 복무는 서로 다를 수 있다.','기관과 복무 조건을 알아본다','새로운 직업 분야에 관심을 갖게 되었다.','특수전력의 복지와 생활을 생각한다','기록 너머의 개인에게도 관심을 기울였다.','일반 시민으로서의 생활을 이어간다','자신의 생활을 소중히 했다.','atlas'],
+ 2074:['크로스 시티의 첫날','세계연방 직할 수도가 공식 개방되었다. 새 생활권으로 이동한 너는 아직 익숙하지 않은 도시를 마주한다.','새 동네의 학교와 생활시설을 알아본다','도시의 일상에 조금씩 적응했다.','새로운 이웃과 인사를 나눈다','도시에 기억할 인연이 생겼다.','앞으로의 진로와 생활을 정리한다','새 수도에서 자신의 방향을 고민했다.','city'],
+ 2076:['포스라는 새로운 기관','공인 히어로 협회가 창설되었다. 시민의 안전, 대중 홍보, 새로운 공인 직업이 도시 생활의 일부가 된다.','공인 활동과 지원 직무를 살펴본다','새로운 진로에 관심을 갖게 되었다.','시민의 시각에서 기관의 역할을 생각한다','공적인 신뢰의 의미를 돌아봤다.','일상적인 생활을 이어간다','도시의 변화를 자신의 속도로 받아들였다.','force'],
+ 2079:['슬레이어 정식 편성','남성 뮤턴트 특수전력의 정식 편성 소식이 전해진다. 새로운 신체와 복무, 개인의 삶에 대한 여러 관점이 나타난다.','특수전력의 복무와 지원 제도를 알아본다','기관의 역사와 역할을 더 이해했다.','개별 인물의 삶과 권리를 생각한다','변이와 소속만으로 사람을 판단하지 않았다.','자신의 진로와 생활을 계속한다','새로운 시대 속에서도 자신의 길을 걸었다.','atlas'],
+ 2080:['아크의 결성','독립 빌런 세력의 연합이 등장했다. 같은 도시에서도 여러 집단의 정체성과 관계가 달라진다.','공개된 기록과 기관의 설명을 살핀다','연합의 등장과 도시의 변화를 이해했다.','서로 다른 관점에 대해 이야기를 나눈다','사람마다 이 사건을 다르게 해석함을 알았다.','가족과 자신의 일상을 우선한다','당장의 생활을 이어갔다.','city'],
+ 2084:['외곽 봉쇄선의 확장','일부 생활권의 이주와 통제가 확대되었다. 도시의 변화가 사람들의 집과 직업, 관계에도 영향을 준다.','공식 이주·생활 지원 안내를 확인한다','현재 생활에 필요한 정보를 알아봤다.','이웃의 경험과 어려움에 귀 기울인다','도시의 변화가 개인에게 남긴 흔적을 보았다.','현재의 생활 기반을 점검한다','앞으로의 일상을 준비했다.','outer']
+};
+function historicalEvent(s){
+ if(s.scenario!=='history'||!historyChoices[s.year]||s.seen['historical_'+s.year]!==undefined)return null;
+ const [title,body,t1,o1,t2,o2,t3,o3,scene]=historyChoices[s.year];
+ const id='historical_'+s.year;
+ return {id,title:s.year+' · '+title,body:(s.age<6?'이 시기의 선택은 보호자의 반응과 생활을 나타낸다. ':'')+body,scene,token:s.age+':'+id+':'+s.turns,options:[
+ opt(t1,o1,{learn:6,stress:-2},{flag:s.year===2068?'researchInterest':s.year===2076?'heroInterest':'historyInterest'}),
+ opt(t2,o2,{care:6,mood:4,stress:-2},{rel:['guardian',5]}),
+ opt(t3,o3,{independence:4,mood:3,learn:3},{flag:'historyInterest'})
+ ]};
+}
 function eventFor(s){
  const special=specialEvent(s);if(special)return special;
+ if(s.scenario==='history'&&s.age!==6&&s.age!==18&&!(s.latent&&s.age>=s.latent.age)){const historical=historicalEvent(s);if(historical)return historical;}
  const find=id=>D.events.find(e=>e.id===id);
- if(s.age===6)return materialize(s,find('school_start'));
+ if(s.age===6){const historical=historicalEvent(s);if(historical){s.education='school';log(s,'첫 등교','일반 학교생활을 시작했다. 같은 해의 시대 사건도 일상에 영향을 주었다.','school','',{}, {milestone:true});return historical}return materialize(s,find('school_start'));}
  if(s.age===18)return materialize(s,find('school_graduation'));
  if(s.latent&&s.age>=s.latent.age)return awakening(s);
  // A rare later change is possible even after stable awakening, as a fictional gameplay event.
@@ -357,7 +385,7 @@ function advance(s){
 }
 function badges(s){
  const out=[];
- if(s.age>=80)out.push('오래 살아 낸 사람');
+ if(s.age>=80)out.push('오래 살아 낸 사람');if(s.scenario==='history'&&s.year>=2086)out.push('사이킥 시대의 증인');
  if(s.flags.immortal)out.push('스무 살에 멈춘 시간');
  if(s.flags.manifested)out.push(s.kind==='awakened'?'사이킥 발현':'변화된 몸으로 살아가기');
  if(s.yearsWorked>=25)out.push('25년의 경력');
@@ -561,6 +589,7 @@ function render(container){
   const top=E('div','cl-top');top.append(figure(s,s.pending?.scene||s.last.scene||district(s.district).scene),identity());root.append(top);
   const box=E('div','cl-frame'),year=E('div','cl-year');year.append(E('strong','',s.year+'년 · '+s.age+'세'),E('span','cl-mono',s.year>2086?'FICTIONAL FUTURE / 가상 미래':s.year<2052?'PRE-PSYCHIC ERA / 각성 이전':'CITYNET TIMELINE / 설정 연혁'));box.append(year);
   if(s.ended){ending(box);root.append(box);return}
+  if(D.history[s.year]){const [t,b]=D.history[s.year];const note=E('div','cl-warning');note.append(E('span','cl-mono','HISTORICAL RECORD / 설정 연혁'),E('h3','',t),E('p','',b));box.append(note)}
   if(s.pending){
    const event=s.pending;box.append(E('span','cl-mono','DECISION / 삶의 갈림길'),E('h2','',event.title),E('p','cl-story',event.body));
    if(s.age<6)box.append(E('p','cl-small','유아기의 선택은 아이의 반응 또는 보호자의 선택을 추상화한 것입니다.'));
@@ -572,7 +601,6 @@ function render(container){
    const sp=E('select','cl-select');sp.style.width='auto';for(const [n,t] of [[1700,'느리게'],[900,'보통'],[350,'빠르게']]){const o=E('option','',t);o.value=String(n);sp.append(o)}sp.value=String(speed);sp.setAttribute('aria-label','자동 진행 속도');sp.addEventListener('change',()=>{speed=Number(sp.value);schedule()});buttons.append(sp);box.append(buttons,E('p','cl-small','자동 진행은 선택이 필요한 사건에서 반드시 멈춥니다. 선택을 대신하지 않습니다.'));
   }
   box.append(focusPanel());root.append(box);
-  if(D.history[s.year]){const [t,b]=D.history[s.year],hist=E('div','cl-frame');hist.append(E('span','cl-mono','CANON TIMELINE / 공식 연혁'),E('h3','',t),E('p','',b));root.append(hist)}
   const recent=s.journal.slice(-3).reverse(),foot=E('div','cl-frame');foot.append(E('h3','','최근 생애 기록'));for(const rec of recent)foot.append(E('p','cl-small',rec.year+' · '+rec.title+(rec.choice?' / '+rec.choice:'')));foot.append(btn('전체 생애 기록 보기 →',()=>{stop();tab='journal';draw(true)}));root.append(foot)
  }
  function ending(box){
