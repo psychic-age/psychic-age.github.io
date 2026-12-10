@@ -398,8 +398,8 @@ events.push(
 const scenarios=[
  {id:'ordinary',name:'일반 인생',en:'ORDINARY LIFE',color:'#718e80',year:2086,age:0,sex:null,desc:'출생 환경과 발현 여부는 무작위. 외모를 정하거나 전부 운에 맡길 수 있다.'},
  {id:'history',name:'2052년 · 시대의 증인',en:'THE FIRST AGE',color:'#bca36d',year:2052,age:20,sex:null,desc:'최초 각성부터 광포화 대재난, 연방정부 수립과 크로스 시티 개방, 2086년까지의 연혁을 직접 경험한다. 2052년 출생 또는 당시 스무 살로 시작.'},
- {id:'one',name:'더 원의 삶',en:'THE ONE',color:'#c7d3ae',year:2052,age:20,sex:'여성',birth:2032,desc:'아이(Ai)의 고유 인생. 2032년 탄생 또는 2052년 최초 각성부터 시작한다. 불치병과 에디, 어사일럼 제약의 모델 활동, 불로불사, 마마라는 호칭과 병동 생활을 따라간다. 일반 직업·학업·재산 시스템은 없다.'},
- {id:'omega',name:'오메가의 삶',en:'OMEGA',color:'#a76c79',year:2054,age:0,sex:'남성',desc:'2054년 최초 괴이화 개체의 상태로 시작한다. 검은 비늘과 가시, 인간이었던 기억, 더 원을 향한 분노, 격리와 지하의 삶을 따라간다. 실제 출생 연도·나이는 미공개이며 인간 상태와 일반 직업은 선택할 수 없다.'},
+ {id:'one',name:'더 원의 삶',en:'THE ONE',color:'#c7d3ae',year:2052,age:20,sex:'여성',birth:2032,desc:'아이(Ai)의 고유 서사. 2086년 병동 생활, 2052년 최초 각성, 어린 시절 중에서 시작한다. 에디와 주고받은 말, 외출 약속, 치료와 팬들의 관심이 후속 장면과 관계에 남는다.'},
+ {id:'omega',name:'오메가의 삶',en:'OMEGA',color:'#a76c79',year:2054,age:0,sex:'남성',desc:'줄리안 F. 스콧에서 맨 이터까지. 인간 시절의 몰락, 원형 인자 실험 3일·7일·37일·6개월, 탈출과 하수도 생활을 따라간다. 허기·감각·은신·발각 위험과 이전 선택이 다음 사건을 바꾼다. 인간 시절은 31세, 현재 연령은 미상이다.'},
  {id:'angel',name:'배틀 엔젤의 삶',en:'BATTLE ANGEL',color:'#82c7e2',year:2072,age:20,sex:'여성',birth:2052,desc:'원형 인자 계보의 여성 특수전력. 2070년 개발 계획과 2072년 첫 배치, 복무·정체성·복지의 이야기를 경험한다.'},
  {id:'slayer',name:'슬레이어의 삶',en:'SLAYER',color:'#75a8be',year:2079,age:20,sex:'남성',birth:2059,desc:'괴이화된 남성 특수전력의 가상 인생. 2075년 개발 연구와 2079년 정식 편성, 신체 적응과 복무 이후의 삶을 다룬다.'},
  {id:'nemesis',name:'네메시스의 삶',en:'NEMESIS',color:'#dfa44f',year:2086,age:20,sex:null,birth:2066,desc:'2086년 공개 성명을 기점으로 한 신념과 정체성, 과거 인연의 변화. 내부 직위나 공식 조직의 미공개 설정은 확정하지 않는다.'}
@@ -439,3 +439,4 @@ const routeEvents=[
 events.push(...routeEvents);
 window.CityLifeData={districts,backgrounds,jobs,orgs,powers,mutations,history,names,statLabels,events,scenarios};
 })();
+
