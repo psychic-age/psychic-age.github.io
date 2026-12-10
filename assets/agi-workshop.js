@@ -193,11 +193,12 @@ function create(api={}){
  function handle(raw){
   const q=String(raw||'').trim(),c=clean(q);
   if(!c)return null;
+  const fieldInput=new RegExp('(?:^|[\\n;；,，])\\s*(?:'+fieldNames+')\\s*[:：=]').test(q)||(state.active&&directField.test(q)&&!requests.test(c)&&!/[?？]/.test(q));
   if(/^(?:창작실종료|창작그만|캐릭터상담종료|창작실닫기|상담그만|창작실나가기|창작상담그만)$/.test(c)){if(!state.active)return null;state.active=false;state.pending=null;return output('창작실을 잠시 닫겠습니다. 현재 대화에서 정리한 초안은 남아 있으므로 나중에 다시 열어 보셔도 좋습니다.',[],['잡담하자','밸런스 게임','창작실 다시 열기'])}
   if(/^(새캐릭터|새자캐|새캐릭터만들기|창작실초기화|새프로필)$/.test(c)){reset();return intro()}
   if(/^(?:창작실|캐릭터창작실|창작상담|캐릭터창작상담|창작실다시열기|창작실열기|캐릭터만들기|자캐만들기|캐릭터같이만들자)$/.test(c))return state.active||profileFields().length?(state.active=true,output('창작실을 열었습니다. 앞서 정리한 설정을 이어서 작업하겠습니다.',[],['프로필 요약','다음 설정','설정 검토','창작실 종료'])):intro();
   if(/^(?:프로필요약|캐릭터초안|프로필초안|캐릭터요약|내캐릭터설정|내자캐설정|지금까지설정|설정요약|프로필정리)$/.test(c)&& (state.active||profileFields().length)){state.active=true;return profile()}
-  const explicit=commands.test(c)||broadCreate.test(c)&&requests.test(c)||/^(?:소속추천|세력추천|능력추천|초능력추천|사이킥능력추천|자캐추천|캐릭터추천|이명추천|코드네임추천|캐릭터컨셉|프로필검토)$/.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
+  const explicit=fieldInput||commands.test(c)||broadCreate.test(c)&&requests.test(c)||/^(?:소속추천|세력추천|능력추천|초능력추천|사이킥능력추천|자캐추천|캐릭터추천|이명추천|코드네임추천|캐릭터컨셉|프로필검토)$/.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
   if(!state.active&&!explicit)return null;
   if(official.test(c)&&!/(검토|피드백|프로필|자캐|캐릭터설정|상담|창작)/.test(c))return null;
   if(/^(안녕|고마워|감사|잘자|나갈게|심심해|밸런스게임|세계관퀴즈|잡담하자|기분안좋아|그냥들어줘|아무말|너뭐해|너귀여워|이리와|쓰담|츄르줄게|공놀이하자)/.test(c)&&!explicit){state.pending=null;return null}

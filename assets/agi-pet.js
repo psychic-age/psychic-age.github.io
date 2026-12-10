@@ -11,11 +11,16 @@ const $=id=>document.getElementById(id);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
-const model=Core.create({saved:load()});const s=model.state;
+const savedPet=load();
+const model=Core.create({saved:savedPet});const s=model.state;
+// 100% is the new, louder mix. Keep mute and volume as separate preferences.
+const AUDIO_GAIN=5;
+let volume=typeof savedPet?.volume==='number'&&Number.isFinite(savedPet.volume)?clamp(savedPet.volume,0,150):100;
 const caption=$('agi-pet-caption'),liveCaption=$('agi-pet-announcement'),modeLabel=$('agi-pet-mode'),clockLabel=$('agi-pet-clock'),foodTray=$('agi-food-tray'),foodButton=panel.querySelector('[data-pet-action="food-menu"]'),sleepButton=panel.querySelector('[data-pet-action="sleep"]'),laserButton=panel.querySelector('[data-pet-action="laser"]'),soundButton=$('agi-pet-sound'),expandButton=$('agi-pet-expand'),statRows=[...panel.querySelectorAll('[data-pet-stat]')];
 const tools=$('agi-pet-tools'),careToggle=$('agi-care-toggle'),petFooter=$('agi-pet-footer');
 let raf=0,lastTime=0,lastPaint=0,lastUI=0,lastSaved=Date.now(),lastCaption='',lastMode='',lastClock='',pointer=null,expanded=false,hiddenAt=0,lastSoundAt=0;
 let audio=null,master=null,voiceJob=null,voiceTimer=null;
+let volumeSlider=null,volumeOutput=null,soundPreview=null;
 const voiceNodes=new Set();
 const soundNotes={
  step:[[392,.047,0,'triangle',.035]],pet:[[659,.045,0,'triangle',.065],[784,.058,.055,'triangle',.055],[988,.073,.115,'triangle',.045]],
@@ -32,10 +37,38 @@ const soundNotes={
  dance:[[330,.07,0,'square',.025],[495,.07,.09,'triangle',.04],[440,.07,.18,'triangle',.04],[660,.12,.27,'triangle',.04]],
  soft:[[440,.06,0,'triangle',.032]]
 };
+function syncVolume(immediate=false){
+ if(!master||!audio)return;
+ const target=s.sound?AUDIO_GAIN*volume/100:0,t=audio.currentTime;
+ master.gain.cancelScheduledValues(t);
+ if(immediate)master.gain.setValueAtTime(target,t);
+ else master.gain.setTargetAtTime(target,t,.012);
+}
+function connectAudio(){
+ master=audio.createGain();syncVolume(true);
+ let output=master;
+ if(typeof audio.createDynamicsCompressor==='function'){
+  const limiter=audio.createDynamicsCompressor();
+  // Preserve the added level on normal notes; only squeeze loud overlaps.
+  limiter.threshold.value=-3;limiter.knee.value=3;limiter.ratio.value=12;
+  limiter.attack.value=.003;limiter.release.value=.08;
+  output.connect(limiter);output=limiter;
+ }
+ if(typeof audio.createWaveShaper==='function'){
+  const ceiling=audio.createWaveShaper(),curve=new Float32Array(4097);
+  // Linear below 0.75, with a smooth ceiling below full scale for transients.
+  for(let i=0;i<curve.length;i++){
+   const x=i*2/(curve.length-1)-1,a=Math.abs(x);
+   curve[i]=Math.sign(x)*(a<=.75?a:.75+.20*Math.tanh((a-.75)/.20));
+  }
+  ceiling.curve=curve;ceiling.oversample='none';output.connect(ceiling);output=ceiling;
+ }
+ output.connect(audio.destination);
+}
 function unlock(){
  if(!s.sound)return;
  try{
-  if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=1.25;if(typeof audio.createDynamicsCompressor==='function'){const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=18;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.12;master.connect(limiter);limiter.connect(audio.destination)}else master.connect(audio.destination)}
+  if(!audio||audio.state==='closed'){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();connectAudio()}
   if(audio.state==='suspended')audio.resume().catch(()=>{});
  }catch{}
 }
@@ -117,13 +150,32 @@ function speak(text,mood,render){
  step();
 }
 function updateSound(){
- if(!soundButton)return;
- soundButton.setAttribute('aria-pressed',String(s.sound));soundButton.textContent=s.sound?'소리 ON':'소리 OFF';
- soundButton.title=s.sound?'강화된 8비트 발화음과 효과음 끄기':'강화된 8비트 발화음과 효과음 켜기';
+ if(soundButton){
+  soundButton.setAttribute('aria-pressed',String(s.sound));soundButton.textContent=s.sound?'소리 ON':'소리 OFF';
+  soundButton.title=s.sound?'8비트 발화음과 효과음 끄기':'8비트 발화음과 효과음 켜기';
+ }
+ if(volumeSlider){volumeSlider.value=String(volume);volumeSlider.setAttribute('aria-valuetext',volume+'%')}
+ if(volumeOutput)volumeOutput.textContent=volume+'%';
+ if(soundPreview){soundPreview.disabled=!s.sound||volume===0;soundPreview.title=!s.sound?'소리 ON을 켠 뒤 시험음을 들어 보십시오':volume===0?'음량을 올린 뒤 시험음을 들어 보십시오':'현재 음량으로 8비트 효과음 듣기'}
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(model.save()))}catch{}lastSaved=Date.now()}
+function mountAudioControls(){
+ if(!petFooter)return;
+ const bar=document.createElement('div');bar.className='agi-volume-control';
+ bar.setAttribute('role','group');bar.setAttribute('aria-label','8비트 소리 설정');
+ const label=document.createElement('label');label.htmlFor='agi-pet-volume';label.textContent='음량';
+ volumeSlider=document.createElement('input');volumeSlider.id='agi-pet-volume';volumeSlider.type='range';volumeSlider.min='0';volumeSlider.max='150';volumeSlider.step='5';
+ volumeSlider.setAttribute('aria-label','8비트 발화음과 효과음 음량');
+ volumeOutput=document.createElement('output');volumeOutput.setAttribute('for','agi-pet-volume');
+ soundPreview=document.createElement('button');soundPreview.type='button';soundPreview.className='agi-pet-headbutton';soundPreview.textContent='시험음';
+ bar.append(label,volumeSlider,volumeOutput,soundPreview);petFooter.after(bar);
+ const style=document.createElement('style');style.textContent='.agi-volume-control{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 0;color:#475e64;font:11px/1.4 system-ui,sans-serif}.agi-volume-control label{flex:none}.agi-volume-control input{min-width:50px;width:100%;height:28px;flex:1;accent-color:#587c87;cursor:pointer}.agi-volume-control output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}.agi-volume-control button{min-height:32px}.agi-volume-control button:disabled{opacity:.5;cursor:default}.agi-volume-control input:focus-visible,.agi-volume-control button:focus-visible{outline:2px solid #587c87;outline-offset:3px}';document.head.append(style);
+ volumeSlider.addEventListener('input',()=>{volume=clamp(Number(volumeSlider.value)||0,0,150);unlock();syncVolume();updateSound();save()});
+ volumeSlider.addEventListener('change',()=>{unlock();setTimeout(()=>sound('soft'),60)});
+ soundPreview.addEventListener('click',()=>{unlock();setTimeout(()=>sound('happy'),60)});
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({...model.save(),volume}))}catch{}lastSaved=Date.now()}
 function resetPet(){
- model.action('wake');model.action('call');const a=Core.normalizeSave(null);Object.assign(s.stats,a.stats);s.interactions=0;s.sound=false;s.food=null;s.ball=null;s.laser=null;s.particles=[];s.caption='관리실을 초기화했습니다, 냥.';if(master)master.gain.value=0;updateSound();feedback(true);
+ model.action('wake');model.action('call');const a=Core.normalizeSave(null);Object.assign(s.stats,a.stats);s.interactions=0;s.sound=false;volume=100;s.food=null;s.ball=null;s.laser=null;s.particles=[];s.caption='관리실을 초기화했습니다, 냥.';finishSpeech();syncVolume();updateSound();feedback(true);
 }
 const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h))};
 function line(x1,y1,x2,y2,c){let dx=Math.abs(x2-x1),sx=x1<x2?1:-1,dy=-Math.abs(y2-y1),sy=y1<y2?1:-1,e=dx+dy;for(;;){rect(x1,y1,1,1,c);if(x1===x2&&y1===y2)break;let e2=2*e;if(e2>=dy){e+=dy;x1+=sx}if(e2<=dx){e+=dx;y1+=sy}}}
@@ -464,7 +516,7 @@ panel.addEventListener('click',e=>{
 });
 careToggle?.addEventListener('click',()=>{setCareOpen(!!tools.hidden)});
 soundButton?.addEventListener('click',()=>{
- s.sound=!s.sound;if(s.sound){unlock();if(master)master.gain.value=1.25;setTimeout(()=>sound('happy'),90)}else{if(master)master.gain.value=0;finishSpeech()}
+ s.sound=!s.sound;if(s.sound){unlock();syncVolume();setTimeout(()=>sound('happy'),90)}else{syncVolume();finishSpeech()}
  updateSound();save();
 });
 panel.addEventListener('pointerdown',()=>unlock(),{passive:true});
@@ -518,10 +570,10 @@ window.AGIPet={
  reply(text,mood,intent,render){model.chatEnd(mood,intent);speak(text,mood,render);feedback(false)},
  unlock,finishSpeech,
  resetChat(){finishSpeech();s.thinking=false;s.talkUntil=0;updateUI()},
- inspect:()=>({mode:s.mode,stats:{...s.stats},sound:s.sound,position:{x:s.x,y:s.y},interactions:s.interactions})
+ inspect:()=>({mode:s.mode,stats:{...s.stats},sound:s.sound,volume,position:{x:s.x,y:s.y},interactions:s.interactions})
 };
 if(typeof window.IntersectionObserver==='function'){const io=new window.IntersectionObserver(entries=>{roomVisible=entries.some(x=>x.isIntersecting);if(roomVisible)paint(s.t)},{rootMargin:'100px'});io.observe(stage)}
 panel.classList.add('agi-pet-ready');canvas.hidden=false;setCareOpen(false);if(careToggle)careToggle.hidden=false;petFooter.hidden=false;
 soundButton.hidden=false;expandButton.hidden=false;
-env=environment();updateSound();updateUI(true);paint(s.t);start();
+mountAudioControls();env=environment();updateSound();updateUI(true);paint(s.t);start();
 })();

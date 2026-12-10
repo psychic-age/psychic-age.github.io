@@ -294,7 +294,7 @@ function voicedReply(reply){
 }
 function animate(name){if(window.AGIPet?.active)return;sprite.classList.remove('mew-hop','mew-working');void sprite.offsetWidth;sprite.classList.add(name)}
 const suggestionBox=mount.querySelector('.mew-suggestions');
-const defaultSuggestions=['잡담하자','캐릭터 창작실','밸런스 게임','세계관 퀴즈','흥미로운 기사 추천'];
+const defaultSuggestions=['잡담하자','대화 주제','캐릭터 창작실','랜덤 장면','밸런스 게임','세계관 퀴즈','흥미로운 기사 추천'];
 function setSuggestions(values){if(!suggestionBox)return;const list=values?.length?values:defaultSuggestions;suggestionBox.replaceChildren(...list.slice(0,5).map(q=>{const b=make('button','',q);b.type='button';b.dataset.mewQuestion=q;return b}))}
 function face(mood){if(window.AGIPet?.active)return;const stage=sprite.closest('.mew-stage');if(!stage)return;stage.dataset.mood=mood||'neutral';const b=stage.querySelector('.mew-chatballoon');if(b)b.textContent=mood==='playful'?'!':mood==='gentle'?'…':mood==='apology'?'?':'. . .'}
 function setBusy(v,preserve=false){send.disabled=v;status.textContent=v?'RESPONDING…':'ONLINE';if(window.AGIPet?.active){window.AGIPet.thinking(v,preserve);return}if(v)animate('mew-working');else sprite.classList.remove('mew-working')}

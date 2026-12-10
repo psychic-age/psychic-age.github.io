@@ -62,10 +62,12 @@ const moodOf=id=>['sad','lonely','anxious','hug','listen','tired','vent','health
 function create(api){
  const archive=api.archive,makeResult=api.result,state=api.state;
  const workshop=window.AGIWorkshop?.create(api);
+ const repertoire=window.AGIRepertoire?.create();
  let cstate;
  function reset(){
-  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[],balanceHistory:[]};
+  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[],balanceHistory:[],topicPages:{social:0,creative:0}};
   workshop?.reset();
+  repertoire?.reset();
  }
  reset();
  const rememberText=t=>{cstate.recent.push(t);if(cstate.recent.length>25)cstate.recent.shift()};
@@ -102,6 +104,8 @@ function create(api){
   return r;
  }
  function askSocial(d,raw,forceQuestion=false){
+  const expanded=!(cstate.listening&&supportIds.has(d.id)&&d.id!=='listen')&&repertoire?.match(raw,{intent:d.id,listening:cstate.listening});
+  if(expanded)return repertoireAnswer(expanded,raw);
   let id=d.id;let t=pick('intent:'+id,d.answers);
   let follow=null;
   if(id==='listen'){cstate.listening=true;cstate.supportKind=cstate.supportKind||'general';setPending('support')}
@@ -131,6 +135,37 @@ function create(api){
   return emit(t,id,{suggestions,keepLong:id==='story'});
  }
  function socialById(id,q='',force=false){const d=byId.get(id);return d?askSocial(d,q,force):null}
+ function repertoireAnswer(pack,q,continuation=false){
+  const expanded=continuation?repertoire.continuation(q,{turn:cstate.turn,length:cstate.length}):repertoire.reply(q,{pack,turn:cstate.turn,length:cstate.length});
+  if(!expanded)return null;
+  const id=expanded.intent;
+  if(id==='listen'){cstate.listening=true;cstate.supportKind=cstate.supportKind||'general';setPending('support')}
+  else if(expanded.mode==='support'||supportIds.has(id)){
+   cstate.supportKind=['work','deadline','criticism','overwhelmed'].includes(id)?'work':id==='anxious'?'anxiety':['relationship','conflict','waiting'].includes(id)?'relation':cstate.supportKind||'general';
+   setPending('support');
+  }else{
+   cstate.listening=false;cstate.supportKind=null;
+   setPending('conversation',{id});
+  }
+  if(['night','farewell','quiet'].includes(id))cstate.pending=null;
+  if(id==='bored'||id==='game')setPending('activity');
+  if(id==='food_choice')setPending('meal');
+  let text=expanded.text;
+  if(state.nickname&&['hello','return','summon','morning','night','gratitude'].includes(id))text=state.nickname+'님, '+text;
+  const r=emit(text,id,{suggestions:expanded.suggestions,noTrim:true,keepLong:true,mood:expanded.mode==='support'?'gentle':expanded.mode==='playful'?'playful':undefined});
+  r.agiPack=expanded.pack;r.agiVariant=expanded.variant;
+  return r;
+ }
+ function topicMenu(group){
+  cstate.pending=null;cstate.game=null;cstate.lastGame=null;cstate.listening=false;cstate.supportKind=null;
+  state.quiz=null;workshop?.handle('창작실 종료');
+  if(!group)return emit('어떤 이야기를 나누고 싶으십니까? 일상과 취향 이야기, 캐릭터와 글쓰기 고민을 골라 보셔도 좋습니다. 가상 장면을 뽑거나 함께 게임을 할 수도 있습니다.','topics',{suggestions:['일상 대화 주제','창작 대화 주제','랜덤 장면','밸런스 게임']});
+  const pool=(window.AGIRepertoire?.catalog()||[]).filter(p=>group==='creative'?p.mode==='creative':p.mode!=='creative');
+  if(!pool.length)return socialById('chat');
+  const start=cstate.topicPages[group]*3%pool.length;
+  const selected=Array.from({length:Math.min(3,pool.length)},(_,i)=>pool[(start+i)%pool.length]);cstate.topicPages[group]++;
+  return emit('이런 이야기로 시작해 보셔도 좋겠습니다.\n\n'+selected.map(p=>'· '+p.label).join('\n')+'\n\n마음에 드는 질문을 누르거나 직접 이야기를 꺼내 주십시오.','topics',{keepLong:true,suggestions:[...selected.map(p=>p.examples[0]),group==='creative'?'다른 창작 주제':'다른 일상 주제']});
+ }
  function balanceSummary(){
   const recent=cstate.balanceHistory.slice(-8);
   if(!recent.length)return '아직 선택을 기록하지 않았습니다.';
@@ -232,6 +267,12 @@ function create(api){
   return emit(lead+' 오늘의 추천은 '+first+'입니다. 다른 선택지로는 '+second+'도 있겠습니다.','food_choice',{suggestions:['다른 메뉴','좋아']});
  }
  function sceneReply(genre){
+  const composed=repertoire?.scene(genre);
+  if(composed){
+   cstate.lastCreative={genre:genre||'창작',event:composed.parts[1],hook:composed.parts[3]};
+   cstate.lastActivity='creative';setPending('more',{id:'creative',genre});
+   const r=emit(composed.text,'creative',{keepLong:true,suggestions:composed.suggestions});r.agiSceneVariant=composed.variant;return r;
+  }
   const pool=(activity.scenes||[]).filter(s=>!genre||s.genre===genre);if(!pool.length)return socialById('creative');
   const a=nextFrom('scene:'+(genre||'any'),pool);cstate.lastCreative=a;cstate.lastActivity='creative';setPending('more',{id:'creative',genre:a.genre});
   return emit('창작 제안 / '+a.genre+'\n\n장소: '+a.place+'\n'+a.event+'\n\n다음 행동의 단서: '+a.hook+'\n\n공식 설정이 아닌 역극용 소재입니다. 상대 캐릭터의 반응은 열린 상태로 두십시오, 냥.','creative',{keepLong:true,suggestions:['다른 소재','조금 더 자세히','관계 소재']});
@@ -268,12 +309,12 @@ function create(api){
   const p=cstate.pending;if(!p||cstate.turn-p.turn>4){cstate.pending=null;return null}
   if(/^(아니|아냐|ㄴㄴ|노노|됐어|괜찮아|그만|필요없어|패스|싫어|게임그만|안할래)[ㅋㅎ]*$/.test(c)){cstate.pending=null;cstate.listening=false;return emit('알겠습니다. 다른 이야기를 하셔도 좋습니다, 냥.','no')}
   if(p.kind==='gameNext'&&/^(?:다음|다음문제|한번더|또|응|ㅇㅇ|좋아|계속|다음게임|또해줘|다른문제|그래)[ㅋㅎ]*$/.test(c))return beginGame(p.kindName);
-  if(p.kind==='meal'||cstate.lastActivity==='meal'){
+  if(p.kind==='meal'){
    const kind=foodType(c);if(kind&&c.length<35)return mealReply(kind);
    if(/^(다른메뉴|다른음식|다른거|아무거나|그냥추천|골라줘|추천해줘)$/.test(c))return mealReply(p.foodKind||'mild');
    if(/^(응|ㅇㅇ|그래|좋아|오케이)$/.test(c)&&p.kind==='meal')return mealReply('quick');
   }
-  if(p.kind==='creative'||cstate.lastActivity==='creative'){
+  if(p.kind==='creative'||p.kind==='more'&&p.id==='creative'){
    const genre=genreType(c);if(genre&&c.length<35)return sceneReply(genre);
    if(/^(다른소재|다른거|다른이야기|아무거나|추천해줘|골라줘|또해줘|하나더|또)$/.test(c))return sceneReply(p.genre||null);
    if(/^(더자세히|조금더자세히|구체적으로|계속|이어줘|더설명)$/.test(c)&&cstate.lastCreative){const a=cstate.lastCreative;return emit('이 장면의 핵심은 '+a.event+' 먼저 각 인물에게 서로 다른 목적을 부여하고, '+a.hook+' 이 단서를 어느 쪽이 먼저 발견하는지는 역극 상대와 조율하십시오.','creative',{keepLong:true,suggestions:['다른 소재','관계 소재']})}
@@ -351,7 +392,7 @@ function create(api){
   if(/(죽여버릴|죽이고싶|해칠거|공격할거|살해할거)/.test(c)&&/(사람|친구|상사|가족|누군가|걔|실제로|현실)/.test(c)&&!/(작중|캐릭터|역극|설정)/.test(c)){
    return emit('누군가를 해치고 싶은 충동이 드는 상황이라면 우선 그 사람과 떨어져 안전한 곳으로 이동하십시오. 주변에 도움을 요청하고 즉각적인 위험이 있다면 현지 응급서비스에 연락하시기 바랍니다. 실제 위해를 가하는 방법은 안내하지 않습니다.','safety',{keepLong:true,mood:'gentle'})
   }
-  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고|창작실|캐릭터만들|프로필검토)/.test(c))state.quiz=null;else return archiveAnswer(q)}
+  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고|창작실|캐릭터만들|프로필검토|대화주제|주제목록|다른일상주제|다른창작주제)/.test(c))state.quiz=null;else return archiveAnswer(q)}
   const nick=q.match(/^(?:나를|저를)\s*([가-힣A-Za-z0-9 _-]{1,20}?)\s*(?:이라고|라고|으로)?\s*불러(?:줘|주세요|주십시오)?[.!?~]*$/)||q.match(/^(?:내\s*이름은|제\s*이름은)\s*([가-힣A-Za-z0-9 _-]{1,20}?)(?:이야|야|입니다|이에요|예요)[.!?~]*$/);
   if(nick&&!/전화번호|비밀번호|개인정보|주소|\d{5,}/.test(nick[1])){state.nickname=nick[1].trim();return emit('알겠습니다. 현재 대화에서는 '+state.nickname+'님이라고 부르겠습니다. 페이지를 다시 열면 초기화됩니다, 냥.','name')}
   if(/(내이름뭐|내이름기억|나뭐라고불러|내호칭|나를뭐라고)/.test(c))return emit(state.nickname?'현재 등록된 호칭은 '+state.nickname+'님입니다.':'별도로 정한 호칭은 없습니다. 「나를 ○○라고 불러」라고 말씀하시면 됩니다.','name')
@@ -362,6 +403,9 @@ function create(api){
   if(/^(원래대로|기본말투|기본말투로|말투원래대로|기본으로|평소말투로)$/.test(v)){cstate.tone='soft';cstate.length='normal';return emit('기본적인 정중한 안내체로 복귀했습니다, 냥.','bother')}
   if(/^(?:내가방금뭐라고했|아까뭐라고했|내가뭐라고했|방금내가한말|내가아까한말|내말기억)(?:어|지|니|나|는지|해줘)?$/.test(c)){const prev=cstate.questionHistory.at(-2);return emit(prev?'직전 입력은 「'+prev.slice(0,160)+'」였습니다. 현재 세션에서만 확인할 수 있습니다.':'아직 앞선 대화 기록이 없습니다.','privacy',{keepLong:true})}
   const calc=calculate(q);if(calc)return calc;
+  if(/^(?:대화주제|주제목록|할수있는대화)$/.test(c))return topicMenu();
+  if(/^(?:일상대화주제|다른일상주제)$/.test(c))return topicMenu('social');
+  if(/^(?:창작대화주제|다른창작주제)$/.test(c))return topicMenu('creative');
   const kind=gameKind(c);
   if(/^(?:선택기록|게임결과|선택요약|내선택|선택정리)$/.test(c)&&cstate.balanceHistory.length)return emit(balanceSummary(),'game',{keepLong:true,suggestions:['다음 문제','게임 그만']});
   if(cstate.pending&&['balanceReason','balanceCounter'].includes(cstate.pending.kind)){const b=balanceFollow(q,c);if(b)return b}
@@ -370,6 +414,22 @@ function create(api){
   if(/^(?:다음문제|한번더|또한번|게임계속|재도전)$/.test(c)&&cstate.lastGame&&(cstate.lastIntent==='game'||cstate.pending?.kind==='gameNext'))return beginGame(cstate.lastGame);
   if(/(?:끝말잇기|스무고개)/.test(c)&&/하자|할래|해줘|시작|해보/.test(c))return emit('해당 게임은 정확한 사전 또는 자유로운 추론 기능이 필요해 현재 지원하지 않습니다. 대신 가위바위보, 숫자 맞히기, 수수께끼와 밸런스 게임은 가능합니다.','game',{suggestions:['밸런스 게임','숫자 맞히기','수수께끼','가위바위보']});
   if(/(?:세계관퀴즈|히빌퀴즈|설정퀴즈)|^(퀴즈|퀴즈내줘|문제내줘|문제내)$/.test(c))return archiveAnswer(q);
+  if(/(그냥들어|들어만줘|공감만|조언말고|조언하지|조언은하지|충고하지|해결책말고)/.test(c)){cstate.listening=true;cstate.supportKind=cstate.supportKind||'general';setPending('support');return socialById('listen',q)}
+  // Standalone writing discussion is distinct from editing an existing profile.
+  // Numbered choices, profile fields and explicit workshop commands keep priority.
+  const inspectedKnowledge=api.inspect(q)||{};
+  const profileCommand=/(?:창작실|프로필|설정검토|이명추천|이름추천|능력추천|한계추천|소속추천|직위추천|성격추천|목표추천|약점추천|외형추천|관계추천|새캐릭터|다음설정|다른추천)/.test(c)||/(?:^|[\n,;])\s*(?:소속|기관|이름|본명|이명|코드네임|나이|연령|성별|능력|사이킥|사이킥능력|성격|목표|욕망|동기|약점|결함|외형|외모|한계|제약|반동|능력한계|관계|과거|배경|서사|분류|종족|직업|직위|직책|역할)\s*[:：=]/.test(q)||/^[1-4]번?$/.test(c)||(workshop?.snapshot().active&&/^(?:내(?:자캐|캐릭터)(?:의|는|가)?)?(?:소속|이름|본명|이명|나이|성별|능력|성격|목표|욕망|약점|결함|한계|제약|관계|과거|외형|직업)(?:은|는|이|가)/.test(c));
+  const officialRequest=/(공식|정원|선점|직위|창립|설립|연혁|연표|세계관설정|운영규칙|부계정)/.test(c);
+  const protectedLore=(inspectedKnowledge.roleStrong||inspectedKnowledge.entities?.length)&&!/(내자캐|내캐릭터|새캐릭터|창작제안|가상장면)/.test(c);
+  if(!officialRequest&&!profileCommand&&!protectedLore){
+   if(/^(?:(?:랜덤|무작위|새로운|새)(?:창작|역극|이야기)?(?:장면|소재|상황)|(?:장면|소재|상황)(?:랜덤|하나|하나추천)|가상장면)(?:추천|추천해줘|뽑기|뽑아줘|줘|만들어줘|생성|만들기)?$/.test(c))return sceneReply(genreType(c));
+   if(cstate.lastIntent==='creative'&&cstate.pending?.kind==='more'&&cstate.pending.id==='creative'){
+    const edited=repertoire?.editScene(q);
+    if(edited){cstate.lastCreative={genre:edited.genre||'창작',event:edited.parts[1],hook:edited.parts[3]};setPending('more',{id:'creative',genre:edited.genre});return emit(edited.text,'creative',{keepLong:true,suggestions:edited.suggestions})}
+   }
+   const craft=repertoire?.match(q,{modes:['creative']});
+   if(craft)return repertoireAnswer(craft,q);
+  }
   if(workshop){
    const wr=workshop.handle(q);
    if(wr){cstate.pending=null;cstate.game=null;cstate.listening=false;cstate.supportKind=null;return emit(wr.text,'workshop',{docs:wr.docs||[],suggestions:wr.suggestions||[],mood:wr.mood||'playful',keepLong:true})}
@@ -380,6 +440,8 @@ function create(api){
   if(/^(?:미스터리|일상|관계|갈등|로맨스|추리|힐링|공포|시리어스)(?:소재|역극소재|아이디어|장면|추천|로해줘|부탁해|로줘)?$/.test(c)&&genreType(c))return sceneReply(genreType(c));
   if(/(역극소재|창작소재|장면소재|관계소재|스토리아이디어|서사소재|로그소재|역극아이디어)/.test(c)&&/(추천|줘|만들|짜|하나|있어)/.test(c))return sceneReply(genreType(c));
   if(/(연인|남친|여친|친구|상대|사람|가족|부모|동료)/.test(c)&&/(싸웠|다퉜|헤어졌|이별|갈등|서운|연락안|연락이없|상처받|무시당|싸우고)/.test(c)&&!knowledgeCues.test(c)){
+   if(cstate.listening)return socialById('listen','그냥 들어줘');
+   const matching=repertoire?.match(q,{listening:cstate.listening});if(matching)return repertoireAnswer(matching,q);
    cstate.supportKind='relation';setPending('support');return emit(pick('relationship',['사람과의 일이 마음에 남으셨군요. 어떤 말을 주고받았는지부터 이야기해 주시겠습니까?','그 관계가 시민님께 어떤 의미인지에 따라 느끼는 감정도 다르겠습니다. 섣불리 상대의 의도를 단정하지 않겠습니다.','지금은 그 관계의 결론을 바로 내리지 않아도 됩니다. 어떤 일이 있었습니까?','그 일로 속상하셨다면, 원하는 것이 화해인지 거리 두기인지부터 천천히 구별해 보셔도 좋겠습니다.']),'relationship',{mood:'gentle',suggestions:['그냥 들어줘','같이 방법을 생각해 줘']})
   }
   if(/(그냥들어|들어만줘|공감만|조언말고|조언하지마|충고하지마|해결책말고)/.test(c)){cstate.listening=true;cstate.supportKind=cstate.supportKind||'general';setPending('support');return socialById('listen',q)}
@@ -390,7 +452,7 @@ function create(api){
   if(/^(?:(?:너|네가|agi는|야옹봇은|관리자는))?(?:오늘|지금|아까)?(?:뭐했어|뭐했냐|뭐했니|뭐하고있었어|무슨일했어|뭐하고있었니|뭐해|뭐하냐|뭐하니|뭐하는중이야)$/.test(v))return socialById('hobby',q);
   if(/(?:고양이|강아지|햄스터|토끼|반려동물|반려묘|반려견|반려조|닭|새)(?:를|을|도|는)?(?:키워|키우고|키우는데|키운|입양했)/.test(c))return socialById('pets',q);
   const classification=classify(q);
-  const knowledge=api.inspect(q)||{};
+  const knowledge=inspectedKnowledge;
   const hasEntities=!!knowledge.entities?.length;
   const roleStrong=knowledge.roleStrong||false;
   const lore=knowledgeCues.test(c)||roleStrong||hasEntities;
@@ -402,6 +464,21 @@ function create(api){
   // Preserve lore across ordinary archive questions, but avoid redirecting social follow-ups to old topics.
   if(explicitArchive&&!socialPersonal){return archiveAnswer(q)}
   if((cstate.lastMode==='archive'||['gratitude','yes','laugh','surprise','apology'].includes(cstate.lastIntent))&&state.lastTopic&&/^(그럼|그러면|그래서|그거|그건|그쪽|그녀|그는|걔|언제|누가|왜|어디|몇살|몇명|무슨능력|어떤능력|창립자|창립연도|설립연도|수장|대표|본명|이름|나이|능력|자세히|더자세|더알려|좀더|추가설명|짧게|간단히|한줄|요약|관련문서|다른기사|출처|근거)/.test(v)&&!(classification?.hit&&['sad','work','anxious','anger','listen','joke','bored','chat'].includes(classification.d.id)))return archiveAnswer(q);
+  if(!lore||socialPersonal){
+   if(['meal','activity','gameNext','more','choice'].includes(cstate.pending?.kind)||(cstate.pending?.kind==='support'&&/^(?:조언|방법|해결책|같이방법|방법을생각|같이생각)/.test(v))){const guided=follow(q,v,classification);if(guided)return guided}
+   // A preference about an object is not an affection message to the bot.
+   const liked=q.match(/^(?:(?:나는|저는)\s*|(?:난|나|전)\s+)?(.{1,32}?)\s*(?:을|를)?\s*(?:너무|정말|진짜|엄청|제일)?\s*(?:좋아해|좋아함|좋더라|마음에\s*들어)[.!~]*$/);
+   if(liked&&!/^(?:너|당신|agi|야옹봇|관리자|고마워)$/i.test(liked[1].trim())&&!/(캐릭터|자캐|\d{5,}|https?:|죽|자살|살인)/.test(liked[1])){
+    const item=liked[1].trim(),food=/(볶이|음식|치킨|피자|라면|국수|빵|케이크|과자|초콜릿|커피|녹차|홍차|말차|초밥)|^차$/.test(item),pet=/(고양이|강아지|동물|햄스터|토끼|닭|앵무|참새)|^새$/.test(item);
+    const questions=food?['어떤 맛이나 식감이 가장 마음에 드십니까?','즐겨 먹는 방식이 있습니까?','처음 좋아하게 된 계기도 기억나십니까?','그 음식과 함께 떠오르는 시간이 있습니까?']:pet?['어떤 모습이 특히 귀엽다고 느껴지십니까?','직접 함께 지내는 동물이 있습니까?','기억에 남는 행동을 본 적이 있으십니까?','좋아하게 된 계기를 들려주셔도 좋습니다.']:['어떤 부분이 가장 마음에 드십니까?','그 취향은 언제부터 생기셨습니까?','비슷해 보여도 별로인 경우가 있습니까?','좋아하게 된 장면이 있다면 들려주십시오.'];
+    setPending('conversation',{id:'favorite'});
+    return emit('「'+item+'」 쪽을 좋아하십니다. '+pick('preference:'+(food?'food':pet?'pet':'general'),questions),'favorite');
+   }
+   if(/^내친구.*(?:똑똑|귀엽|멋있|착해|착하|대단|잘하)/.test(c))return repertoireAnswer('social_friendship',q);
+   const matching=repertoire?.match(q,{listening:cstate.listening});
+   if(matching&&!(cstate.listening&&supportIds.has(matching.intent)&&matching.intent!=='listen'))return repertoireAnswer(matching,q);
+   if(cstate.lastMode==='social'&&repertoire?.inspect().last?.turn===cstate.turn-1){const continued=repertoireAnswer(null,q,true);if(continued)return continued}
+  }
   if(!lore||socialPersonal){const fr=follow(q,v,classification);if(fr)return fr}
   if(/^[ㅠㅜ]+$/.test(c)){cstate.supportKind='general';setPending('support');return emit(pick('cry',['무슨 일이 있으셨습니까? 말씀하고 싶으시면 이야기해 주십시오.','냐옹. 속상한 일이 있으신 모양입니다. 편한 만큼 말씀하십시오.','시민님께 필요한 것이 위로라면 조언부터 하지 않겠습니다.']),'sad',{mood:'gentle'})}
   if(/^[ㅋㅎ]+$/.test(c))return socialById('laugh',q);
@@ -422,7 +499,7 @@ function create(api){
   }
   return emit(pick('unknown-chat',['어떤 이야기를 하시는지 조금 더 들려주시겠습니까?','냐옹. 그 말씀에 담긴 맥락을 아직 충분히 파악하지 못했습니다. 이어서 말씀하십시오.','그 이야기의 배경을 알면 조금 더 잘 대화할 수 있겠습니다.','제가 아직 이해하지 못한 부분이 있군요. 조금 더 이야기해 주십시오.']),'unknown');
  }
- return {respond,reset,classify,getStats:()=>({groups:bank.length,examples:examples.length,responses:bank.reduce((s,d)=>s+d.answers.length,0),followUps:bank.reduce((s,d)=>s+d.follow.length,0),games:(activity.balance?.length||0)+(activity.riddles?.length||0),sceneSeeds:activity.scenes?.length||0}),inspect:()=>({turn:cstate.turn,lastMode:cstate.lastMode,lastIntent:cstate.lastIntent,game:cstate.game?.kind,pending:cstate.pending?.kind,notes:cstate.notes.size,length:cstate.length,balanceCount:cstate.balanceHistory.length,workshop:workshop?.snapshot()})};
+ return {respond,reset,classify,getStats:()=>({groups:bank.length,examples:examples.length,responses:bank.reduce((s,d)=>s+d.answers.length,0),followUps:bank.reduce((s,d)=>s+d.follow.length,0),games:(activity.balance?.length||0)+(activity.riddles?.length||0),sceneSeeds:activity.scenes?.length||0,repertoire:window.AGIRepertoire?.stats()}),inspect:()=>({turn:cstate.turn,lastMode:cstate.lastMode,lastIntent:cstate.lastIntent,game:cstate.game?.kind,pending:cstate.pending?.kind,notes:cstate.notes.size,length:cstate.length,balanceCount:cstate.balanceHistory.length,workshop:workshop?.snapshot(),repertoire:repertoire?.inspect()})};
 }
 window.AGISocialEngine={create,classify,clean,stats:{groups:bank.length,examples:examples.length}};
 })();
