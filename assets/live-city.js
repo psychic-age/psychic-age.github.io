@@ -75,7 +75,7 @@ function apply(){
  frame.dataset.season=season;frame.dataset.phase=phase;frame.dataset.weather=weather;
  const cityWeather=live?weatherNames[weather]:'기상 정보 미수신';
  const temperature=live&&Number.isFinite(current.temperature_2m)?' · '+Math.round(current.temperature_2m)+'°C':'';
- summary.textContent='서울 '+clock.time+' · '+seasonNames[season]+' · '+phaseNames[phase]+' · '+cityWeather+temperature;
+ summary.textContent=clock.time+' · '+seasonNames[season]+' · '+phaseNames[phase]+' · '+cityWeather+temperature;
  status.textContent=live?'기상 데이터: Open-Meteo':'기상 연결 불가 · 시간·계절 연출';
  frame.setAttribute('aria-label','크로스 시티 풍경. '+summary.textContent+'. 클릭하면 반응하고 좌우로 드래그할 수 있습니다.');
  if(signature!==lastSignature){
