@@ -149,22 +149,6 @@ const profiles=[
 ];
 const extension={force:[90,32,4,2],atlas:[96,15,5,3],asylum:[86,43,4,1],enterprise:[83,39,4,2],arc:[39,16,2,3],velvet:[40,56,3,2],nemesis:[81,12,3,3]};
 for(const p of profiles){const [a,b,c,d]=extension[p.id];p.target.push(a,b);p.weight.push(c,d)}
-profiles.push(
- {id:'civilian',name:'시민',en:'CIVILIAN',color:'#748957',title:'거대한 시대를 살아가는 한 사람',type:'도시 생활권의 일반 시민 · 비기관 중심',
- target:[67,66,27,48,17,43,61,43,45,47,48,27,16,94],weight:[3,2,2,1,4,1,2,1,1,1,1,2,5,6],
- desc:'크로스 시티에서 집과 직장, 관계와 일상을 꾸리는 인물입니다. 특별한 기관의 일원이 아니라도 각성과 괴이화의 시대를 직접 살아가는 시민은 세계관의 중요한 주체입니다. 비각성자뿐 아니라 일상생활을 영위하는 각성자와 뮤턴트의 이야기 역시 운영 규정에 따라 검토할 수 있습니다.',
- work:'학교·상점·공공시설·가정·회사 등 일상 생활을 중심으로 한 직업과 지역 공동체 서사.',
- tension:'도시 전체를 뒤흔드는 뉴스가 오늘의 근무, 가족의 귀가, 월세, 치료비 같은 구체적인 문제로 다가올 때 서사가 시작됩니다.',
- hook:'어느 날 평범한 하루가 깨졌다면, 가장 먼저 되찾고 싶은 일상은 무엇입니까?',
- roles:[['학생 / 교육 종사자','학교, 배움과 성장, 동네 인연',['inquiry','everyday']],['일반 직장인 / 공공서비스 종사자','일터와 시민의 구체적인 생활',['law','everyday']],['자영업자 / 상점 직원','생활 상권과 단골의 관계',['market','network']],['문화·예술 종사자','일상의 감각과 도시 문화',['culture','everyday']]]},
- {id:'unaffiliated',name:'무소속',en:'UNAFFILIATED',color:'#72798f',title:'어느 깃발 아래에도 서지 않는 사람',type:'독립 활동 · 공식 기관 비소속',
- target:[53,40,29,27,49,55,45,43,96,65,39,39,9,30],weight:[2,2,1,3,2,2,1,1,5,2,1,2,6,4],
- desc:'특정 조직에 지속적으로 귀속되지 않고 스스로 활동 범위와 관계를 정하는 인물입니다. 무소속은 악역이나 불법 활동을 뜻하지 않습니다. 합법적인 독립 전문가, 은퇴자, 자발적 봉사자, 개인적인 목적을 가진 여행자 등 여러 방향이 열려 있습니다.',
- work:'개인 프로젝트, 독립적인 전문 활동, 임시 협력, 생활권을 넘나드는 관계와 개인적 목표.',
- tension:'자유는 보호와 자원을 자동으로 제공하지 않습니다. 자신을 도와준 사람에게 책임을 느끼기 시작할 때, 혼자서 모든 일을 결정할 수 있는 삶은 흔들립니다.',
- hook:'조직의 간섭이 싫은 것인지, 소속을 잃어본 경험이 두려운 것인지, 혹은 아직 머물 곳을 만나지 못한 것인지 생각해 보세요.',
- roles:[['독립 연구자 / 기록자','개인적인 탐구와 기록',['inquiry','autonomy']],['프리랜서 기술자 / 예술가','전문 분야와 자유로운 활동',['autonomy','culture']],['독립 자원봉사자 / 보호자','개인이 선택한 관계와 돌봄',['care','autonomy']],['은퇴자 / 유랑자','과거의 소속과 현재의 자유',['autonomy','security']]]}
-);
 const dossier={
  force:{
  motive:'누군가가 안심하고 살아갈 수 있는 도시, 혹은 그 도시에 자신의 이름이 남는 미래를 원합니다. 두 욕망이 동시에 존재해도 모순은 아닙니다.',
@@ -229,24 +213,6 @@ const dossier={
  scene:'예전에 자신을 잘 알았던 인물이 지금의 신념을 이해하지 못한다고 말합니다. 캐릭터가 그 관계를 어떻게 받아들이는지에 집중해 보세요.',
  arc:'의심과 확신이 반복되거나 자신이 내세운 신념과 실제로 아끼는 사람 사이에서 모순을 발견하는 서사가 어울립니다.',
  questions:['현재의 신념을 품기 전에는 어떤 사람이었는가?','신념과 개인적 애착이 어긋난다면 무엇을 잃을 수 있는가?','자신을 바라보는 타인의 정의에 동의하는가?']},
- civilian:{
- motive:'안정된 생활과 관계가 특별한 대의만큼 소중하다는 생각을 가진 인물입니다. 시민이라고 해서 사건에 무관심하거나 능력이 없다는 의미는 아닙니다.',
- strength:'세계관의 변화를 가장 구체적으로 보여줄 수 있습니다. 같은 도시의 뉴스도 학생과 자영업자, 환자와 공공서비스 종사자에게 전혀 다르게 다가옵니다.',
- blind:'평범한 일상을 지키고 싶다는 욕망과 주변의 어려움에 개입하려는 마음 사이에서 선택을 해야 할 수 있습니다. 시민이라는 분류를 수동성으로만 표현할 필요는 없습니다.',
- relation:'가족, 동료, 이웃, 단골손님, 학교 친구, 통근 중 마주치는 사람. 생활 반경이 겹치는 작은 접점이 관계의 출발점이 됩니다.',
- day:'출근, 장보기, 통학, 식사, 치료 예약, 휴일 산책. 도시의 거대한 변화가 개인의 하루에 남긴 구체적인 흔적을 묘사할 수 있습니다.',
- scene:'평소 방문하던 상점이 문을 닫은 날, 그곳에서만 만나던 사람의 안부가 궁금해집니다. 거대 사건이 아닌 작은 생활의 변화부터 이야기를 시작해 보세요.',
- arc:'안정적인 생활을 지켜 나가면서 공동체와 맺는 관계가 깊어지고, 스스로 중요하다고 여기는 평범함의 정의가 달라질 수 있습니다.',
- questions:['일상이 무너졌을 때 가장 그리워할 것은 무엇인가?','거대 기관에 대해 어떤 경험을 가지고 있는가?','그저 시민으로 남기를 선택한 이유가 있는가?']},
- unaffiliated:{
- motive:'누구와 협력할지, 어디에 머물지, 어떤 목표를 선택할지 자신의 재량을 유지하고 싶어 합니다. 독립적인 삶의 방식은 선악과 별개의 선택입니다.',
- strength:'여러 생활권과 인물에 자연스럽게 닿을 수 있는 자유로움, 자신의 전문성, 소속 없이도 유지하는 개인적 신념이 강점입니다.',
- blind:'자율성을 지나치게 중시하면 도움을 요청하기 어렵고, 약속을 맺는 일이 자유를 잃는 것처럼 느껴질 수 있습니다. 독립이 반드시 외로움일 필요는 없습니다.',
- relation:'임시 동료, 다른 기관에 속한 친구, 오랜 고객, 한동안 함께 지내는 사람. 직위보다 개인적 선택을 바탕으로 관계가 형성됩니다.',
- day:'개인 업무, 이동, 프로젝트, 자신이 정한 일정, 다음에 머물 장소를 고르는 일. 아무런 사건 없이 혼자 보내는 시간도 정체성의 일부입니다.',
- scene:'어느 기관에서 장기적으로 협력하자는 제안을 받습니다. 거절하면 잃을 것과 받아들이면 바뀔 생활을 생각하며 답변을 미룹니다.',
- arc:'어디에도 속하지 않겠다는 태도가 자발적인 유대를 받아들이는 방향으로 변하거나 자기만의 독립적인 삶을 더 분명하게 정립할 수 있습니다.',
- questions:['독립을 선택한 이유는 무엇인가?','누구에게는 자신의 재량을 양보할 수 있는가?','조직에 들어가지 않고도 지킬 수 있는 약속은 무엇인가?']}
 };
 const alignments={
  LG:['질서 선','LAWFUL GOOD','책임 있는 보호자','정당한 규칙과 타인의 권리를 함께 중시합니다. 개인의 감정에 따라 의무를 바꾸기보다 모두가 납득할 수 있는 기준으로 사람을 보호하고자 합니다.','규칙을 지키는 것과 부당한 상황에 맞서는 일이 충돌할 때 고민이 깊어집니다. 원칙을 유지한다는 이유로 타인의 고통을 외면하지 않는지 살펴보세요.','약속과 책임을 중시합니다. 친밀한 사람의 잘못도 모른 체하기 어려운 만큼 관계에서 엄격하게 보일 수 있습니다.'],
@@ -268,11 +234,9 @@ const combinations={
  arc:['연합 밖의 법과 별개로 자신의 일관된 윤리 원칙을 지키는 인물','연합의 이해관계 속에서도 타인의 권리를 존중하려는 인물','공식 제도를 거부하면서도 타인의 자유를 중시하는 인물','독립 연합 안에서 자신만의 약속과 규율을 유지하는 인물','서로 다른 빌런의 명분을 맥락에 따라 받아들이는 인물','개인적 재량을 중시하며 필요할 때 협력하는 인물','개인적인 규칙과 타인에 대한 이기적 태도가 공존하는 인물','연합에 대한 필요와 개인적 이익이 중심인 인물','연합의 공동 이해와 자신의 무제한적 욕망이 충돌하는 인물'],
  velvet:['관계와 생계를 책임지면서 개인적인 원칙을 지키는 인물','화려한 상권에서 일하면서 동료의 삶에도 마음을 쓰는 인물','사람이 자유롭게 표현하고 살아갈 수 있는 공간을 중시하는 인물','자신의 직업적 약속과 운영 기준을 일관되게 유지하는 인물','취향과 생계, 사적인 관계의 경계를 조절하는 인물','자유로운 문화와 개인적 경험을 추구하는 인물','정해진 거래와 사적인 이기심이 공존하는 인물','친밀함과 자신의 이익 사이에서 관계를 다시 정의하는 인물','자기 욕망과 타인의 자유 사이의 불균형이 드러나는 인물'],
  nemesis:['기존 세계에 대한 불신과 자신만의 윤리 원칙이 공존하는 예외적 해석','신념과 타인에 대한 배려의 충돌을 탐구하는 예외적 해석','급진적인 신념과 타인의 자유 사이의 모순을 탐구하는 예외적 해석','일관된 신념을 지니되 도덕적 평가에 쉽게 동의하지 않는 인물','절대적 신념과 현실적 균형 사이에서 흔들리는 인물','공통 신념과 자신의 독립적 판단을 동시에 고민하는 인물','강한 규범을 지니면서도 타인의 권리를 외면하는 인물','이념적 정체성과 사적인 욕망이 복잡하게 겹치는 인물','신념을 내세우지만 자기 욕망과 타인의 자유가 충돌하는 인물'],
- civilian:['일상적인 약속과 공동체의 권리를 중시하는 시민','직함이나 능력에 상관없이 주변 사람의 삶에 마음을 쓰는 시민','평범한 일상 속에서도 개인의 자유와 권리를 중시하는 시민','역할과 생활 규칙에 충실한 시민','안정된 일상과 개인적 선택 사이에 균형을 찾는 시민','평범한 직업을 지녔지만 생활 방식은 자유로운 시민','일상의 일관된 규칙과 자기중심적 태도가 공존하는 시민','평범한 삶의 외형과 이기적 가치관이 함께 있는 시민','정착한 생활과 타인에 대한 배려 부족 사이의 모순을 지닌 시민'],
- unaffiliated:['어느 기관에도 속하지 않으면서 스스로의 약속과 윤리를 지키는 인물','독립적인 활동을 통해 타인의 삶을 돕는 인물','독립성과 타인의 자유를 모두 중시하는 인물','공식 소속 없이 일관된 개인적 규율을 지키는 인물','독립적 생활 속에서 관계와 개인의 필요를 조율하는 인물','필요할 때만 협력하고 스스로 선택한 삶을 사는 인물','공식 소속은 없지만 자기만의 엄격한 규율과 이기심을 지닌 인물','개인적 목적과 독립을 우선하는 인물','어느 소속도 원하지 않으며 타인의 선택과 자신의 욕망이 충돌하는 인물']
 };
 const alignmentOrder=['LG','NG','CG','LN','TN','CN','LE','NE','CE'];
-function affiliationLink(id){return id==='nemesis'?'timeline-news-nemesis-statement':id==='civilian'||id==='unaffiliated'?'city-overview':id}
+function affiliationLink(id){return id==='nemesis'?'timeline-news-nemesis-statement':id}
 function alignmentScore(answers){
  const avg=k=>{const a=items.map((q,i)=>q[0]===k?(q[1]===1?answers[i]-1:5-answers[i])*25:null).filter(v=>v!==null);return a.reduce((n,v)=>n+v,0)/a.length};
  const law=avg('alignLaw'),good=avg('alignGood');
@@ -331,8 +295,6 @@ function pixelScene(p,alignment){
  arc:['#2a1823','#693243','#b96274','#efb2a9'],
  velvet:['#28132e','#763c82','#ec70bd','#ffe0ee'],
  nemesis:['#38271b','#87552e','#e0a74d','#fff2b9'],
- civilian:['#283a36','#697f64','#b2bf8c','#fff0c5'],
- unaffiliated:['#252b3c','#535f83','#9ba8c5','#e7ecf9']
  }[p.id];
  const [sky,base,light,bright]=palette;
  const a=[],R=(x,y,w,h,c)=>a.push('<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'),P=(d,c)=>a.push('<path d="'+d+'" fill="'+c+'"/>');
@@ -367,13 +329,6 @@ function pixelScene(p,alignment){
    P('M56 10h48v7h10v10h8v25h-8v10h-10v7H56v-7H46V52h-8V27h8V17h10z',light);
    P('M60 15h40v8h10v28h-10v9H60v-9H50V23h10z',sky);
    R(0,58,160,14,base);P('M76 20h8v10h10v8H84v10h-8V38H66v-8h10z',bright);R(18,58,22,13,sky);R(120,56,23,15,sky);R(0,77,160,1,light);person(76,62,base);break;
- case 'civilian':
-   building(4,31,38,40,base,bright);building(46,38,34,34,base,bright);building(85,26,34,46,base,bright);building(124,43,32,29,base,bright);
-   R(48,55,30,5,light);for(let i=49;i<77;i+=6)R(i,55,3,5,bright);R(49,62,10,9,sky);R(66,62,10,9,bright);
-   R(10,63,13,7,light);R(115,63,5,9,base);R(109,52,17,12,light);R(132,65,21,3,bright);person(30,64,light);person(82,62,base);person(100,66,bright);break;
- default:
-   building(4,28,28,44,base,light);building(131,32,25,40,base,light);R(34,48,93,18,base);R(36,46,89,3,bright);R(40,51,83,10,sky);
-   for(let i=43;i<122;i+=13)R(i,53,9,6,light);R(0,66,160,3,light);R(16,75,128,2,base);R(76,31,8,14,bright);R(79,22,2,9,light);R(67,38,26,3,bright);person(76,63,bright);break;
  }
  // Staggered foreground paving, small stars, and an independent alignment symbol.
  for(let i=0;i<10;i++)R(i*17,86,8,1,base);
@@ -407,11 +362,11 @@ function render(container){
  style();const root=E('section','fa-archive');container.append(root);let state=load();
  function set(screen,page=state.page){state.screen=screen;state.page=page;save(state);draw(true)}
  function reset(){state={answers:Array(items.length).fill(null),page:0,screen:'quiz'};clear();save(state);draw(true)}
- function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.1'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
+ function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.2'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
  function intro(){
  const h=header('소속 성향 검사','PSYCHIC AGE · 신규 캐릭터 소속 탐색 프로그램');
- const chips=E('div','fa-chipline');['72 문항','14 소속 성향 지표','2 정렬 축','9 소속 × 9 정렬','약 12–18분'].forEach(t=>chips.append(E('span','fa-chip',t)));h.append(chips);
- const p=E('div','fa-panel');p.append(E('h3','','어디에 속하고 싶습니까?'),E('p','','소속과 정렬을 독립적으로 판정합니다. 포스의 질서 악, 아크의 혼돈 선, 시민의 완전 중립처럼 어느 소속에도 아홉 정렬이 가능합니다. 81가지 조합을 바탕으로 캐릭터의 관계, 일상, 직업과 갈등을 살펴봅니다.'),E('p','','캐릭터의 입장에서 응답해 주십시오. 아직 캐릭터가 없다면 자신이 창작하고 싶은 인물의 입장에서 답해도 좋습니다. 정답은 없으며 이상적인 답보다 실제로 선택할 답을 골라 주세요.'));root.append(p);
+ const chips=E('div','fa-chipline');['72 문항','14 소속 성향 지표','2 정렬 축','7 소속 × 9 정렬','약 12–18분'].forEach(t=>chips.append(E('span','fa-chip',t)));h.append(chips);
+ const p=E('div','fa-panel');p.append(E('h3','','어디에 속하고 싶습니까?'),E('p','','소속과 정렬을 독립적으로 판정합니다. 포스의 질서 악, 아크의 혼돈 선, 어사일럼의 완전 중립처럼 어느 소속에도 아홉 정렬이 가능합니다. 63가지 조합을 바탕으로 캐릭터의 관계, 일상, 직업과 갈등을 살펴봅니다.'),E('p','','캐릭터의 입장에서 응답해 주십시오. 아직 캐릭터가 없다면 자신이 창작하고 싶은 인물의 입장에서 답해도 좋습니다. 정답은 없으며 이상적인 답보다 실제로 선택할 답을 골라 주세요.'));root.append(p);
  const grid=E('div','fa-intro-grid');for(const profile of profiles){const n=E('div','fa-mini');n.style.borderLeft='4px solid '+profile.color;n.append(E('b','',profile.name+' / '+profile.en),E('span','',profile.type));grid.append(n)}root.append(grid);
  root.append(E('p','fa-muted','결과는 세계관 기반 창작 보조 도구이며 심리학적으로 검증된 검사가 아닙니다. 소속 승인·선점·연령·종족·능력 조건을 판정하지 않습니다. 응답은 현재 브라우저에만 저장되며 서버로 전송하지 않습니다.'));
  const actions=E('div','fa-actions');if(state.answers.some(valid))actions.append(btn('이어서 검사하기',()=>set(state.answers.every(valid)?'result':'quiz',state.page),'fa-btn fa-primary'),btn('처음부터 시작',()=>{if(confirm('기존 응답을 지우고 처음부터 시작할까요?'))reset()}));else actions.append(btn('검사 시작 →',reset,'fa-btn fa-primary'));actions.append(link('guide','← 참가 안내'));root.append(actions)
@@ -468,22 +423,22 @@ function render(container){
  const scoreAxes=E('div','fa-score-axes');scoreAxes.append(axisBox('일관된 규율','혼돈','질서',alignment.law),axisBox('타인의 권리 존중','악','선',alignment.good));alignPanel.append(scoreAxes,E('h3','','가치관에서 발생하는 갈등'),E('p','',a[4]),E('h3','','관계와 애착'),E('p','',a[5]),E('p','fa-muted','정렬은 기관의 법적 지위나 개인의 직업으로 판단하지 않습니다. 질서는 연방정부에 대한 충성이 아니라 규범의 일관성을 뜻하며, 선악은 허구 인물의 타인에 대한 태도를 기준으로 합니다.'));
  if(p.id==='nemesis')alignPanel.append(E('p','fa-warning','네메시스는 공개적으로 악을 표방하는 세력입니다. 다른 정렬 결과는 예외적인 캐릭터 해석의 가능성일 뿐, 실제 승인 여부나 공식 이념과의 양립을 보장하지 않습니다.'));
  root.append(alignPanel);
- root.append(E('h3','fa-heading','02 / 아홉 소속·생활 유형 적합도'));
+ root.append(E('h3','fa-heading','02 / 일곱 소속 적합도'));
  ranked.forEach((r,i)=>{const row=E('div','fa-rank');row.style.setProperty('--fa-color',r.p.color);row.append(E('span','',String(i+1).padStart(2,'0')),E('strong','',r.p.name),bar(r.percent,r.p.color),E('span','',r.percent+'점'));root.append(row)});
- root.append(E('p','fa-muted','적합도는 14개 소속 성향과 설정을 기반으로 정한 기준 사이의 유사도입니다. 합계가 100이 될 필요는 없으며 정렬 점수는 소속 채점에 사용하지 않습니다. 시민과 무소속은 서로 중첩될 수 있는 창작 방향이며, 정식 기관과 같은 의미의 조직명이 아닙니다.'));
+ root.append(E('p','fa-muted','적합도는 14개 소속 성향과 설정을 기반으로 정한 기준 사이의 유사도입니다. 합계가 100이 될 필요는 없으며 정렬 점수는 소속 채점에 사용하지 않습니다.'));
  root.append(E('h3','fa-heading','03 / 종합 인물 분석 · CHARACTER DOSSIER'));
  const details=E('div','fa-detail-card');details.style.setProperty('--fa-color',p.color);details.append(E('h3','','주요 일치 지표'));top.matches.forEach(c=>details.append(E('p','',matchingText(c,values)+(c.delta>=25?' · 상대적으로 가까운 항목':' · 기준과 가까움'))));details.append(report(p,top,true));root.append(details);
  root.append(E('h3','fa-heading','04 / 추천 직위 및 역할'));
- if(top.roles.length){top.roles.slice(0,4).forEach(r=>{const n=E('div','fa-role');n.append(E('b','',r.name),E('span','',r.desc));root.append(n)});root.append(E('p','fa-muted','시민·무소속의 직업은 창작 예시이며 별도의 공식 선점 직위가 아닙니다. 기존 기관의 직위는 현행 운영진 안내와 선점·연령·종족·능력 조건이 우선합니다.'))}
+ if(top.roles.length){top.roles.slice(0,4).forEach(r=>{const n=E('div','fa-role');n.append(E('b','',r.name),E('span','',r.desc));root.append(n)});root.append(E('p','fa-muted','기관별 직위는 현행 운영진 안내와 선점·연령·종족·능력 조건이 우선합니다.'))}
  else root.append(E('p','fa-muted','네메시스의 세부 직위 문서는 확정된 공개 정보가 부족하여 이 검사에서 직위를 단정하지 않습니다.'));
- const links=E('div','fa-actions');links.append(link(affiliationLink(p.id),p.id==='civilian'||p.id==='unaffiliated'?'크로스 시티 도시 개요 →':p.name+' 관련 문서 →'));root.append(links);
+ const links=E('div','fa-actions');links.append(link(affiliationLink(p.id),p.name+' 관련 문서 →'));root.append(links);
  root.append(E('h3','fa-heading','05 / 14가지 소속 성향 프로필'));
  axes.forEach((axis,i)=>{const t=E('div','fa-trait'),head=E('div','fa-trait-head'),ends=E('small');head.append(E('b','',axis[1]),E('span','',Math.round(values[i])+' / 100'));ends.append(E('span','',axis[2]),E('span','',axis[3]));t.append(head,bar(values[i],p.color),ends);root.append(t)});
  root.append(E('h3','fa-heading','06 / 다른 소속에서의 캐릭터 해석'));
  root.append(E('p','fa-muted','각 결과를 펼쳐 같은 정렬이 다른 소속에서 어떻게 표현될 수 있는지 비교하세요.'));
  ranked.slice(1).forEach(r=>{const d=E('details','fa-fold');d.style.setProperty('--fa-color',r.p.color);const summary=E('summary','',r.p.name+' · '+r.percent+'점 / '+r.p.title),body=E('div','fa-other-grid');body.append(art(r.p),E('p','',r.p.desc),report(r.p,r,false),link(affiliationLink(r.p.id),'관련 문서 →'));d.append(summary,body);root.append(d)});
- const method=E('details','fa-fold'),sm=E('summary','','채점 방식 및 한계'),md=E('div');md.append(E('p','','56개의 소속 문항은 14개 지표에 각 4개씩 배정됩니다. 기준값과 가중치를 적용한 거리의 제곱평균제곱근을 100에서 빼 소속 적합도를 계산합니다. 별도의 16개 정렬 문항은 질서와 선의 두 축에 각 8개씩 배정되며, 소속 채점에는 들어가지 않습니다. 각 축은 37.5 이하, 중간 구간, 62.5 이상으로 나뉩니다.'),E('p','','9개 소속·생활 유형과 9가지 정렬의 81개 조합은 창작용 모델입니다. 실제 사람에 대한 심리학적·도덕적 평가가 아니며 운영진의 승인 여부를 판단하지 않습니다. 네메시스는 공개된 정보에 근거한 잠정 해석입니다.'));method.append(sm,md);root.append(method);
- const summary=['[CITYNET / AFFILIATION REPORT v3.1]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
+ const method=E('details','fa-fold'),sm=E('summary','','채점 방식 및 한계'),md=E('div');md.append(E('p','','56개의 소속 문항은 14개 지표에 각 4개씩 배정됩니다. 기준값과 가중치를 적용한 거리의 제곱평균제곱근을 100에서 빼 소속 적합도를 계산합니다. 별도의 16개 정렬 문항은 질서와 선의 두 축에 각 8개씩 배정되며, 소속 채점에는 들어가지 않습니다. 각 축은 37.5 이하, 중간 구간, 62.5 이상으로 나뉩니다.'),E('p','','7개 소속과 9가지 정렬의 63개 조합은 창작용 모델입니다. 실제 사람에 대한 심리학적·도덕적 평가가 아니며 운영진의 승인 여부를 판단하지 않습니다. 네메시스는 공개된 정보에 근거한 잠정 해석입니다.'));method.append(sm,md);root.append(method);
+ const summary=['[CITYNET / AFFILIATION REPORT v3.2]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
  root.append(E('h3','fa-heading','07 / 결과 공유'));
  const actions=E('div','fa-actions'),status=E('p','fa-muted');status.setAttribute('role','status');const field=E('textarea','fa-export');field.readOnly=true;field.value=summary;field.setAttribute('aria-label','복사용 소속 및 정렬 검사 결과');field.hidden=true;
  actions.append(btn('결과 복사',async()=>{try{if(!navigator.clipboard)throw Error('clipboard unavailable');await navigator.clipboard.writeText(summary);status.textContent='결과가 복사되었습니다.'}catch{field.hidden=false;field.focus();field.select();status.textContent='자동 복사를 사용할 수 없습니다. 아래 텍스트를 직접 복사해 주세요.'}}),btn('응답 수정',()=>set('quiz',0)),btn('다시 검사',()=>{if(confirm('기존 응답을 지우고 다시 검사할까요?'))reset()}),link('guide','← 참가 안내'));root.append(actions,status,field)
