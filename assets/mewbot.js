@@ -201,8 +201,8 @@ function contextualReply(q){const t=state.lastTopic;if(!t)return null;const c=no
  if(/(왜|어떻게|근거|출처|기사|관련자료|다른기록|다른기사)/.test(c)&&rs.length){const r=rs[(state.detailIndex||0)%rs.length];state.detailIndex=(state.detailIndex||0)+1;return result('삐빅. 직전 문의의 관련 기록을 추가로 전달드립니다.\n\n'+r.n.year+'년 보도 「'+r.n.title+'」\n\n'+passages(r,t.a[0]+' '+q,2).join('\n\n')+'\n\n'+rotate('closing',closings),[r.id,...t.docs],t)}
  return agiAnswer(t.id,/(언제|창설|설립|어디)/.test(c)?'normal':'detail',q)
 }
-function rememberReply(q,reply){if(reply.topic){if(state.lastTopic?.id!==reply.topic.id)state.detailIndex=0;state.lastTopic=reply.topic;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}else if(reply.docs?.length&&!reply.casual){const e=entityHits(q);if(e.length===1)state.lastTopic=agiTopic(e[0]);else state.lastTopic=null;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}state.last=reply;state.question=q;state.turns=state.turns||[];state.turns.push({q,answer:reply.text,docs:reply.docs});if(state.turns.length>10)state.turns.shift()}
-function choose(q){
+function rememberReply(q,reply){if(reply.topic){if(state.lastTopic?.id!==reply.topic.id)state.detailIndex=0;state.lastTopic=reply.topic;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}else if(reply.docs?.length&&!reply.casual){const e=entityHits(q);if(e.length===1)state.lastTopic=agiTopic(e[0]);else state.lastTopic=null;state.contextQuestion=q;state.contextDocs=reply.docs;state.contextReply=reply.text}state.last=reply;state.question=q;state.turns=state.turns||[];state.turns.push({q,answer:reply.text,docs:reply.docs});if(state.turns.length>24)state.turns.shift()}
+function chooseArchive(q){
  const s=q.trim(),c=norm(s);
  if(/^[ㅋㅎ]+[!?.~ㅋㅎ]*$/.test(s)){const d=agiDialogue.find(x=>x.id==='laugh');const r=result(d?rotate('extra:laugh',d.answers):rotate('joke',voice.joke));r.casual=true;return r}
  if(!c)return result('삐빅. 문의하실 사항을 입력해 주십시오, 냥.');
@@ -246,17 +246,35 @@ function choose(q){
  return chooseLegacy(q);
 }
 
+const socialEngine=window.AGISocialEngine?.create({
+ state,result,archive:chooseArchive,
+ inspect(q){
+  const m=matches(q),ents=entityHits(q),c=norm(q);
+  const roleStrong=m.some(x=>x.t.id.startsWith('org-')&&x.score>=5);
+  const specific=m.find(x=>!generalTopics.has(x.t.id)&&x.score>=4);
+  const strong=!!specific||m.some(x=>x.score>=5)||/^(세계관|기관|연혁|연표|뉴스|운영규칙|등급제|선점|인장|화폐)$/.test(c);
+  const recordStrong=recordsFor(q)[0]?.score>=16;
+  return {entities:ents,roleStrong,strong,recordStrong};
+ }
+});
+function choose(q){return socialEngine?socialEngine.respond(q):chooseArchive(q)}
 const log=document.getElementById('mew-log'),form=document.getElementById('mew-form'),input=document.getElementById('mew-input'),send=document.getElementById('mew-send'),status=document.getElementById('mew-status'),sprite=document.getElementById('mew-sprite'),reset=document.getElementById('mew-reset');
 function docLinks(ids){const wrap=make('div','mew-links');ids.forEach(id=>{const d=byId.get(id);if(!d)return;const a=make('a','mew-doc');a.href='#'+id;const aData=historicalNewsById.get(id);const mark=make('span','mew-doc-mark',d.category?'DIR':'TXT');const box=make('span','mew-doc-copy');box.append(make('strong','',aData?aData.year+' · '+aData.title:d.ko));let hint=d.category?'폴더 열기':library.has(id)?'문서 열기':'본문 미등록';box.append(make('small','',hint));a.append(mark,box,make('span','mew-doc-arrow','↗'));wrap.append(a)});return wrap}
 function message(role,text,docs){const row=make('div','mew-message '+role);const tag=make('div','mew-message-tag',role==='bot'?'#AGI / CITYNET ADMIN':'YOU');const content=make('div','mew-message-copy',text);row.append(tag,content);if(docs?.length)row.append(docLinks(docs));log.append(row);log.scrollTop=log.scrollHeight;return row}
 function animate(name){sprite.classList.remove('mew-hop','mew-working');void sprite.offsetWidth;sprite.classList.add(name)}
-function setBusy(v){send.disabled=v;status.textContent=v?'SEARCHING…':'ONLINE';if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
-function ask(q){q=q.trim().slice(0,600);if(!q||state.pending!==null)return;message('user',q);input.value='';let reply;try{reply=choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true);const waiting=message('bot',rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);message('bot',reply.text,reply.docs);rememberReply(q,reply);animate('mew-hop');},280+Math.min(450,reply.text.length*.8))}
+const suggestionBox=mount.querySelector('.mew-suggestions');
+const defaultSuggestions=['잡담하자','밸런스 게임','세계관 퀴즈','기관 설명','흥미로운 기사 추천'];
+function setSuggestions(values){if(!suggestionBox)return;const list=values?.length?values:defaultSuggestions;suggestionBox.replaceChildren(...list.slice(0,5).map(q=>{const b=make('button','',q);b.type='button';b.dataset.mewQuestion=q;return b}))}
+function face(mood){const stage=sprite.closest('.mew-stage');if(!stage)return;stage.dataset.mood=mood||'neutral';const b=stage.querySelector('.mew-chatballoon');if(b)b.textContent=mood==='playful'?'!':mood==='gentle'?'…':mood==='apology'?'?':'. . .'}
+function setBusy(v){send.disabled=v;status.textContent=v?'RESPONDING…':'ONLINE';if(v)animate('mew-working');else sprite.classList.remove('mew-working')}
+
+function ask(q){q=q.trim().slice(0,1200);if(!q||state.pending!==null)return;message('user',q);input.value='';let reply;try{reply=choose(q)}catch(e){reply=say('error')}state.count++;setBusy(true);const waiting=message('bot',reply.casual?'…':rotate('working',voice.working));waiting.classList.add('mew-waiting');state.pending=setTimeout(()=>{waiting.remove();state.pending=null;setBusy(false);message('bot',reply.text,reply.docs);rememberReply(q,reply);face(reply.agiMood);setSuggestions(reply.suggestions);while(log.children.length>90)log.firstElementChild.remove();if(reply.agiMood!=='gentle')animate('mew-hop');},180+Math.min(420,reply.text.length*.65))}
+
 function welcome(){message('bot',rotate('welcome',voice.welcome));}
 form.addEventListener('submit',e=>{e.preventDefault();ask(input.value)});
 input.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.isComposing)e.preventDefault()});
-mount.querySelectorAll('[data-mew-question]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.mewQuestion)));
-reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.lastTopic=null;state.question='';state.count=0;state.detailIndex=0;state.contextQuestion='';state.contextDocs=[];state.contextReply='';state.turns=[];state.nickname=null;state.quiz=null;state.quizIndex=-1;state.randomIndex=-1;log.replaceChildren();setBusy(false);message('bot',rotate('reset',voice.reset));input.focus()});
-sprite.addEventListener('click',()=>{if(state.pending!==null)return;animate('mew-hop');message('bot',rotate('touch-v3',[...(agiDialogue.find(x=>x.id==='pet')?.answers||[]),...voice.pet]))});
-welcome();
+suggestionBox?.addEventListener('click',e=>{const b=e.target.closest('[data-mew-question]');if(b&&suggestionBox.contains(b))ask(b.dataset.mewQuestion)});
+reset.addEventListener('click',()=>{if(state.pending!==null){clearTimeout(state.pending);state.pending=null}state.last=null;state.lastTopic=null;state.question='';state.count=0;state.detailIndex=0;state.contextQuestion='';state.contextDocs=[];state.contextReply='';state.turns=[];state.nickname=null;state.quiz=null;state.quizIndex=-1;state.randomIndex=-1;state.seen.clear();socialEngine?.reset();setSuggestions();face('neutral');log.replaceChildren();setBusy(false);message('bot',rotate('reset',voice.reset));input.focus()});
+sprite.addEventListener('click',()=>{if(state.pending!==null)return;animate('mew-hop');const r=socialEngine?socialEngine.respond('쓰담쓰담'):result(rotate('touch-v3',[...(agiDialogue.find(x=>x.id==='pet')?.answers||[]),...voice.pet]));face('playful');message('bot',r.text,r.docs)});
+setSuggestions();welcome();
 })();
