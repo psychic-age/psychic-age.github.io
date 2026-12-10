@@ -282,7 +282,7 @@ function alignmentScore(answers){
 }
 const axisIndex=Object.fromEntries(axes.map((a,i)=>[a[0],i]));
 const labels=['전혀 아니다','아닌 편이다','중립·상황에 따라 다르다','그런 편이다','매우 그렇다'];
-const PAGE=4, PAGES=Math.ceil(items.length/PAGE);
+const PAGE=1, PAGES=items.length;
 function valid(v){return Number.isInteger(v)&&v>=1&&v<=5}
 function score(answers){
  if(!Array.isArray(answers)||answers.length!==items.length||Array.from(answers).some(v=>!valid(v)))return null;
@@ -306,8 +306,20 @@ const E=(t,c,txt)=>{const n=document.createElement(t);if(c)n.className=c;if(txt!
 function el(t,c,txt,parent){const n=E(t,c,txt);if(parent)parent.append(n);return n}
 function btn(txt,fn,cls='fa-btn'){const b=E('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b}
 function link(id,txt){const a=E('a','fa-link',txt);a.href='#'+id;return a}
-function load(){try{const current=localStorage.getItem(KEY),old=JSON.parse(current||localStorage.getItem(LEGACY));if(old&&Array.isArray(old.answers)&&(old.answers.length===items.length||old.answers.length===48)){const answers=Array.from({length:items.length},(_,i)=>valid(old.answers[i])?old.answers[i]:null);const missing=answers.findIndex(v=>!valid(v));const migrated=old.answers.length!==items.length;return {answers,page:migrated?Math.floor(Math.max(0,missing)/PAGE):Math.max(0,Math.min(PAGES-1,Number.isInteger(old.page)?old.page:0)),screen:missing<0&&old.screen==='result'?'result':migrated?'intro':old.screen==='quiz'?'quiz':'intro'}}}catch{}return {answers:Array(items.length).fill(null),page:0,screen:'intro'}}
-function save(state){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
+function load(){
+ try{
+  const current=localStorage.getItem(KEY),old=JSON.parse(current||localStorage.getItem(LEGACY));
+  if(old&&Array.isArray(old.answers)&&(old.answers.length===items.length||old.answers.length===48)){
+   const answers=Array.from({length:items.length},(_,i)=>valid(old.answers[i])?old.answers[i]:null);
+   const missing=answers.findIndex(v=>!valid(v)),migrated=old.answers.length!==items.length;
+   const previousPage=Number.isInteger(old.page)?old.page:0;
+   const cursor=old.stepVersion===1?previousPage:missing>=0?missing:previousPage*4;
+   return {answers,page:Math.max(0,Math.min(PAGES-1,cursor)),screen:missing<0&&old.screen==='result'?'result':migrated?'intro':old.screen==='quiz'?'quiz':'intro',stepVersion:1};
+  }
+ }catch{}
+ return {answers:Array(items.length).fill(null),page:0,screen:'intro',stepVersion:1}
+}
+function save(state){state.stepVersion=1;try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function clear(){try{localStorage.removeItem(KEY);localStorage.removeItem(LEGACY)}catch{}}
 // Pixel illustrations, rendered locally without image requests. Each affiliation has a distinct composition.
 function pixelScene(p,alignment){
@@ -377,13 +389,25 @@ const css=`
 @media(max-width:550px){.fa-archive h2{font-size:19px}.fa-question{padding:9px}.fa-question p{font-size:13px}.fa-option span{font-size:10px;min-height:68px;padding:5px 2px;overflow-wrap:anywhere;word-break:normal}.fa-options{gap:3px}.fa-result{padding:11px}.fa-identity h2{font-size:22px}.fa-score{font-size:25px}.fa-rank{gap:5px;grid-template-columns:18px minmax(74px,1fr) minmax(48px,1.3fr) 35px;font-size:11px}.fa-btn,.fa-link{padding:9px 10px}.fa-intro-grid{gap:5px}.fa-panel{padding:12px}}@media(prefers-reduced-motion:reduce){.fa-progress span{transition:none}}
 .fa-art{margin:0 0 14px;position:relative;border:1px solid #23262a;background:#131820;overflow:hidden;box-shadow:3px 3px 0 #b7b9b4}.fa-art img{width:100%;height:auto;display:block;aspect-ratio:16/9;image-rendering:pixelated}.fa-art figcaption{display:flex;justify-content:space-between;gap:8px;background:#1b2026;color:#f0f0e8;padding:7px 9px;font-size:10px;letter-spacing:.06em}.fa-align-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}.fa-align-cell{border:1px solid #aeb3ad;background:#f1f0e9;min-height:59px;padding:7px 3px;text-align:center;display:grid;align-content:center;gap:3px;line-height:1.45}.fa-align-cell b{font-size:12px}.fa-align-cell span{font-size:9px;color:#666}.fa-align-cell.current{border:2px solid #252a2d;background:#252a2d;color:#fff}.fa-align-cell.current span{color:#d5d6d2}.fa-dossier{display:grid;gap:14px}.fa-dossier section{border-top:1px solid #b6b8b2;padding-top:10px}.fa-dossier h4{font-size:12px;letter-spacing:.02em;margin:0 0 5px}.fa-dossier p{font-size:13px;line-height:1.85}.fa-dossier ol{padding-left:20px;margin:6px 0;display:grid;gap:8px;font-size:12px;line-height:1.7}.fa-combination{border-left:4px solid var(--fa-color,#555);padding:9px 12px;background:#efefe8;display:grid;gap:6px}.fa-combination h3{font-size:16px}.fa-score-axes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fa-score-axis{padding:10px;border:1px solid #b7b9b4;display:grid;gap:6px;background:#f6f5ef}.fa-score-axis b{font-size:12px}.fa-ends{display:flex;justify-content:space-between;gap:5px;font-size:10px;color:#61665e}.fa-other-grid{display:grid;gap:8px}.fa-other-grid .fa-art{margin:0}.fa-result .fa-art{margin-top:8px}.fa-warning{border:1px dashed #aaa;padding:8px;font-size:11px;color:#60645e}.fa-archive .fa-fold p{line-height:1.8}
 @media(max-width:550px){.fa-score-axes{grid-template-columns:1fr}.fa-align-cell b{font-size:11px}.fa-align-cell span{font-size:8px}.fa-art figcaption{font-size:9px}}
+.fa-archive .fa-single-question{padding:clamp(12px,3vw,22px);margin:14px 0 16px;min-width:0;background:#faf9f3;box-shadow:3px 3px 0 #c2c3bd}
+.fa-archive .fa-single-question legend{font-size:12px;font-weight:bold;letter-spacing:.08em;color:#3f4844}
+.fa-archive .fa-single-prompt{font-size:clamp(16px,2.7vw,20px);line-height:1.7;margin:3px 0 18px;word-break:keep-all;overflow-wrap:break-word}
+.fa-single-options{display:grid;gap:7px}
+.fa-answer{display:grid;grid-template-columns:29px minmax(0,1fr) 19px;gap:10px;align-items:center;width:100%;min-height:49px;padding:8px 12px;border:1px solid #a5aaa3;background:#eeefe8;color:#202126;font:inherit;font-size:14px;text-align:left;box-shadow:inset 1px 1px #fff,inset -1px -1px #c5c8bf;cursor:pointer;touch-action:manipulation}
+.fa-answer-num{font-size:11px;color:#666e65;border-right:1px solid #b4b9b0;padding-right:7px}
+.fa-answer-arrow{font-size:14px;text-align:right;color:#60695e}
+.fa-answer[aria-pressed=true]{background:#344138;color:#fff;border-color:#26332a;box-shadow:inset 0 -3px #758978}
+.fa-answer[aria-pressed=true] .fa-answer-num,.fa-answer[aria-pressed=true] .fa-answer-arrow{color:#e0e5dd}
+.fa-answer:focus-visible{outline:2px dashed #232925;outline-offset:3px}
+@media(hover:hover){.fa-answer:hover{border-color:#3a4840;background:#e2e7dd}.fa-answer[aria-pressed=true]:hover{background:#405246}}
+@media(max-width:550px){.fa-archive .fa-single-question{padding:10px}.fa-archive .fa-single-prompt{font-size:16px;margin-bottom:13px}.fa-answer{font-size:13px;min-height:48px;gap:8px;padding:7px 9px}}
 `;
 function style(){if(!document.getElementById('citynet-affiliation-style')){const n=E('style');n.id='citynet-affiliation-style';n.textContent=css;document.head.append(n)}}
 function render(container){
  style();const root=E('section','fa-archive');container.append(root);let state=load();
  function set(screen,page=state.page){state.screen=screen;state.page=page;save(state);draw(true)}
  function reset(){state={answers:Array(items.length).fill(null),page:0,screen:'quiz'};clear();save(state);draw(true)}
- function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.0'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
+ function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.1'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
  function intro(){
  const h=header('소속 성향 검사','PSYCHIC AGE · 신규 캐릭터 소속 탐색 프로그램');
  const chips=E('div','fa-chipline');['72 문항','14 소속 성향 지표','2 정렬 축','9 소속 × 9 정렬','약 12–18분'].forEach(t=>chips.append(E('span','fa-chip',t)));h.append(chips);
@@ -393,13 +417,34 @@ function render(container){
  const actions=E('div','fa-actions');if(state.answers.some(valid))actions.append(btn('이어서 검사하기',()=>set(state.answers.every(valid)?'result':'quiz',state.page),'fa-btn fa-primary'),btn('처음부터 시작',()=>{if(confirm('기존 응답을 지우고 처음부터 시작할까요?'))reset()}));else actions.append(btn('검사 시작 →',reset,'fa-btn fa-primary'));actions.append(link('guide','← 참가 안내'));root.append(actions)
  }
  function quiz(){
- const count=state.answers.filter(valid).length;header('캐릭터 성향 분석','각 문항에서 가장 가까운 응답을 선택해 주세요.');
- const progressLabel=E('div','fa-progress-label'),countEl=E('span','',count+' / '+items.length+' 응답'),pageEl=E('span','',(state.page+1)+' / '+PAGES+' 페이지');progressLabel.append(countEl,pageEl);const progress=E('div','fa-progress'),fill=E('span');progress.setAttribute('role','progressbar');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(items.length));progress.setAttribute('aria-label','검사 진행률');progress.append(fill);root.append(progressLabel,progress);
- const start=state.page*PAGE,end=Math.min(items.length,start+PAGE),error=E('div','fa-error');error.setAttribute('role','status');let next;
- function update(){const done=state.answers.filter(valid).length;countEl.textContent=done+' / '+items.length+' 응답';fill.style.width=(done/items.length*100)+'%';progress.setAttribute('aria-valuenow',String(done));if(next)next.disabled=!state.answers.slice(start,end).every(valid);error.textContent=''}
- for(let i=start;i<end;i++){const f=E('fieldset','fa-question'),legend=E('legend','','QUESTION '+String(i+1).padStart(2,'0'));f.append(legend,E('p','',items[i][2]));const opts=E('div','fa-options');labels.forEach((label,j)=>{const l=E('label','fa-option'),input=E('input');input.type='radio';input.name='citynet-affiliation-q'+i;input.value=String(j+1);input.checked=state.answers[i]===j+1;input.setAttribute('aria-label',label);const span=E('span');span.append(E('b','',String(j+1)),E('span','',label));l.append(input,span);input.addEventListener('change',()=>{state.answers[i]=j+1;save(state);update()});opts.append(l)});f.append(opts);root.append(f)}
- root.append(error);const a=E('div','fa-actions');a.append(btn(state.page===0?'← 검사 안내':'← 이전 문항',()=>set(state.page===0?'intro':'quiz',Math.max(0,state.page-1))),E('span','fa-spacer'));
- next=btn(state.page===PAGES-1?'결과 확인 →':'다음 문항 →',()=>{if(!state.answers.slice(start,end).every(valid)){error.textContent='이 페이지의 모든 문항에 응답해 주세요.';return}if(state.page<PAGES-1){set('quiz',state.page+1);return}const missing=state.answers.findIndex(v=>!valid(v));if(missing>=0){set('quiz',Math.floor(missing/PAGE));return}set('result')},'fa-btn fa-primary');a.append(next);root.append(a,E('p','fa-muted','응답은 자동으로 저장됩니다. 이전 문항으로 돌아가 수정할 수 있습니다.'));update()
+  const i=state.page,count=state.answers.filter(valid).length;
+  header('캐릭터 성향 분석','가장 가까운 답을 선택하면 다음 문항으로 자동 이동합니다.');
+  const progressLabel=E('div','fa-progress-label');progressLabel.append(E('span','',count+' / '+items.length+' 응답 완료'),E('span','',Math.round(count/items.length*100)+'%'));
+  const progress=E('div','fa-progress'),fill=E('span');
+  progress.setAttribute('role','progressbar');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax',String(items.length));progress.setAttribute('aria-valuenow',String(count));progress.setAttribute('aria-label','검사 진행률');fill.style.width=(count/items.length*100)+'%';progress.append(fill);root.append(progressLabel,progress);
+  const f=E('fieldset','fa-question fa-single-question'),legend=E('legend','','QUESTION '+String(i+1).padStart(2,'0')+' / '+items.length);
+  const question=E('p','fa-single-prompt',items[i][2]);question.id='fa-question-'+i;
+  f.append(legend,question);
+  const opts=E('div','fa-single-options');opts.setAttribute('role','group');opts.setAttribute('aria-labelledby',question.id);
+  function choose(value){
+   if(state.screen!=='quiz'||state.page!==i)return;
+   state.answers[i]=value;
+   if(i<items.length-1){set('quiz',i+1);return}
+   const missing=state.answers.findIndex(v=>!valid(v));
+   if(missing>=0){set('quiz',missing);return}
+   set('result');
+  }
+  labels.forEach((label,j)=>{
+   const b=btn('',()=>choose(j+1),'fa-answer');
+   const selected=state.answers[i]===j+1;
+   b.setAttribute('aria-pressed',String(selected));b.setAttribute('aria-label',label+(selected?' · 기존 응답':''));
+   b.append(E('span','fa-answer-num',String(j+1).padStart(2,'0')),E('span','fa-answer-label',label),E('span','fa-answer-arrow',selected?'✓':'→'));opts.append(b);
+  });
+  f.append(opts);root.append(f);
+  const actions=E('div','fa-actions');actions.append(btn(i===0?'← 검사 안내':'← 이전 문항',()=>set(i===0?'intro':'quiz',Math.max(0,i-1))),E('span','fa-spacer'));
+  if(count===items.length)actions.append(btn('결과로 돌아가기',()=>set('result'),'fa-btn fa-primary'));
+  else if(i>0)actions.append(btn('나중에 계속하기',()=>set('intro',i)));
+  root.append(actions,E('p','fa-muted','응답은 선택 즉시 저장됩니다. 이전 문항에서 같은 답을 다시 선택하거나 다른 답으로 수정하면 다음 문항으로 이동합니다.'));
  }
  function bar(percent,color){const b=E('div','fa-bar'),i=E('i');if(color)b.style.setProperty('--fa-color',color);i.style.width=Math.max(0,Math.min(100,percent))+'%';b.append(i);return b}
  function matchingText(c,values){const a=axes[c.i],v=values[c.i];return a[1]+' '+Math.round(v)+' / 100 · '+(v>=62.5?a[3]:v<=37.5?a[2]:'상황에 따른 균형')}
@@ -438,7 +483,7 @@ function render(container){
  root.append(E('p','fa-muted','각 결과를 펼쳐 같은 정렬이 다른 소속에서 어떻게 표현될 수 있는지 비교하세요.'));
  ranked.slice(1).forEach(r=>{const d=E('details','fa-fold');d.style.setProperty('--fa-color',r.p.color);const summary=E('summary','',r.p.name+' · '+r.percent+'점 / '+r.p.title),body=E('div','fa-other-grid');body.append(art(r.p),E('p','',r.p.desc),report(r.p,r,false),link(affiliationLink(r.p.id),'관련 문서 →'));d.append(summary,body);root.append(d)});
  const method=E('details','fa-fold'),sm=E('summary','','채점 방식 및 한계'),md=E('div');md.append(E('p','','56개의 소속 문항은 14개 지표에 각 4개씩 배정됩니다. 기준값과 가중치를 적용한 거리의 제곱평균제곱근을 100에서 빼 소속 적합도를 계산합니다. 별도의 16개 정렬 문항은 질서와 선의 두 축에 각 8개씩 배정되며, 소속 채점에는 들어가지 않습니다. 각 축은 37.5 이하, 중간 구간, 62.5 이상으로 나뉩니다.'),E('p','','9개 소속·생활 유형과 9가지 정렬의 81개 조합은 창작용 모델입니다. 실제 사람에 대한 심리학적·도덕적 평가가 아니며 운영진의 승인 여부를 판단하지 않습니다. 네메시스는 공개된 정보에 근거한 잠정 해석입니다.'));method.append(sm,md);root.append(method);
- const summary=['[CITYNET / AFFILIATION REPORT v3.0]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
+ const summary=['[CITYNET / AFFILIATION REPORT v3.1]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
  root.append(E('h3','fa-heading','07 / 결과 공유'));
  const actions=E('div','fa-actions'),status=E('p','fa-muted');status.setAttribute('role','status');const field=E('textarea','fa-export');field.readOnly=true;field.value=summary;field.setAttribute('aria-label','복사용 소속 및 정렬 검사 결과');field.hidden=true;
  actions.append(btn('결과 복사',async()=>{try{if(!navigator.clipboard)throw Error('clipboard unavailable');await navigator.clipboard.writeText(summary);status.textContent='결과가 복사되었습니다.'}catch{field.hidden=false;field.focus();field.select();status.textContent='자동 복사를 사용할 수 없습니다. 아래 텍스트를 직접 복사해 주세요.'}}),btn('응답 수정',()=>set('quiz',0)),btn('다시 검사',()=>{if(confirm('기존 응답을 지우고 다시 검사할까요?'))reset()}),link('guide','← 참가 안내'));root.append(actions,status,field)
