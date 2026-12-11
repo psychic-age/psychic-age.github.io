@@ -231,3 +231,42 @@
 .companion-ward-routine[aria-pressed=true] .companion-ward-routine-description{color:#74677d}
 @media(max-width:600px){.companion-ward-schedule{margin-top:14px;padding-top:12px}.companion-ward-schedule-heading{gap:8px;align-items:flex-start}.companion-ward-schedule-heading h4{font-size:14px}.companion-ward-schedule-status{font-size:10px}.companion-room[data-kind=one] .companion-ward-now{min-height:40px;padding:7px 9px;font-size:11px}.companion-ward-schedule-hint{display:block;font-size:10px;margin-bottom:9px}.companion-ward-schedule-hint>span{margin-left:7px}.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:87px minmax(0,1fr);gap:9px;min-height:68px;padding:11px 9px}.companion-ward-routine-time{font-size:11px}.companion-ward-routine-title>strong{font-size:12px}.companion-ward-routine-description{font-size:11px;line-height:1.65}.companion-ward-routine-marker{font-size:9px}}
 @media(max-width:370px){.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:79px minmax(0,1fr);gap:7px;padding:10px 6px}.companion-ward-routine-time{font-size:10px}.companion-ward-routine-description{font-size:10px}.companion-ward-schedule-hint>span{display:block;margin-left:0}.companion-room[data-kind=one] .companion-ward-now{font-size:10px;padding:7px}}
+
+/* Omega keeps the whole width for the scene and one compact visitor control. */
+.companion-room[data-kind=omega]{padding:12px;min-width:0;background:#edf2ef}
+.companion-room[data-kind=omega] .companion-omega-top{align-items:center;flex-wrap:nowrap;gap:12px;margin:0 0 9px}
+.companion-room[data-kind=omega] .companion-room-title{min-width:0;color:#35534b;font-size:15px;line-height:1.4}
+.companion-room[data-kind=omega] .companion-omega-top .companion-motion{flex:none;min-width:60px;min-height:44px;padding:8px 12px;background:#f9fbf8;border:1px solid #aebfb7;color:#45675d;font-size:12px}
+.companion-omega-scene{isolation:isolate;box-sizing:border-box;width:100%;max-width:100%;aspect-ratio:800/464;touch-action:manipulation;overflow:hidden}
+.companion-room[data-kind=omega] .companion-omega-scene{border:1px solid #8fa99f;box-shadow:none;background:#273c38}
+.companion-omega-scene canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.companion-omega-objects,.companion-omega-bubbles{position:absolute;inset:0;pointer-events:none}
+.companion-omega-objects{z-index:1}
+.companion-omega-hotspot,.companion-omega-actor{position:absolute;display:block;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.companion-omega-hotspot:hover{background:#d9f0dd12}
+.companion-omega-actor{z-index:3}
+.companion-omega-hotspot:focus-visible,.companion-omega-actor:focus-visible{outline:2px dashed #e6f2d9!important;outline-offset:-2px!important;background:#e6f2d914}
+.companion-omega-status{position:absolute;z-index:5;left:9px;top:9px;max-width:70%;padding:5px 8px;background:#193d34df;color:#f1f5ec;font:11px/1.45 system-ui,-apple-system,"Malgun Gothic",sans-serif;overflow-wrap:anywhere;pointer-events:none}
+.companion-omega-bubbles{z-index:6}
+.companion-omega-bubble{position:absolute;box-sizing:border-box;transform:translate(-50%,-100%);width:max-content;max-width:46%;padding:8px 11px;border:1px solid #b8c7bd;background:#fffffff5;box-shadow:2px 3px 0 #102e2524;color:#3d5149;font:13px/1.6 system-ui,-apple-system,"Malgun Gothic",sans-serif;text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
+.companion-omega-bubble:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:7px;height:7px;transform:rotate(45deg);border-right:1px solid #b8c7bd;border-bottom:1px solid #b8c7bd;background:#fff}
+.companion-omega-bubble[data-omega-bubble=ai]{color:#67535e;border-color:#cbbcc4}
+.companion-omega-bubble[data-omega-bubble=ai]:after{border-color:#cbbcc4}
+.companion-omega-scene .companion-loading{z-index:8}
+.companion-omega-controls{display:grid;gap:8px;margin-top:10px;min-width:0}
+.companion-omega-main-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0}
+.companion-omega-controls button{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:0;padding:9px 12px;border:1px solid #b2c3b9;border-radius:0;box-shadow:none;background:#f8fbf7;color:#3e6256;font:12px/1.45 system-ui,-apple-system,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;cursor:pointer;touch-action:manipulation}
+.companion-omega-controls .companion-omega-summon{min-height:48px;border-color:#3f6c5d;background:#3f6c5d;color:#fff;font-size:14px;font-weight:650}
+.companion-omega-controls .companion-omega-summon:hover{background:#345d4f;border-color:#345d4f}
+.companion-omega-controls .companion-omega-summon[aria-pressed=true]{background:#e1ebe4;border-color:#92ad9e;color:#365c4e}
+.companion-omega-controls .companion-omega-summon[aria-pressed=true]:hover{background:#d5e3da}
+.companion-omega-controls .companion-omega-random{min-width:92px;min-height:48px;background:#f8fbf7}
+.companion-omega-controls button:hover{border-color:#6b9381;background:#eaf1eb}
+.companion-omega-controls button:active{background:#d7e5da}
+.companion-omega-controls button:focus-visible{outline:2px solid #557e68;outline-offset:2px}
+.companion-omega-pair-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;min-width:0}
+.companion-omega-pair-actions button{min-width:0;padding:8px 5px;font-size:12px}
+.mew-agent.agi-expanded .companion-room[data-kind=omega]{max-width:1280px}
+@media(min-width:1000px){.companion-room[data-kind=omega]{padding:16px}.companion-room[data-kind=omega] .companion-room-title{font-size:16px}.companion-omega-bubble{font-size:15px;padding:10px 15px}}
+@media(max-width:600px){.companion-room[data-kind=omega]{padding:7px}.companion-room[data-kind=omega] .companion-omega-top{gap:7px;margin-bottom:7px}.companion-room[data-kind=omega] .companion-room-title{font-size:13px}.companion-room[data-kind=omega] .companion-omega-top .companion-motion{min-width:52px;min-height:44px;padding:8px;font-size:11px}.companion-omega-controls{gap:6px;margin-top:8px}.companion-omega-main-actions{gap:6px}.companion-omega-controls .companion-omega-summon{font-size:13px}.companion-omega-controls .companion-omega-random{min-width:80px;padding:8px;font-size:11px}.companion-omega-pair-actions{gap:4px}.companion-omega-pair-actions button{padding:7px 3px;font-size:11px;line-height:1.45}.companion-omega-status{left:6px;top:6px;padding:4px 6px;font-size:10px}.companion-omega-bubble{max-width:46%;padding:6px 8px;font-size:11px;line-height:1.5}}
+@media(max-width:370px){.companion-room[data-kind=omega] .companion-room-title{font-size:12px}.companion-omega-controls .companion-omega-summon{font-size:12px}.companion-omega-pair-actions button{font-size:10px}.companion-omega-bubble{padding:5px 6px;font-size:10px}}

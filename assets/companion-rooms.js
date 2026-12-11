@@ -1,4 +1,4 @@
-/* CITYNET companion rooms v6: direct interactions and a selectable ward day. */
+/* CITYNET companion rooms: direct scenes, a selectable ward day, and Omega's visitor. */
 (function(){
 'use strict';
 const host=document.getElementById('mewbot-agent'),Care=window.CityCompanionCare,World=window.CityCompanionWorld,Art=window.CityCompanionArt;
@@ -12,36 +12,16 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 const savedUI=read(UI_KEY)||{},reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motion=typeof savedUI.motion==='boolean'?savedUI.motion:true;
 const motionEnabled=()=>motion&&!reduced.matches;
-let active=kinds.includes(savedUI.active)?savedUI.active:'agi',visible=true,raf=0,lastFrame=0,lastPaint=0,lastSave=0,agiActive=true,assetsLoading=false;
-const models={},worlds={},logs={},views={},feedbacks={},groups={};
+let active=kinds.includes(savedUI.active)?savedUI.active:'agi',visible=true,raf=0,lastFrame=0,lastPaint=0,lastSave=0,agiActive=true;
+const assetStates=Object.fromEntries(roomKinds.map(k=>[k,{requested:false,loading:false,error:false,promise:null}]));
+const models={},worlds={},logs={},views={},feedbacks={};
 const announce=document.getElementById('companion-room-announcement'),resetButton=document.getElementById('mew-reset');
-const stats=[['satiety','포만감'],['energy','기력'],['trust','신뢰'],['calm','안정']],groupNames={care:'돌보기',play:'함께 놀기',explore:'둘러보기',eddie:'에디와 함께'};
-const config={
- one:{title:'더 원의 병실',eyebrow:'ASYLUM / PRIVATE WARD',who:'아이 · 에드윈',bond:'유대',game:'별 조각 맞추기',gameHint:'아이의 염동력을 따라 떠오른 별 조각 다섯 개를 눌러 주세요.',hint:'바닥을 누르면 아이가 걸어갑니다. 아이나 에디를 누르면 말을 걸고, 가구를 누르면 가까이 가서 행동합니다.',
-  actions:{care:[['cake','딸기 케이크'],['tea','차 마시기'],['talk','말 걸기'],['rest','쉬게 하기'],['curtain','커튼 정리'],['sit','침대에 앉기']],play:[['play','별 조각 놀이'],['paper','종이접기'],['dance','작은 춤'],['wave','손 흔들기'],['listen','함께 듣기']],explore:[['walk','병실 산책'],['read','책 읽기'],['window','창밖 보기'],['stretch','기지개'],['tidy','물건 정리']],eddie:[['eddieTalk','에디에게 말 걸기'],['eddieCake','케이크 나눠 먹기'],['eddieTug','가운 붙잡기'],['eddieCheck','손목 내밀기'],['eddiePaper','차트 띄우기'],['eddieSit','곁에 앉기']]},
-  poses:{idle:'잠깐의 여유',blink:'눈 깜빡',walk:'걸어가는 중',sit:'걸터앉기',sleep:'쉬는 중',read:'책 읽는 중',cake:'케이크 한입',float:'염동력 놀이',stretch:'기지개',wave:'손 흔들기',drink:'차 한 모금',paper:'종이를 접는 중',dance:'작은 춤'}},
- omega:{title:'오메가의 하수도',eyebrow:'CROSS CITY / UNDERGROUND',who:'맨 이터 · OMEGA',bond:'적응',game:'돌아오는 음파 찾기',gameHint:'수로에 퍼진 울림 다섯 곳을 눌러 소리의 위치를 짚어 주세요.',hint:'빈 통로를 누르면 이동합니다. 사다리·물길·배관에 반응하고, 탐색하다 반짝이는 물건을 발견합니다.',
-  actions:{care:[['feed','먹이 놓기'],['call','소리로 부르기'],['quiet','주변 진정시키기'],['rest','휴식 지켜주기'],['scent','냄새 살피기'],['coil','꼬리 감고 앉기']],play:[['echo','음파 찾기'],['pounce','짧게 도약'],['shake','물기 털기'],['guard','영역 살피기']],explore:[['walk','통로 산책'],['explore','수로 탐색'],['climb','사다리 타기'],['swim','물길 헤엄치기'],['stalk','몸 낮춰 잠행'],['dig','바닥 파헤치기']]},
-  poses:{idle:'주변을 느끼는 중',walk:'통로를 걷는 중',listen:'울림을 듣는 중',pounce:'짧은 도약',climb:'사다리를 타는 중',swim:'물길을 헤엄치는 중',eat:'먹이를 먹는 중',roar:'영역을 살피는 중',sleep:'마른 턱에서 휴식',turn:'방향 바꾸기',coil:'꼬리를 감고 앉기',stalk:'몸을 낮춰 잠행',shake:'물기 털기'}}
-};
+const config={one:{title:'더 원의 병실'},omega:{title:'오메가의 하수도'}};
 function timeLabel(at){try{return new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(at)}catch{return ''}}
 function speak(text){if(announce)announce.textContent=text}
-function saveUI(){write(UI_KEY,{active,motion,groups})}
+function saveUI(){write(UI_KEY,{...savedUI,active,motion})}
 function save(k){return write(key(k),{version:2,model:models[k].snapshot(),world:worlds[k].snapshot(),log:logs[k]})}
 function cue(name){window.AGIPet?.playCompanionCue?.(name)}
-function setLog(k){
- if(k==='one')return;
- const list=views[k].log;list.replaceChildren();
- for(const entry of logs[k]){const li=document.createElement('li'),time=document.createElement('time'),p=document.createElement('span');time.textContent=timeLabel(entry.at);time.dateTime=new Date(entry.at).toISOString();p.textContent=entry.caption;li.append(time,p);list.append(li)}
- if(!logs[k].length){const li=document.createElement('li');li.textContent='이곳에서 함께 보낸 시간이 기록됩니다.';list.append(li)}
-}
-function remember(k,result){
- const caption=result?.caption||models[k].state.caption||'';
- if(caption){logs[k].unshift({at:Date.now(),caption});logs[k]=logs[k].slice(0,8);setLog(k);speak(caption)}
- const xp=Number(result?.xpGained)||0,achieved=Array.isArray(result?.achievements)?result.achievements.length:0;
- if(xp||achieved){views[k].toast.textContent=(achieved?'함께할 일 완료 · ':'')+(xp?'경험 +'+xp:'');views[k].toast.hidden=false;views[k].toastUntil=Date.now()+2800}
-}
-function actionMarkup(k,group){return (config[k].actions[group]||[]).map(([action,label])=>'<button type="button" class="companion-action" data-room-action="'+action+'"'+(action==='rest'?' aria-pressed="false"':'')+'><span class="companion-action-pip" aria-hidden="true"></span><span>'+label+'</span></button>').join('')}
 const wardHotspots=[
  ['bed','침대에서 함께 쉬기',60,260,260,100],['window','창가에서 함께 시간 보내기',70,50,280,170],
  ['books','책을 함께 읽기',640,230,110,80],['tea','차와 케이크 나누기',550,265,80,80],
@@ -74,40 +54,32 @@ function wardMarkup(){return '<div class="companion-room-top companion-ward-top"
  '<button type="button" class="companion-ward-contact" data-ward-trigger="hug" aria-label="에디와 포옹하기" title="포옹하기"></button><button type="button" class="companion-ward-contact" data-ward-trigger="hand" aria-label="아이와 에디 손잡기" title="손잡기"></button>'+
  '<div class="companion-ward-bubbles" aria-hidden="true"><div class="companion-ward-bubble" data-ward-bubble="ai" hidden></div><div class="companion-ward-bubble" data-ward-bubble="eddie" hidden></div></div>'+
  '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+wardScheduleMarkup();}
+function omegaMarkup(){return '<div class="companion-room-top companion-omega-top"><h3 class="companion-room-title">오메가의 하수도</h3><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div>'+
+ '<div class="companion-scene companion-omega-scene" id="companion-omega-scene" tabindex="0" role="group" aria-label="오메가가 지내는 하수도. 오메가와 아이, 배관과 사다리 등 장면 속 대상을 누를 수 있습니다. 방향키로 이동하고 Enter 키로 다른 행동을 시작합니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
+ '<div class="companion-omega-objects">'+(World.areas.omega||[]).map(a=>'<button type="button" class="companion-omega-hotspot" data-omega-trigger="'+a.action+'" aria-label="'+a.label+'" style="left:'+a.x/World.width*100+'%;top:'+a.y/World.height*100+'%;width:'+a.w/World.width*100+'%;height:'+a.h/World.height*100+'%"></button>').join('')+'</div>'+
+ '<button type="button" class="companion-omega-actor" data-omega-actor="omega" data-omega-trigger="random" aria-label="오메가의 다른 행동 보기"></button><button type="button" class="companion-omega-actor" data-omega-actor="ai" data-omega-trigger="together" aria-label="아이와 오메가 함께 있기" hidden></button>'+
+ '<span class="companion-omega-status" data-omega-status aria-hidden="true"></span><div class="companion-omega-bubbles" aria-hidden="true"><div class="companion-omega-bubble" data-omega-bubble="omega" hidden></div><div class="companion-omega-bubble" data-omega-bubble="ai" hidden></div></div>'+
+ '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+
+ '<div class="companion-omega-controls"><div class="companion-omega-main-actions"><button type="button" class="companion-omega-summon" data-omega-toggle aria-pressed="false" aria-expanded="false" aria-controls="companion-omega-pair-actions">더 원 부르기</button><button type="button" class="companion-omega-random" data-omega-action="random">다른 행동</button></div>'+
+ '<div class="companion-omega-pair-actions" id="companion-omega-pair-actions" role="group" aria-label="아이와 오메가의 행동" hidden>'+[['feed','밥 주기'],['attack','공격하기'],['chase','쫓고 쫓기기'],['together','함께 있기']].map(([id,label])=>'<button type="button" data-omega-action="'+id+'">'+label+'</button>').join('')+'</div></div>';}
 for(const k of roomKinds){
  const saved=read(key(k));models[k]=Care.create(k,saved?.model||null,Date.now());worlds[k]=World.create(k,saved?.world||null);worlds[k].tick(0,models[k].state,{motion:motionEnabled()});
  logs[k]=Array.isArray(saved?.log)?saved.log.filter(x=>x&&typeof x.caption==='string'&&x.caption.length<=1800&&Number.isFinite(x.at)&&x.at>0&&x.at<8640000000000000).slice(0,8):[];
- groups[k]=Object.hasOwn(config[k].actions,savedUI.groups?.[k])?savedUI.groups[k]:'care';
- const c=config[k],p=panels[k];p.dataset.kind=k;
- p.innerHTML=k==='one'?wardMarkup():'<div class="companion-room-top"><div><p class="companion-room-label">'+c.eyebrow+'</p><h3 class="companion-room-title">'+c.title+'</h3></div><div class="companion-world-toggles"><button type="button" class="companion-auto" data-room-auto aria-pressed="true">자유 산책 ON</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">움직임 ON</button></div></div>'+
- '<div class="companion-room-grid"><div class="companion-room-scene"><div class="companion-scene" tabindex="0" role="group" aria-label="'+c.title+' 게임 화면. 바닥을 눌러 이동하거나 방향키로 움직일 수 있습니다. Enter 키로 말을 겁니다.'+(k==='one'?' 에디를 누르거나 아래의 에디 부르기 버튼으로 상호작용할 수 있습니다.':'')+'"><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas><span class="companion-pose" data-room-pose></span><span class="companion-scene-hint" aria-hidden="true">바닥을 눌러 이동</span><span class="companion-reward-toast" data-room-toast hidden></span><div class="companion-scene-targets" data-room-targets></div><div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+
- '<div class="companion-game" data-room-game hidden><div><strong>'+c.game+'</strong><span data-room-game-count>0 / 5</span></div><p>'+c.gameHint+'</p><button type="button" data-room-game-cancel>놀이 마치기</button></div>'+
- '<div class="companion-places" aria-label="공간과 가구">'+World.areas[k].map(a=>'<button type="button" data-room-action="'+a.action+'">'+a.label+'</button>').join('')+'</div>'+
- (k==='one'?'<div class="companion-npc"><div><strong>에드윈</strong><span data-room-npc-status>병실에 함께 있습니다.</span></div><button type="button" data-room-action="eddieTalk" aria-label="에드윈에게 말 걸기">에디 부르기</button></div>':'')+
- '<div class="companion-room-console"><div class="companion-room-readout"><strong data-room-mood></strong><span>'+c.who+'</span></div><p class="companion-room-caption" data-room-caption></p></div><p class="companion-room-hint">'+c.hint+' <span>방향키 이동 · Enter 상호작용</span></p></div>'+
- '<div class="companion-room-care"><div class="companion-stats">'+stats.map(([stat,label])=>'<div class="companion-stat" data-stat="'+stat+'"><div class="companion-stat-title"><span>'+label+'</span><b>0</b></div><div class="companion-meter" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="companion-meter-fill"></span></div></div>').join('')+'</div>'+
- '<div class="companion-progress"><div class="companion-progress-heading"><strong data-room-level></strong><span data-room-xp></span></div><p data-room-bond></p><div class="companion-objective-heading"><span>함께할 일</span><span data-room-objective-count></span></div><strong class="companion-objective-title" data-room-objective-title></strong><p data-room-objective-text></p><div class="companion-objective-track"><span data-room-objective-fill></span></div><span class="companion-objective-value" data-room-objective-value></span></div>'+
- '<div class="companion-action-groups" role="group" aria-label="행동 분류">'+Object.keys(c.actions).map(id=>'<button type="button" data-room-group="'+id+'" aria-pressed="'+(id===groups[k])+'">'+groupNames[id]+'</button>').join('')+'</div>'+Object.keys(c.actions).map(id=>'<div class="companion-actions" data-room-action-panel="'+id+'"'+(id===groups[k]?'':' hidden')+'>'+actionMarkup(k,id)+'</div>').join('')+
- '<details class="companion-collection"><summary>발견한 물건 <span data-room-collection-count>0 / 8</span></summary><div class="companion-collection-grid" data-room-collection></div></details><details class="companion-notes"><summary>최근에 있었던 일</summary><ol></ol></details></div></div>';
+ const p=panels[k];p.dataset.kind=k;p.innerHTML=k==='one'?wardMarkup():omegaMarkup();
  const canvas=p.querySelector('canvas');
- views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),scene:p.querySelector('.companion-scene'),caption:p.querySelector('[data-room-caption]'),mood:p.querySelector('[data-room-mood]'),pose:p.querySelector('[data-room-pose]'),npc:p.querySelector('[data-room-npc-status]'),log:p.querySelector('.companion-notes ol'),rest:p.querySelector('.companion-actions [data-room-action="rest"]'),stats:[...p.querySelectorAll('[data-stat]')],auto:p.querySelector('[data-room-auto]'),toast:p.querySelector('[data-room-toast]'),toastUntil:0,loading:p.querySelector('[data-room-loading]'),game:p.querySelector('[data-room-game]'),gameCount:p.querySelector('[data-room-game-count]'),targets:p.querySelector('[data-room-targets]'),targetKey:'',collection:p.querySelector('[data-room-collection]'),collectionKey:'',progressKey:''};
+ views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),scene:p.querySelector('.companion-scene'),loading:p.querySelector('[data-room-loading]')};
  if(k==='one')Object.assign(views[k],{clock:p.querySelector('[data-ward-clock]'),actors:{ai:p.querySelector('[data-ward-trigger="ai"]'),eddie:p.querySelector('[data-ward-trigger="eddie"]')},contacts:{hug:p.querySelector('[data-ward-trigger="hug"]'),hand:p.querySelector('[data-ward-trigger="hand"]')},bubbles:{ai:p.querySelector('[data-ward-bubble="ai"]'),eddie:p.querySelector('[data-ward-bubble="eddie"]')},scheduleStatus:p.querySelector('[data-ward-schedule-status]'),scheduleButtons:[...p.querySelectorAll('[data-ward-routine]')],scheduleNow:p.querySelector('[data-ward-now]'),scheduleKey:'',bubbleKey:'',clockKey:''});
- setLog(k);update(k);
+ if(k==='omega')Object.assign(views[k],{summon:p.querySelector('[data-omega-toggle]'),pairActions:p.querySelector('.companion-omega-pair-actions'),status:p.querySelector('[data-omega-status]'),actors:{omega:p.querySelector('[data-omega-actor="omega"]'),ai:p.querySelector('[data-omega-actor="ai"]')},bubbles:{omega:p.querySelector('[data-omega-bubble="omega"]'),ai:p.querySelector('[data-omega-bubble="ai"]')},bubbleKey:'',presence:null});
+ update(k);
  p.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||!p.contains(button))return;
   if(button.hasAttribute('data-room-motion')){motion=!motion;saveUI();updateMotion();syncAnimation();return}
-  if(button.hasAttribute('data-room-auto')){worlds[k].setAuto(!worlds[k].state.auto);updateWorld(k);save(k);speak(worlds[k].state.auto?'자유 산책을 시작합니다.':'직접 지시한 행동만 합니다.');return}
-  if(button.hasAttribute('data-room-reload')){loadArt();return}
+  if(button.hasAttribute('data-room-reload')){loadArt(k);return}
   if(k==='one'&&button.dataset.wardRoutine){selectWardRoutine(button.dataset.wardRoutine);return}
   if(k==='one'&&button.hasAttribute('data-ward-now')){if(selectWardRoutine(null)){views.one.scheduleButtons.find(b=>b.getAttribute('aria-pressed')==='true')?.focus({preventScroll:true})}return}
   if(button.dataset.wardTrigger){act(k,button.dataset.wardTrigger);return}
-  if(button.hasAttribute('data-room-game-cancel')){worlds[k].cancelGame();updateWorld(k);paint(k);save(k);speak('놀이를 마쳤습니다.');return}
-  if(button.dataset.roomGroup){chooseGroup(k,button.dataset.roomGroup);return}
-  if(button.dataset.worldTarget){
-   const w=worlds[k].state,target=button.dataset.worldTarget==='game'?w.game?.targets.find(t=>t.id===button.dataset.targetId):w.collectibles.find(t=>t.id===button.dataset.targetId);
-   if(target){worlds[k].tap(target.x,target.y);processEvents(k);updateWorld(k);paint(k);save(k);cue('soft')}return;
-  }
-  if(button.dataset.roomAction)act(k,button.dataset.roomAction);
+  if(k==='omega'&&button.hasAttribute('data-omega-toggle')){act(k,worlds.omega.state.ai?.present?'dismiss':'summon');return}
+  if(k==='omega'&&(button.dataset.omegaAction||button.dataset.omegaTrigger)){const action=button.dataset.omegaTrigger==='feed'&&!worlds.omega.state.ai?.present?'eat':button.dataset.omegaAction||button.dataset.omegaTrigger;act(k,action);return}
  });
  const scene=views[k].scene;
  scene.addEventListener('click',e=>{
@@ -117,63 +89,37 @@ for(const k of roomKinds){
   if(hit?.consumed){processEvents(k);updateWorld(k);paint(k);save(k);cue('soft');return}
   if(hit?.action){act(k,hit.action);return}
   if(worlds[k].moveTo(x,y)){worlds[k].tick(0,models[k].state,{motion:motionEnabled()});updateWorld(k);paint(k);save(k)}
-  else if(models[k].state.resting)speak('지금은 쉬는 중입니다. 휴식 버튼을 눌러 깨울 수 있습니다.');
  });
  scene.addEventListener('keydown',e=>{
   if(e.target!==scene||active!==k)return;
   const directions={ArrowLeft:[-65,0],ArrowRight:[65,0],ArrowUp:[0,-30],ArrowDown:[0,30]};
   if(directions[e.key]){e.preventDefault();const w=worlds[k].state,[dx,dy]=directions[e.key];if(worlds[k].moveTo(w.x+dx,w.y+dy)){worlds[k].tick(0,models[k].state,{motion:motionEnabled()});updateWorld(k);paint(k);save(k)}return}
-  if(e.key==='Enter'||e.key===' '){e.preventDefault();act(k,k==='one'?'talk':'call')}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();act(k,k==='one'?'talk':'random')}
  });
 }
-function chooseGroup(k,group){
- if(!Object.hasOwn(config[k].actions,group))return;groups[k]=group;
- for(const b of panels[k].querySelectorAll('[data-room-group]'))b.setAttribute('aria-pressed',String(b.dataset.roomGroup===group));
- for(const p of panels[k].querySelectorAll('[data-room-action-panel]'))p.hidden=p.dataset.roomActionPanel!==group;saveUI();
-}
-function updateProgress(k){
- const p=models[k].progress(),panel=panels[k],v=views[k],signature=JSON.stringify(p);
- if(signature!==v.progressKey){
-  v.progressKey=signature;panel.querySelector('[data-room-level]').textContent=config[k].bond+' '+p.level+'단계';panel.querySelector('[data-room-xp]').textContent=p.xp+' 경험';panel.querySelector('[data-room-bond]').textContent=p.title||'';
-  panel.querySelector('[data-room-objective-count]').textContent=p.completed+' / '+p.totalObjectives;
-  const o=p.objective;panel.querySelector('[data-room-objective-title]').textContent=o?.title||'함께 보내는 시간';panel.querySelector('[data-room-objective-text]').textContent=o?.text||'';
-  panel.querySelector('[data-room-objective-fill]').style.width=Math.min(100,Math.max(0,(o?.current||0)/(o?.total||1)*100))+'%';panel.querySelector('[data-room-objective-value]').textContent=o?(o.done?'완료':o.current+' / '+o.total):'';
+function update(k){if(k==='one')updateWard();else updateOmega();}
+function updateWorld(k){if(k==='one')updateWard();else updateOmega();}
+function updateOmega(){
+ const w=worlds.omega.state,v=views.omega;if(!v)return;
+ const present=!!w.ai?.present,panel=panels.omega;
+ if(v.presence!==present){
+  if(!present&&(v.pairActions.contains(document.activeElement)||document.activeElement===v.actors.ai))v.summon.focus({preventScroll:true});
+  v.presence=present;v.summon.textContent=present?'아이 돌려보내기':'더 원 부르기';v.summon.setAttribute('aria-pressed',String(present));v.summon.setAttribute('aria-expanded',String(present));v.pairActions.hidden=!present;
  }
- const found=new Set((p.collection||[]).map(x=>x.id)),collectionKey=[...found].sort().join('|');
- if(v.collectionKey!==collectionKey||!v.collection.children.length){
-  v.collectionKey=collectionKey;v.collection.replaceChildren();
-  for(const item of Care.collections[k]){const cell=document.createElement('div'),icon=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('p'),owned=found.has(item.id);cell.className='companion-collection-item'+(owned?' is-found':'');icon.className='companion-collection-icon';icon.setAttribute('aria-hidden','true');icon.textContent=owned?'◆':'?';name.textContent=owned?item.name:'아직 찾지 못한 물건';description.textContent=owned?item.description:'산책하거나 주변을 살펴보세요.';cell.append(icon,name,description);v.collection.append(cell)}
-  panel.querySelector('[data-room-collection-count]').textContent=found.size+' / '+(p.totalCollection||8);
+ panel.dataset.aiPresent=String(present);panel.dataset.story=w.story?.id||'';panel.dataset.motion=w.sprite?.type||w.pose||'';
+ const status=w.story?.label||(present?'아이와 함께':'수로의 울림을 듣는 중');if(v.status.textContent!==status)v.status.textContent=status;
+ const bounds=(Art.ready('omega')?Art.actorBounds?.('omega',w,w.time):null)||{},fallback={omega:{x:w.x-150,y:w.y-240,width:300,height:240},ai:{x:(w.ai?.x||540)-55,y:(w.ai?.y||400)-205,width:110,height:205}};
+ for(const who of ['omega','ai']){
+  const button=v.actors[who],bubble=v.bubbles[who],shown=who==='omega'||present;button.hidden=!shown;
+  if(!shown){bubble.hidden=true;bubble.textContent='';continue}
+  const box=bounds[who]||fallback[who];
+  button.style.left=Math.max(0,box.x)/World.width*100+'%';button.style.top=Math.max(0,box.y)/World.height*100+'%';button.style.width=Math.min(World.width-Math.max(0,box.x),box.width)/World.width*100+'%';button.style.height=Math.min(World.height-Math.max(0,box.y),box.height)/World.height*100+'%';
+  button.style.zIndex=who==='ai'?'4':'3';
+  const message=(w.bubbles||[]).find(b=>b.who===who);bubble.hidden=!message?.text;
+  if(message?.text){if(bubble.textContent!==message.text)bubble.textContent=message.text;bubble.style.left=Math.max(24,Math.min(76,(box.x+box.width/2)/World.width*100))+'%';bubble.style.top=Math.max(20,(box.y-10)/World.height*100)+'%'}
  }
-}
-function update(k){
- if(k==='one'){updateWard();return;}
- const s=models[k].state,v=views[k];if(v.caption.textContent!==s.caption)v.caption.textContent=s.caption||'';
- v.mood.textContent=s.mood||(s.resting?'쉬는 중':k==='one'?'병실에서 기다리는 중':'수로를 살피는 중');
- for(const row of v.stats){const n=Math.max(0,Math.min(100,Math.round(Number(s[row.dataset.stat])||0)));row.querySelector('b').textContent=String(n);row.querySelector('[role="progressbar"]').setAttribute('aria-valuenow',String(n));row.querySelector('.companion-meter-fill').style.width=n+'%'}
- v.rest.setAttribute('aria-pressed',String(!!s.resting));v.rest.querySelector('span:last-child').textContent=s.resting?(k==='one'?'조용히 깨우기':'휴식 마치기'):(k==='one'?'쉬게 하기':'휴식 지켜주기');updateProgress(k);updateWorld(k);
-}
-function updateWorld(k){
- if(k==='one'){updateWard();return;}
- const w=worlds[k].state,v=views[k],playing=!!w.game&&!w.game.completed;
- const pairLabels={eddieTalk:'에디와 이야기하는 중',eddieCake:'케이크를 나누는 중',eddieTug:'에디의 가운을 붙잡는 중',eddieCheck:'손목을 내미는 중',eddiePaper:'차트를 띄우는 중',eddieSit:'에디 곁에 앉는 중'};
- const poseLabel=w.pair?(w.pair.phase==='approach'?'에디에게 다가가는 중':pairLabels[w.pair.action]||'에디와 함께'):(config[k].poses[w.pose]||'주변을 살피는 중');
- if(v.pose.textContent!==poseLabel)v.pose.textContent=poseLabel;
- if(v.npc){
-  const e=w.eddie,labels={idle:'조용히 곁을 지킵니다.',walk:'병실을 오가는 중',read:'차트를 살피는 중',check:'맥박을 확인하는 중',offer:'케이크를 받는 중',sit:'아이 곁에 앉아 있습니다.',reach:'떠오른 차트를 붙잡는 중',blink:'잠시 눈을 감습니다.'};
-  const status=w.pair?.phase==='approach'?'아이에게 다가가는 중':w.pair?pairLabels[w.pair.action]||'아이와 함께 있습니다.':labels[e?.pose]||'병실에 함께 있습니다.';
-  if(v.npc.textContent!==status)v.npc.textContent=status;
- }
-
- v.auto.setAttribute('aria-pressed',String(w.auto));v.auto.textContent='자유 산책 '+(w.auto?'ON':'OFF');v.game.hidden=!playing;if(playing)v.gameCount.textContent=(w.game.total-w.game.remaining)+' / '+w.game.total;
- const targets=[];if(playing)for(const t of w.game.targets)if(!t.collected)targets.push({type:'game',...t});for(const t of w.collectibles)targets.push({type:'collectible',...t});
- const signature=targets.map(t=>t.type+':'+t.id+':'+t.x+':'+t.y).join('|');
- if(signature!==v.targetKey){
-  const focused=document.activeElement?.dataset?.targetId;v.targetKey=signature;v.targets.replaceChildren();
-  for(const t of targets){const b=document.createElement('button');b.type='button';b.className='companion-world-target';b.dataset.worldTarget=t.type;b.dataset.targetId=t.id;const item=Care.collections[k].find(i=>i.id===t.id),index=(w.game?.targets.findIndex(i=>i.id===t.id)??0)+1;b.setAttribute('aria-label',t.type==='game'?(k==='one'?'별 조각 ':'음파 ')+index+' 맞추기':(item?.name||'발견한 물건')+' 줍기');b.style.left=(t.x/World.width*100)+'%';b.style.top=(t.y/World.height*100)+'%';v.targets.append(b)}
-  if(focused&&active===k){const next=[...v.targets.children].find(b=>b.dataset.targetId===focused)||v.targets.firstElementChild;if(next)next.focus({preventScroll:true});else v.scene.focus({preventScroll:true})}
- }
- if(!v.toast.hidden&&Date.now()>v.toastUntil)v.toast.hidden=true;
+ const text=(w.bubbles||[]).filter(b=>b.who!=='ai'||present).map(b=>(b.who==='ai'?'아이: ':'오메가: ')+b.text).join(' ');
+ if(text!==v.bubbleKey){v.bubbleKey=text;if(text&&active==='omega')speak(text);}
 }
 function selectWardRoutine(id){
  if(active!=='one')return false;
@@ -201,7 +147,7 @@ function updateWard(){
  if(v.clockKey!==clock){v.clockKey=clock;v.clock.textContent=clock;v.clock.title=override?'선택한 시간대의 병실':'한국 시간 · Asia/Seoul';}
  panels.one.dataset.clockMode=override?'routine':'live';updateWardSchedule(w,v,routine);
  panels.one.dataset.routine=routine.id||'';panels.one.dataset.story=w.story?.id||'';panels.one.dataset.contact=w.contact?.type||'';panels.one.dataset.contactPhase=w.contact?.phase||'';
- const bounds=Art.actorBounds?.('one',w,w.time)||{},fallback={one:{x:w.x-65,y:w.y-232,width:130,height:232},eddie:{x:(w.eddie?.x||535)-65,y:(w.eddie?.y||400)-256,width:130,height:256}};
+ const bounds=(Art.ready('one')?Art.actorBounds?.('one',w,w.time):null)||{},fallback={one:{x:w.x-65,y:w.y-232,width:130,height:232},eddie:{x:(w.eddie?.x||535)-65,y:(w.eddie?.y||400)-256,width:130,height:256}};
  for(const who of ['ai','eddie']){
   const box=bounds[who==='ai'?'one':'eddie']||fallback[who==='ai'?'one':'eddie'],button=v.actors[who];
   button.style.left=(box.x/World.width*100)+'%';button.style.top=(box.y/World.height*100)+'%';button.style.width=(box.width/World.width*100)+'%';button.style.height=(box.height/World.height*100)+'%';button.style.zIndex=(who==='ai'?(w.y>=(w.eddie?.y||400)):((w.eddie?.y||400)>w.y))?'4':'3';
@@ -209,7 +155,7 @@ function updateWard(){
   bubble.hidden=!message?.text;
   if(message?.text){if(bubble.textContent!==message.text)bubble.textContent=message.text;bubble.style.left=Math.max(24,Math.min(76,(box.x+box.width/2)/World.width*100))+'%';bubble.style.top=Math.max(23,(box.y-8)/World.height*100)+'%';}
  }
- const points=Art.wardInteractionPoints?.(w,w.time)||{hug:{x:w.eddie?.x||535,y:(w.eddie?.y||400)-115},hand:{x:w.x+(w.facing||1)*42,y:w.y-105}};
+ const points=(Art.ready('one')?Art.wardInteractionPoints?.(w,w.time):null)||{hug:{x:w.eddie?.x||535,y:(w.eddie?.y||400)-115},hand:{x:w.x+(w.facing||1)*42,y:w.y-105}};
  for(const [id,size] of [['hug',[84,72]],['hand',[68,58]]]){
   const point=points[id],button=v.contacts[id];if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){button.hidden=true;continue;}
   button.hidden=false;button.style.left=Math.max(0,Math.min(World.width-size[0],point.x-size[0]/2))/World.width*100+'%';button.style.top=Math.max(0,Math.min(World.height-size[1],point.y-size[1]/2))/World.height*100+'%';button.style.width=size[0]/World.width*100+'%';button.style.height=size[1]/World.height*100+'%';
@@ -217,24 +163,13 @@ function updateWard(){
  const text=(w.bubbles||[]).map(b=>(b.who==='eddie'?'에디: ':'아이: ')+b.text).join(' ');
  if(text!==v.bubbleKey){v.bubbleKey=text;if(text&&active==='one')speak(text);}
 }
-function processEvents(k){
- if(k==='one'){worlds[k].drain();updateWard();return;}
- for(const event of worlds[k].drain()){const type=event.type==='gameComplete'?'minigame':event.type==='collect'?'collect':null;if(!type)continue;const result=models[k].reward(type,event.id,Date.now());if(result)remember(k,result)}
- update(k);
-}
+function processEvents(k){worlds[k].drain();updateWorld(k);}
 function act(k,action){
- if(k==='one'){
-  if(active!==k)return;const result=worlds[k].command(action,models[k].state);if(result?.accepted===false)return;
-  worlds[k].tick(0,models[k].state,{motion:motionEnabled()});updateWard();paint(k);save(k);cue('soft');return;
- }
- if(active!==k)return;const result=models[k].act(action,Date.now());if(!result)return;
- const visual=result.visualAction||result.action||action;
- if(action!==(k==='one'?'play':'echo')&&worlds[k].state.game)worlds[k].cancelGame();
- worlds[k].command(visual,models[k].state);worlds[k].tick(0,models[k].state,{motion:motionEnabled()});
- feedbacks[k]={action:visual,started:worlds[k].state.time,until:worlds[k].state.time+6,expires:Date.now()+6000};remember(k,result);update(k);paint(k);save(k);
- cue(action==='rest'?(models[k].state.resting?'sleep':'wake'):(action==='cake'||action==='feed'||action==='eddieCake')?'feed':action==='play'||action==='echo'?'play':k==='omega'?'charge':'soft');
+ if(active!==k)return;const result=worlds[k].command(action,models[k].state);if(result?.accepted===false)return;
+ worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);paint(k);save(k);cue(k==='omega'&&action==='feed'?'feed':'soft');
+ if(k==='omega'&&(action==='summon'||action==='dismiss'))speak(action==='summon'?'아이가 하수도에 왔습니다.':'아이가 병실로 돌아갔습니다.');
 }
-function updateMotion(){for(const k of roomKinds){const b=panels[k].querySelector('[data-room-motion]');b.setAttribute('aria-pressed',String(motionEnabled()));b.textContent=k==='one'?(reduced.matches?'고요히 보기':motion?'멈춤':'재생'):(reduced.matches?'움직임 줄임':'움직임 '+(motion?'ON':'OFF'));b.disabled=reduced.matches;b.title=reduced.matches?'기기의 동작 줄이기 설정을 따릅니다.':'장면의 움직임을 켜거나 끕니다.';b.setAttribute('aria-label',motionEnabled()?'병실 애니메이션 멈추기':'병실 애니메이션 재생하기');}}
+function updateMotion(){for(const k of roomKinds){const b=panels[k].querySelector('[data-room-motion]');b.setAttribute('aria-pressed',String(motionEnabled()));b.textContent=reduced.matches?'고요히 보기':motion?'멈춤':'재생';b.disabled=reduced.matches;b.title=reduced.matches?'기기의 동작 줄이기 설정을 따릅니다.':'장면의 움직임을 켜거나 끕니다.';b.setAttribute('aria-label',(k==='one'?'병실':'오메가')+(motionEnabled()?' 애니메이션 멈추기':' 애니메이션 재생하기'));}}
 function paint(k){if(!views[k]?.ctx)return;const f=feedbacks[k],w=worlds[k].state;Art.draw(views[k].ctx,k,models[k].state,w.time,f&&Date.now()<f.expires?f:null,w)}
 function canRender(){return active!=='agi'&&!document.hidden&&visible&&!document.body.classList.contains('reader-active')}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastFrame=0;lastPaint=0}
@@ -252,15 +187,22 @@ function select(k,{announceChange=true}={}){
  if(!kinds.includes(k))return;if(active!=='agi'&&models[active])save(active);stop();active=k;host.dataset.companionRoom=k;
  for(const tab of tabs){const selected=tab.dataset.companionTab===k;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1}
  for(const name of kinds)panels[name].hidden=name!==k;
- if(resetButton){resetButton.hidden=k==='one';const label=k==='agi'?'대화 초기화':(k==='one'?'더 원':'오메가')+' 돌봄 초기화';resetButton.title=label;resetButton.setAttribute('aria-label',label)}
- if(k!=='agi'){models[k].tick(Date.now());worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);update(k);save(k);paint(k)}
+ if(resetButton){resetButton.hidden=k!=='agi';const label=k==='agi'?'대화 초기화':(k==='one'?'더 원':'오메가')+' 돌봄 초기화';resetButton.title=label;resetButton.setAttribute('aria-label',label)}
+ if(k!=='agi'){models[k].tick(Date.now());worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);update(k);save(k);paint(k);loadArt(k)}
  if(announceChange)speak(k==='agi'?'AGI 관리실을 열었습니다.':config[k].title+(k==='one'?'을':'를')+' 열었습니다.');saveUI();syncAnimation();
 }
-function updateAssets(){for(const k of roomKinds){const v=views[k],ready=Art.ready(k);v.loading.hidden=ready;if(!ready&&!assetsLoading){v.loading.querySelector('span').textContent='도트를 불러오지 못했습니다.';v.loading.querySelector('button').hidden=false}paint(k)}}
-function loadArt(){
- if(assetsLoading)return;assetsLoading=true;
- for(const k of roomKinds){views[k].loading.querySelector('span').textContent='도트를 불러오는 중';views[k].loading.querySelector('button').hidden=true}
- Promise.resolve().then(()=>Art.load()).catch(()=>{}).finally(()=>{assetsLoading=false;updateAssets()});
+function updateAssets(k){
+ const v=views[k],request=assetStates[k],ready=Art.ready(k);v.loading.hidden=ready;
+ if(!ready){const failed=request.requested&&!request.loading&&request.error;v.loading.querySelector('span').textContent=failed?'도트를 불러오지 못했습니다.':'도트를 불러오는 중';v.loading.querySelector('button').hidden=!failed;}
+ if(active===k){updateWorld(k);paint(k)}
+}
+function loadArt(k){
+ if(!roomKinds.includes(k))return Promise.resolve(false);
+ const request=assetStates[k];if(request.loading)return request.promise;
+ if(Art.ready(k)){request.requested=true;request.error=false;updateAssets(k);return Promise.resolve(true)}
+ request.requested=true;request.loading=true;request.error=false;updateAssets(k);
+ request.promise=Promise.resolve().then(()=>Art.load(k)).then(()=>{request.error=!Art.ready(k);return !request.error;},()=>{request.error=true;return false;}).finally(()=>{request.loading=false;request.promise=null;updateAssets(k)});
+ return request.promise;
 }
 tablist.addEventListener('click',e=>{const tab=e.target.closest('[data-companion-tab]');if(tab)select(tab.dataset.companionTab)});
 tablist.addEventListener('keydown',e=>{
@@ -271,7 +213,7 @@ tablist.addEventListener('keydown',e=>{
 resetButton?.addEventListener('click',e=>{
  if(active==='agi')return;e.preventDefault();e.stopImmediatePropagation();const k=active,name=k==='one'?'더 원':'오메가';
  if(!window.confirm(name+'의 돌봄 상태, 수집품, 진행도와 최근 기록을 처음으로 되돌릴까요?'))return;
- models[k].reset(Date.now());worlds[k].reset();logs[k]=[];feedbacks[k]=null;update(k);setLog(k);save(k);paint(k);speak(name+'의 돌봄 기록을 초기화했습니다.');
+ models[k].reset(Date.now());worlds[k].reset();logs[k]=[];feedbacks[k]=null;update(k);save(k);paint(k);speak(name+'의 돌봄 기록을 초기화했습니다.');
 },true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k of roomKinds)save(k)}else if(active!=='agi'){models[active].tick(Date.now());update(active)}syncAnimation()});
 window.addEventListener('pagehide',()=>{stop();for(const k of roomKinds)save(k);saveUI()});window.addEventListener('pageshow',syncAnimation);window.addEventListener('hashchange',()=>setTimeout(syncAnimation,0));
@@ -283,5 +225,5 @@ setInterval(()=>{
  if(!motionEnabled()){worlds[active].tick(0,models[active].state,{motion:false});paint(active)}
  if(Date.now()-lastSave>15000){save(active);lastSave=Date.now()}
 },1000);
-host.classList.add('companion-rooms-ready');updateMotion();select(active,{announceChange:false});loadArt();
+host.classList.add('companion-rooms-ready');updateMotion();select(active,{announceChange:false});
 })();

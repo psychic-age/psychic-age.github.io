@@ -1,4 +1,4 @@
-/* CITYNET companion rooms v6. Complete PNG actors and individually drawn paired frames. */
+/* CITYNET companion rooms: ward v6 and Omega v3 use complete illustrated PNG frames. */
 (function(){
 'use strict';
 const width=800,height=464,TAU=Math.PI*2;
@@ -332,7 +332,7 @@ const footlines={"one":[302,302,302,302,301,308,259,303,296,296,296,296,299,299,
 const layouts={
  one:{sourceWidth:1243,sourceHeight:1265,columns:4,rows:4,boxes:measured.one,feet:footlines.one,anchors:[169,160,154,153,161,181,144,155,168,152,151,148,169,153,161,155],targetHeight:232,standingHeight:289,nativeFacing:1},
  eddie:{sourceWidth:1086,sourceHeight:1448,columns:4,rows:4,boxes:measured.eddie,feet:footlines.eddie,anchors:[152,137,131,126,139,140,160,154,164,139,151,135,140,140,149,141],targetHeight:256,standingHeight:302,nativeFacing:1,facings:[1,1,1,1,1,1,-1,-1,1,-1,1,-1,1,1,1,1]},
- omega:{sourceWidth:1254,sourceHeight:1254,columns:4,rows:4,boxes:measured.omega,feet:footlines.omega,anchors:null,scale:.70,anchorX:146,nativeFacing:-1}
+ omega:{sourceWidth:1254,sourceHeight:1254,columns:4,rows:4,boxes:measured.omega,feet:footlines.omega,anchors:null,scale:1.4,anchorX:146,nativeFacing:-1}
 };
 let scriptURL='';try{scriptURL=typeof document!=='undefined'&&document.currentScript?document.currentScript.src:'';}catch(e){}
 function sourceURL(kind){
@@ -372,12 +372,15 @@ function loadOne(kind){
 function load(kind){
  const loadPairs=()=>window.CityWardSpritePlayer?window.CityWardSpritePlayer.load():Promise.reject(new Error('The paired PNG sprite player is not loaded.'));
  if(kind==='one')return Promise.all([loadOne('one'),loadOne('eddie'),loadPairs()]).then(()=>true);
- if(kind==='omega'||kind==='eddie')return loadOne(kind);
- return Promise.all([loadOne('one'),loadOne('eddie'),loadOne('omega'),loadPairs()]).then(()=>true);
+ if(kind==='eddie')return loadOne(kind);
+ if(kind==='omega'){const animation=window.CityOmegaSpritePlayer?window.CityOmegaSpritePlayer.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([loadOne('omega'),loadOne('one'),animation]).then(()=>true);}
+ // Each room can finish loading even when the other room reports a missing image.
+ return Promise.allSettled([load('one'),load('omega')]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;return true;});
 }
 function ready(kind){
  if(kind==='one')return atlases.one.status==='ready'&&atlases.eddie.status==='ready'&&window.CityWardSpritePlayer?.ready()===true;
- if(kind==='omega'||kind==='eddie')return atlases[kind].status==='ready';
+ if(kind==='eddie')return atlases.eddie.status==='ready';
+ if(kind==='omega')return atlases.omega.status==='ready'&&atlases.one.status==='ready'&&window.CityOmegaSpritePlayer?.ready()===true;
  return ready('one')&&ready('omega');
 }
 function setAtlasSource(kind,src,metadata){
@@ -390,7 +393,7 @@ function setAtlasSource(kind,src,metadata){
  }
  a.src=String(src);a.image=null;a.frames=null;a.error=null;a.status='idle';a.promise=null;return true;
 }
-function atlasStatus(kind){const a=atlases[kind];return a?{status:a.status,src:a.src,attempt:a.attempt,error:a.error?String(a.error.message||a.error):null,...(kind==='one'?{companion:atlases.eddie.status,pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:{})}:null;}
+function atlasStatus(kind){const a=atlases[kind];return a?{status:a.status,src:a.src,attempt:a.attempt,error:a.error?String(a.error.message||a.error):null,...(kind==='one'?{companion:atlases.eddie.status,pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:kind==='omega'?{animation:window.CityOmegaSpritePlayer?.status()||{status:'missing'}}:{})}:null;}
 function actorPose(kind,s,w,t,f){
  let pose=typeof w.pose==='string'?w.pose:(s.resting?'sleep':'idle');
  // The autonomous ward owns its poses. The legacy care model still owns Omega's rest.
@@ -404,54 +407,51 @@ function actorPose(kind,s,w,t,f){
  const index=poseNames[kind].indexOf(pose);return {pose:index<0?'idle':pose,index:index<0?0:index};
 }
 function drawShadow(ctx,kind,x,y,pose,lift){
- const b=brush(ctx),wide=kind==='omega'?126:pose==='sleep'?90:40,tall=kind==='omega'?10:5;
+ const b=brush(ctx),wide=kind==='omega'?246:pose==='sleep'?90:40,tall=kind==='omega'?16:5;
  alpha(ctx,(kind==='omega'?.22:.14)*clamp(1-lift/120,.25,1),()=>{
   b.p([[x-wide/2,y-2],[x-wide/2+8,y-tall],[x+wide/2-8,y-tall],[x+wide/2,y-2],[x+wide/2-8,y+3],[x-wide/2+8,y+3]],kind==='omega'?'#061c26':'#4b6c68');
  });
 }
-function drawAtlasActor(ctx,kind,s,t,f,w){
- const a=atlases[kind],x=Math.round(finite(w.x,kind==='one'?390:435)),groundY=Math.round(finite(w.y,400)),lift=finite(w.lift);
- const choice=actorPose(kind,s,w,t,f),pose=choice.pose;
- const mattress=kind==='one'&&pose==='sleep'&&x>=65&&x<=320&&groundY<370?28:0,y=Math.round(groundY-lift-mattress);
- drawShadow(ctx,kind,x,groundY-mattress,pose,lift);
- if(a.status!=='ready'){
+function omegaFallbackPlacement(kind,actor,t){
+ const a=atlases[kind],s={resting:actor.resting===true},choice=kind==='one'?wardPose('one',s,actor,t):actorPose('omega',s,actor,t,null);
+ const frame=a.frames&&a.frames[choice.index],nativeFacing=kind==='one'?1:-1,flip=(finite(actor.facing,nativeFacing)<0?-1:1)===nativeFacing?1:-1;
+ const rawX=finite(actor.x,kind==='omega'?455:260),groundY=finite(actor.y,408),lift=finite(actor.lift);
+ const sc=frame?Math.min(frame.scale,(width-12)/frame.w,(height-12)/frame.h):1;
+ const dw=frame?Math.round(frame.w*sc):kind==='omega'?400:132,dh=frame?Math.round(frame.h*sc):kind==='omega'?260:232;
+ const anchorX=frame?(flip===1?frame.anchorX:frame.w-frame.anchorX)*sc:dw/2,anchorY=frame?frame.anchorY*sc:dh;
+ const left=Math.round(clamp(rawX-anchorX,6,width-dw-6)),top=Math.round(clamp(groundY-lift-anchorY,6,height-dh-6));
+ return {a,choice,frame,sc,flip,left,top,width:dw,height:dh,groundY,lift,x:left+anchorX,y:top+anchorY};
+}
+function drawOmegaFallback(ctx,kind,actor,t){
+ const q=omegaFallbackPlacement(kind,actor,t),{a,frame,left,top,flip}=q;
+ drawShadow(ctx,kind,q.x,q.groundY,q.choice.pose,q.lift);
+ if(a.status!=='ready'||!frame){
   if(a.status==='idle')loadOne(kind).catch(()=>{});
-  const b=brush(ctx);alpha(ctx,.5,()=>{for(let i=0;i<3;i++)b.r(x-10+i*9,y-21+(a.status==='loading'?Math.round(Math.sin(t*2+i)*2):0),4,4,kind==='one'?'#708e88':'#7b9e99');});return;
+  const b=brush(ctx);alpha(ctx,.5,()=>{for(let i=0;i<3;i++)b.r(q.x-10+i*9,q.y-21,4,4,'#7b9e99');});return;
  }
- const frame=a.frames[choice.index],nativeFacing=kind==='one'?1:-1,facing=finite(w.facing,nativeFacing)<0?-1:1;
- const flip=facing!==nativeFacing?-1:1,sc=frame.scale;
- const sleep=pose==='sleep',moving=pose==='walk'||(pose==='stalk'&&w.moving),phase=t*(kind==='one'?1.75:1.25);
- const breath=Math.sin(phase)*(sleep?.30:moving?.16:.48),sway=kind==='one'&&pose==='dance'?Math.sin(finite(w.poseTime,t)*4)*1.4:0;
- const ox=-frame.anchorX*sc,oy=-frame.anchorY*sc,dw=frame.w*sc,dh=frame.h*sc;
- ctx.save();ctx.translate(x,y);ctx.scale(flip,1);ctx.imageSmoothingEnabled=false;
- // Source rows move around the planted feet: chest/hair breathe, while the atlas supplies articulated poses.
- const bands=12;
- for(let band=0;band<bands;band++){
-  const sy0=Math.round(frame.h*band/bands),sy1=Math.round(frame.h*(band+1)/bands),u0=sy0/frame.h,u1=sy1/frame.h;
-  const warp=u=>{const aboveFoot=(frame.anchorY-u*frame.h)*sc;return -breath*clamp(aboveFoot/(kind==='one'?90:80),0,1);};
-  const y0=Math.round(oy+sy0*sc+warp(u0)),y1=Math.round(oy+sy1*sc+warp(u1));
-  const chest=Math.sin(Math.PI*(band+.5)/bands),extra=(!moving&&!sleep?breath*chest*.6:0);
-  const hair=kind==='one'&&band>2&&band<9?Math.sin(t*1.45+band*.13)*.3:0;
-  if(y1>y0)ctx.drawImage(a.image,frame.x,frame.y+sy0,frame.w,sy1-sy0,Math.round(ox-extra/2+sway*chest+hair),y0,Math.round(dw+extra),y1-y0);
- }
+ ctx.save();ctx.imageSmoothingEnabled=false;
+ // One whole original atlas image while a new illustrated action approaches or loads.
+ if(flip===-1){ctx.translate(left+q.width,top);ctx.scale(-1,1);ctx.drawImage(a.image,frame.x,frame.y,frame.w,frame.h,0,0,q.width,q.height);}
+ else ctx.drawImage(a.image,frame.x,frame.y,frame.w,frame.h,left,top,q.width,q.height);
  ctx.restore();
- const b=brush(ctx);
- if(kind==='one'&&(pose==='float'||pose==='paper')){
-  const k=finite(w.poseTime,t);for(let i=0;i<3;i++){
-   const px=x+(i-1)*36+Math.sin(k*1.3+i)*7,py=y-90-Math.sin(k*1.5+i)*11;
-   alpha(ctx,.78,()=>{b.p([[px-5,py],[px+3,py-5],[px+8,py],[px,py+5]],'#edf0df');b.line(px-2,py,px+5,py,'#aebfb9');});
-  }
+}
+function drawOmegaActors(ctx,w,t){
+ const player=window.CityOmegaSpritePlayer,paired=player?.actorBounds?.(w,t)?.ai;
+ if(paired&&player.draw(ctx,w,t))return;
+ const actors=[{kind:'omega',world:w}];
+ if(w.ai?.present)actors.push({kind:'one',world:w.ai});
+ actors.sort((a,b)=>finite(a.world.y,408)-finite(b.world.y,408));
+ for(const actor of actors){
+  if(actor.kind==='omega'&&player?.draw?.(ctx,w,t))continue;
+  drawOmegaFallback(ctx,actor.kind,actor.world,t);
  }
- if(kind==='omega'&&pose==='swim'){
-  for(let i=0;i<3;i++)alpha(ctx,.55-i*.13,()=>ripple(b,x-54+i*45,y-5,24+Math.sin(t*2+i)*3,3,'#789c91'));
- }
- if(kind==='omega'&&(pose==='listen'||pose==='roar')){
-  const p=finite(w.poseTime,t)%2,dir=facing,range=14+p*17;
-  if(p<1.5)alpha(ctx,(1-p/1.5)*(pose==='roar'?.38:.21),()=>{
-   const xx=x+dir*(kind==='omega'?65:20),yy=y-57;
-   for(let i=0;i<2;i++){const rr=range+i*8;b.line(xx+dir*rr,yy-9-i*3,xx+dir*(rr+4),yy,'#89b6ac');b.line(xx+dir*(rr+4),yy,xx+dir*rr,yy+9+i*3,'#89b6ac');}
-  });
- }
+}
+function omegaInteractionPoints(w,t=0){
+ const points=window.CityOmegaSpritePlayer?.interactionPoints?.(w,t),result=points?{...points}:{};
+ const original=(kind,actor)=>{const q=omegaFallbackPlacement(kind,actor,t);return {x:q.left+q.width*(kind==='omega'?(q.flip===1?.24:.76):.5),y:q.top+q.height*.2};};
+ if(!result.omega)result.omega=original('omega',w);
+ if(w.ai?.present&&!result.ai)result.ai=original('one',w.ai);
+ return result;
 }
 function wardPose(kind,s,w,t){
  if(kind==='one')return actorPose(kind,s,w,t,null);
@@ -705,7 +705,15 @@ function qBook(b,x,y,tilt){
  for(let i=0;i<3;i++){q.line(-23,-7+i*7,-7,-4+i*7,'#bdc9d5');q.line(7,-4+i*7,23,-7+i*7,'#bdc9d5');}
 }
 function actorBounds(kind,worldState,time=0){
- if(kind!=='one')return null;const w=worldState||{},s={resting:w.resting===true},t=Math.max(0,finite(time));
+ const w=worldState||{},s={resting:w.resting===true},t=Math.max(0,finite(time));
+ if(kind==='omega'){
+  const paired=window.CityOmegaSpritePlayer?.actorBounds?.(w,t),result=paired?{...paired}:{};
+  const original=(type,actor)=>{const q=omegaFallbackPlacement(type,actor,t);return {x:q.left,y:q.top,width:q.width,height:q.height};};
+  if(!result.omega)result.omega=original('omega',w);
+  if(w.ai?.present&&!result.ai)result.ai=original('one',w.ai);
+  return result;
+ }
+ if(kind!=='one')return null;
  const paired=window.CityWardSpritePlayer?.actorBounds?.(w,t);if(paired)return paired;
  const bounds=(q,actor)=>{
   const offset=wholeSpriteOffset(actor,t);
@@ -771,9 +779,9 @@ function draw(ctx,kind,state,time,feedback,worldState){
   }
   // Interactive stars and collectibles stay visible in front of both enlarged characters.
   worldObjects(ctx,kind,w,t,false);wardPairEffects(ctx,w,t);wardStoryEffects(ctx,w,t);worldObjects(ctx,kind,w,t,true);
- }else{worldObjects(ctx,kind,w,t,false);drawAtlasActor(ctx,kind,s,t,f,w);worldObjects(ctx,kind,w,t,true);}
+ }else{worldObjects(ctx,kind,w,t,false);drawOmegaActors(ctx,w,t);worldObjects(ctx,kind,w,t,true);}
  if(kind==='one'&&(s.curtainClosed||s.resting))alpha(ctx,s.resting?.035:.02,()=>{ctx.fillStyle='#738294';ctx.fillRect(0,0,width,height);});
  ctx.restore();
 }
-window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,revision:6};
+window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,omegaInteractionPoints,revision:7};
 })();

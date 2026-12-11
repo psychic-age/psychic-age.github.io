@@ -1,0 +1,261 @@
+/* Omega's autonomous sewer and Ai visits. Complete raster motions are selected
+   here; the renderer draws each actor/pair as one image, never synthetic limbs. */
+(function(){
+'use strict';
+const World=window.CityCompanionWorld,Data=window.CityOmegaScenes;
+if(!World||!Data||!Array.isArray(Data.scenes))return;
+const previousCreate=World.create,VERSION=2,W=800,H=464;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const num=(v,f,min=-1e9,max=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,min,max):f;
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+const clone=v=>JSON.parse(JSON.stringify(v));
+const soloTypes=new Set(Data.soloTypes),pairTypes=new Set(Data.pairTypes),allTypes=[...soloTypes,...pairTypes];
+const knownTypes=new Set(allTypes),scenes=Data.scenes.filter(s=>s&&typeof s.id==='string'&&Array.isArray(s.steps)&&s.steps.length&&s.steps.every(b=>knownTypes.has(b.type)));
+const byId=new Map(scenes.map(s=>[s.id,s]));
+const RECENT=18,FAMILIES=3,MAX_DT=.1,RELEASE=.32;
+const poseFor={idle_breathe:'idle',sniff:'listen',listen:'listen',roar:'roar',claw_scrape:'pounce',tail_sweep:'turn',shake:'shake',stretch:'coil',eat:'eat',drink:'swim',curl_sleep:'sleep',wake:'coil',pounce:'pounce',stalk:'stalk',climb:'climb',swim:'swim',feed_offer:'eat',feed_toss:'pounce',feed_guard:'eat',feed_tease:'listen',ai_push:'coil',ai_burst:'shake',omega_dodge:'turn',standoff:'roar',chase:'stalk',chase_reverse:'stalk',corner_escape:'turn',leap_evade:'pounce',scent_ai:'listen',inspect_claw:'idle',sit_near:'coil',farewell:'listen'};
+const aiPoseFor={feed_offer:'cake',feed_toss:'wave',feed_guard:'sit',feed_tease:'cake',ai_push:'float',ai_burst:'float',omega_dodge:'wave',standoff:'idle',chase:'walk',chase_reverse:'walk',corner_escape:'walk',leap_evade:'float',scent_ai:'idle',inspect_claw:'wave',sit_near:'sit',farewell:'wave'};
+const aliases={feeding:'feed',play:'random',call:'listen',quiet:'rest',guard:'roar',scent:'sniff',dig:'claw_scrape',coil:'curl_sleep',echo:'listen',ladder:'climb',pool:'swim',pipe:'echo',arch:'explore',resting:'rest',ai:'together',omega:'random',summon_ai:'summon',dismiss_ai:'dismiss'};
+const hotspots=[
+ {id:'pipe',label:'배관의 울림 듣기',action:'echo',rect:[60,30,180,100]},
+ {id:'arch',label:'아치 아래 돌아보기',action:'explore',rect:[290,140,190,170]},
+ {id:'ladder',label:'사다리 기어오르기',action:'climb',rect:[670,80,60,250]},
+ {id:'pool',label:'물길에서 헤엄치기',action:'swim',rect:[30,360,200,85]},
+ {id:'feeding',label:'아이와 먹이 주기',action:'feed',rect:[240,335,65,35]},
+ {id:'resting',label:'마른 턱에서 쉬기',action:'rest',rect:[560,315,100,70]}
+];
+function group(scene){
+ if(!scene.paired)return 'solo';
+ if(/^feed_/.test(scene.primary))return 'feeding';
+ if(['ai_push','ai_burst','omega_dodge','standoff'].includes(scene.primary))return 'duel';
+ if(['chase','chase_reverse','corner_escape','leap_evade'].includes(scene.primary))return 'chase';
+ return 'company';
+}
+function createOmega(saved){
+ const state={};let current=null,beat=null,events=[],motion=true,pendingStill=false,history=[],families=[],visits={},typesSeen={},completions={},groupVisits={};
+ let trajectory=null,routeLength=0,performDuration=0,manualSerial=0,stillSerial=-1;
+ function random(){state.rng=(Math.imul(state.rng,1664525)+1013904223)>>>0;return state.rng/4294967296;}
+ function push(event){events.push(event);if(events.length>24)events.shift();}
+ function point(raw,fallback,ai=false){const r=Array.isArray(raw)?raw:[];return {x:num(r[0],fallback.x,ai?90:160,ai?710:640),y:num(r[1],fallback.y,338,425)};}
+ function actor(raw,x,y,ai=false){const s=obj(raw),p=point([s.x,s.y],{x,y},ai);return {x:p.x,y:p.y,tx:p.x,ty:p.y,facing:s.facing===-1?-1:1,pose:'idle',poseTime:0,frame:0,lift:0,moving:false,velocityX:0,velocityY:0,mode:'idle',phase:'idle'};}
+ function coverage(){state.coverage={seen:Object.keys(visits).length,completed:Object.keys(completions).length,motionTypes:Object.keys(typesSeen).length,totalScenes:scenes.length,totalMotionTypes:allTypes.length,totalBeats:scenes.reduce((n,s)=>n+s.steps.length,0)};}
+ function initialize(raw){
+  const input=obj(raw),s=input.kind==='omega'?input:{};
+  for(const key of Object.keys(state))delete state[key];
+  Object.assign(state,actor(s,435,402),{version:VERSION,kind:'omega',width:W,height:H,time:num(s.time,0,0,1e9),rng:Math.floor(num(s.rng,85973+Math.floor(Math.random()*1e6),0,4294967295)),
+   auto:true,autoIn:1.4,resting:false,action:null,story:null,task:null,queue:[],game:null,collectibles:[],particles:[],effects:[],effectTime:0,effectProgress:0,bubbles:[],lastInput:0,
+   ai:{...actor(s.ai,680,402,true),present:obj(s.ai).present===true},sprite:{type:'idle_breathe',phase:'idle',elapsed:0,age:0,duration:3,progress:0,frame:0,loop:true,paired:false,travelFacing:0}});
+  state.ai.facing=-1;
+  history=Array.isArray(s.recentScenes)?s.recentScenes.filter(id=>byId.has(id)).slice(-RECENT):[];
+  families=Array.isArray(s.recentFamilies)?s.recentFamilies.filter(v=>typeof v==='string').slice(-FAMILIES):[];
+  visits={};typesSeen={};completions={};groupVisits={};
+  for(const [id,count] of Object.entries(obj(s.sceneVisits)).slice(-scenes.length))if(byId.has(id)&&num(count,0,0,1e6)>0)visits[id]=Math.floor(num(count,0,0,1e6));
+  for(const [id,count] of Object.entries(obj(s.completedScenes)).slice(-scenes.length))if(byId.has(id)&&num(count,0,0,1e6)>0)completions[id]=Math.floor(num(count,0,0,1e6));
+  for(const [id,count] of Object.entries(obj(s.motionVisits)).slice(-allTypes.length))if(knownTypes.has(id)&&num(count,0,0,1e6)>0)typesSeen[id]=Math.floor(num(count,0,0,1e6));
+  for(const id of ['solo','feeding','duel','chase','company'])groupVisits[id]=Math.floor(num(obj(s.groupVisits)[id],0,0,1e6));
+  current=null;beat=null;trajectory=null;routeLength=0;performDuration=0;events=[];manualSerial=0;stillSerial=-1;pendingStill=false;coverage();
+ }
+ function stop(a){a.tx=a.x;a.ty=a.y;a.moving=false;a.velocityX=0;a.velocityY=0;a.lift=0;a.mode='idle';a.phase='idle';}
+ function pose(a,name){if(a.pose!==name){a.pose=name;a.poseTime=0;a.frame=0;}}
+ function idle(){
+  stop(state);stop(state.ai);pose(state,'idle');pose(state.ai,'idle');state.action=null;state.story=null;state.task=null;state.effects=[];state.bubbles=[];state.effectTime=0;state.effectProgress=0;
+  state.sprite={type:'idle_breathe',phase:'idle',elapsed:0,age:0,duration:3,progress:0,frame:0,loop:true,paired:false,travelFacing:0};
+ }
+ function cancel(){current=null;beat=null;trajectory=null;routeLength=0;pendingStill=false;idle();}
+ function weighted(items,weight){let total=0;const ws=items.map(v=>{const w=Math.max(.001,weight(v));total+=w;return w;});let pick=random()*total;for(let i=0;i<items.length;i++){pick-=ws[i];if(pick<=0)return items[i];}return items[items.length-1]||null;}
+ function choose(trigger){
+  let pool=scenes.filter(s=>!s.paired||state.ai.present);
+  if(trigger){
+   if(trigger==='rest')pool=pool.filter(s=>s.primary==='curl_sleep');
+   else if(trigger==='explore'||trigger==='walk')pool=pool.filter(s=>['stalk','climb','sniff'].includes(s.primary)&&!s.paired);
+   else pool=pool.filter(s=>s.primary===trigger||s.triggers.includes(trigger));
+   if(trigger==='attack')pool=pool.filter(s=>s.steps.some(b=>b.type==='ai_push'||b.type==='ai_burst'));
+   if(trigger==='chase')pool=pool.filter(s=>s.steps.some(b=>b.type==='chase'||b.type==='chase_reverse'));
+   if(trigger==='feed')pool=pool.filter(s=>s.steps.some(b=>/^feed_/.test(b.type)));
+   if(trigger==='together')pool=pool.filter(s=>group(s)==='company');
+  }else if(state.ai.present){
+   const paired=pool.filter(s=>s.paired),solo=pool.filter(s=>!s.paired);
+   pool=random()<.78?paired:solo;
+   if(pool===paired){
+    const buckets=[...new Set(pool.map(group))],selected=weighted(buckets,g=>1/(1+groupVisits[g]));
+    pool=pool.filter(s=>group(s)===selected);
+   }
+  }
+  if(!pool.length)return null;
+  const different=pool.filter(s=>s.id!==history[history.length-1]);if(different.length)pool=different;
+  const fresh=pool.filter(s=>!history.includes(s.id));if(fresh.length)pool=fresh;
+  const varied=pool.filter(s=>!families.includes(s.family));if(varied.length)pool=varied;
+  const priorities=[...new Set(pool.map(s=>s.primary))];
+  const type=weighted(priorities,t=>(typesSeen[t]?1/(1+typesSeen[t]*.35):6));
+  return weighted(pool.filter(s=>s.primary===type),s=>num(s.weight,1,.1,10)/(1+(visits[s.id]||0)*.7));
+ }
+ function move(a,dt,speed){
+  const dx=a.tx-a.x,dy=a.ty-a.y,dist=Math.hypot(dx,dy),step=Math.min(dist,speed*dt);
+  if(dist<=.001){stop(a);return true;}
+  const vx=dx/dist*step,vy=dy/dist*step;a.x+=vx;a.y+=vy;
+  if(Math.abs(vx)>.01)a.facing=vx<0?-1:1;
+  a.velocityX=dt?vx/dt:0;a.velocityY=dt?vy/dt:0;a.moving=dist-step>.001;a.mode=a.moving?'walk':'idle';
+  if(!a.moving){a.x=a.tx;a.y=a.ty;a.velocityX=0;a.velocityY=0;}
+  return !a.moving;
+ }
+ function facePair(){if(!state.ai.present)return;state.facing=state.ai.x<state.x?-1:1;state.ai.facing=-state.facing;}
+ function setSprite(type,phase,duration,loop=false){
+  const prior=state.sprite;state.sprite={type,phase,elapsed:0,age:prior?.type===type?prior.age:0,duration,progress:0,frame:0,loop,paired:pairTypes.has(type)&&state.ai.present,travelFacing:0};
+ }
+ function beginBeat(index){
+  if(!current)return;
+  if(index>=current.definition.steps.length){finish();return;}
+  beat=current.definition.steps[index];current.index=index;current.elapsed=0;current.approach=0;current.release=0;
+  const dest=point(beat.omega,state),aiDest=point(beat.ai,state.ai,true);
+  state.tx=dest.x;state.ty=dest.y;state.ai.tx=aiDest.x;state.ai.ty=aiDest.y;
+  state.moving=Math.hypot(state.tx-state.x,state.ty-state.y)>.01;state.ai.moving=state.ai.present&&Math.hypot(state.ai.tx-state.ai.x,state.ai.ty-state.ai.y)>.01;
+  state.story={id:current.definition.id,label:current.definition.label,family:current.definition.family,step:index,total:current.definition.steps.length,phase:'approach',elapsed:0,duration:num(beat.duration,3,.5,12),explicit:current.explicit};
+  state.action=current.definition.id;state.task={action:state.action,explicit:current.explicit};state.effects=[];state.bubbles=[];state.effectTime=0;state.effectProgress=0;
+  trajectory=null;routeLength=0;pose(state,state.moving?'stalk':'idle');pose(state.ai,state.ai.moving?'walk':'idle');setSprite(state.moving?'stalk':'idle_breathe','approach',3,true);
+  if(!state.moving&&!state.ai.moving)enterPerform();
+ }
+ function makeTrajectory(){
+  const start={omega:{x:state.x,y:state.y},ai:{x:state.ai.x,y:state.ai.y},length:0};
+  trajectory=[start];routeLength=0;
+  for(const raw of Array.isArray(beat.path)?beat.path.slice(0,8):[]){
+   const previous=trajectory[trajectory.length-1],omega=point(raw.omega,previous.omega),ai=point(raw.ai,previous.ai,true);
+   const distance=Math.max(Math.hypot(omega.x-previous.omega.x,omega.y-previous.omega.y),state.ai.present?Math.hypot(ai.x-previous.ai.x,ai.y-previous.ai.y):0);
+   if(distance<.001)continue;routeLength+=distance;trajectory.push({omega,ai,length:routeLength});
+  }
+  performDuration=Math.max(num(beat.duration,3,.5,12),routeLength/190);
+ }
+ function enterPerform(){
+  if(!current||!beat)return;
+  stop(state);stop(state.ai);makeTrajectory();current.elapsed=0;
+  state.story.phase='perform';state.story.elapsed=0;state.story.duration=performDuration;
+  pose(state,poseFor[beat.type]||'idle');pose(state.ai,aiPoseFor[beat.type]||'idle');
+  if(pairTypes.has(beat.type))facePair();
+  setSprite(beat.type,'perform',performDuration,beat.loop===true);
+  state.effects=Array.isArray(beat.effects)?beat.effects.filter(v=>typeof v==='string').slice(0,4):[];
+  const b=obj(beat.bubble);state.bubbles=typeof b.text==='string'&&['ai','omega'].includes(b.who)&&(b.who!=='ai'||state.ai.present)?[{who:b.who,text:b.text.slice(0,100)}]:[];
+  typesSeen[beat.type]=Math.min(1e6,(typesSeen[beat.type]||0)+1);coverage();
+ }
+ function applyTrajectory(progress,dt){
+  if(!trajectory||trajectory.length<2||routeLength<=0){stop(state);stop(state.ai);return;}
+  const distance=routeLength*progress;let i=1;
+  while(i<trajectory.length-1&&trajectory[i].length<distance)i++;
+  const a=trajectory[i-1],b=trajectory[i],fraction=clamp((distance-a.length)/(b.length-a.length),0,1);
+  const apply=(actor,key)=>{const x=a[key].x+(b[key].x-a[key].x)*fraction,y=a[key].y+(b[key].y-a[key].y)*fraction,dx=x-actor.x,dy=y-actor.y;
+   actor.x=x;actor.y=y;actor.tx=b[key].x;actor.ty=b[key].y;actor.velocityX=dt?dx/dt:0;actor.velocityY=dt?dy/dt:0;actor.moving=progress<1&&(Math.abs(dx)+Math.abs(dy)>.001);actor.mode=actor.moving?'walk':'act';
+   if(Math.abs(dx)>.01)actor.facing=dx<0?-1:1;
+  };
+  apply(state,'omega');if(state.ai.present)apply(state.ai,'ai');
+  state.sprite.travelFacing=Math.abs(state.velocityX)>.5?(state.velocityX<0?-1:1):0;
+ }
+ function start(definition,explicit){
+  if(!definition||definition.paired&&!state.ai.present)return false;
+  cancel();current={definition,index:0,elapsed:0,approach:0,release:0,explicit:explicit===true};
+  if(byId.has(definition.id)){
+   history.push(definition.id);history=history.slice(-RECENT);families.push(definition.family);families=families.slice(-FAMILIES);
+   visits[definition.id]=Math.min(1e6,(visits[definition.id]||0)+1);const g=group(definition);groupVisits[g]=Math.min(1e6,(groupVisits[g]||0)+1);coverage();
+  }
+  beginBeat(0);push({type:'storyStart',kind:'omega',id:definition.id,label:definition.label,paired:definition.paired,explicit:explicit===true});return true;
+ }
+ function finish(){
+  const ended=current;if(!ended)return;
+  const id=ended.definition.id;if(byId.has(id))completions[id]=Math.min(1e6,(completions[id]||0)+1);
+  cancel();state.autoIn=2.2+random()*2.6;coverage();push({type:'storyComplete',kind:'omega',id,paired:ended.definition.paired});
+ }
+ function stillFrame(){
+  if(!current||!pendingStill||stillSerial===manualSerial)return;
+  stillSerial=manualSerial;pendingStill=false;
+  const focus=Math.floor(num(current.focus,num(current.definition.focus,0),0,current.definition.steps.length-1));
+  beat=current.definition.steps[focus];current.index=focus;
+  const dest=point(beat.omega,state),aiDest=point(beat.ai,state.ai,true);state.x=dest.x;state.y=dest.y;state.ai.x=aiDest.x;state.ai.y=aiDest.y;
+  stop(state);stop(state.ai);
+  state.story={id:current.definition.id,label:current.definition.label,family:current.definition.family,step:focus,total:current.definition.steps.length,phase:'perform',elapsed:0,duration:num(beat.duration,3,.5,12),explicit:true};
+  enterPerform();current.elapsed=performDuration*.55;state.story.elapsed=current.elapsed;state.sprite.elapsed=current.elapsed;state.sprite.progress=.55;state.sprite.frame=2;state.sprite.loop=false;state.frame=2;state.ai.frame=2;
+  // Keep a paused travelling scene at this displayed location when resumed.
+  if(trajectory?.length>1){trajectory=[{omega:{x:state.x,y:state.y},ai:{x:state.ai.x,y:state.ai.y},length:0}];routeLength=0;}
+ }
+ function activateAi(present,startGreeting){
+  const next=present===true;if(state.ai.present===next)return false;
+  cancel();state.ai.present=next;stop(state.ai);
+  if(next){state.ai.x=680;state.ai.y=402;state.ai.tx=680;state.ai.ty=402;state.ai.facing=-1;if(startGreeting)start(choose('arrival'),true);}
+  state.autoIn=next?1.2:2.2;push({type:'aiPresence',present:next});return true;
+ }
+ function summonAi(present=true){
+  const changed=activateAi(present,true);state.lastInput=state.time;
+  if(changed){manualSerial++;pendingStill=!!current;if(!motion)stillFrame();}
+  return {accepted:true,present:state.ai.present,changed};
+ }
+ function command(action){
+  if(typeof action!=='string')return {accepted:false,action:null};
+  if(action==='toggleAi')return {...summonAi(!state.ai.present),action:state.ai.present?'summon':'dismiss'};
+  action=aliases[action]||action;
+  if(action==='summon'||action==='dismiss')return {...summonAi(action==='summon'),action};
+  let selected=byId.get(action)||null;
+  const needsAi=selected?.paired||['feed','attack','chase','together'].includes(action)||pairTypes.has(action);
+  if(needsAi&&!state.ai.present)activateAi(true,false);
+  if(!selected)selected=choose(action==='random'?null:action);
+  if(!selected)return {accepted:false,action:null};
+  if(!start(selected,true))return {accepted:false,action:null};
+  const requestedFocus={feed:b=>/^feed_/.test(b.type),attack:b=>b.type==='ai_push'||b.type==='ai_burst',chase:b=>b.type==='chase'||b.type==='chase_reverse'}[action];
+  if(requestedFocus)current.focus=Math.max(0,selected.steps.findIndex(requestedFocus));
+  state.lastInput=state.time;manualSerial++;pendingStill=true;if(!motion)stillFrame();
+  return {accepted:true,action:selected.id,requested:action,paired:selected.paired};
+ }
+ function moveTo(x,y){
+  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+  const dest=point([x,y],state),definition={id:'manual_walk',label:'통로를 따라 이동',family:'patrol',primary:'stalk',paired:false,focus:0,steps:[{type:'stalk',omega:[dest.x,dest.y],duration:.55,loop:true}]};
+  start(definition,true);state.lastInput=state.time;manualSerial++;pendingStill=true;if(!motion)stillFrame();return true;
+ }
+ function tick(dt,care,options={}){
+  const opts=obj(options);motion=opts.motion!==false;
+  if(!motion){if(pendingStill)stillFrame();return state;}
+  pendingStill=false;const elapsed=num(dt,0,0,MAX_DT);if(!elapsed)return state;
+  state.time=Math.min(1e9,state.time+elapsed);state.poseTime+=elapsed;if(state.ai.present)state.ai.poseTime+=elapsed;
+  if(!current){
+   state.sprite.elapsed+=elapsed;state.sprite.age+=elapsed;state.sprite.progress=state.sprite.elapsed%3/3;state.sprite.frame=Math.floor(state.sprite.age*2)%4;state.frame=state.sprite.frame;
+   if(state.auto){state.autoIn-=elapsed;if(state.autoIn<=0){const next=choose();if(next)start(next,false);else state.autoIn=3;}}
+   return state;
+  }
+  if(current.definition.paired&&!state.ai.present){cancel();return state;}
+  const phase=state.story.phase;
+  if(phase==='approach'){
+   current.approach+=elapsed;const arrived=move(state,elapsed,145),aiArrived=!state.ai.present||move(state.ai,elapsed,138);
+   pose(state,arrived?'idle':'stalk');pose(state.ai,aiArrived?'idle':'walk');
+   state.sprite.type=arrived?'idle_breathe':'stalk';state.sprite.elapsed+=elapsed;state.sprite.age+=elapsed;state.sprite.frame=Math.floor(state.sprite.age*5)%4;state.frame=state.sprite.frame;state.ai.frame=Math.floor(state.ai.poseTime*6)%4;
+   if(arrived&&aiArrived)enterPerform();
+   else if(current.approach>12){push({type:'storyCancelled',kind:'omega',id:current.definition.id,reason:'approach-timeout'});cancel();state.autoIn=2;}
+   return state;
+  }
+  if(phase==='release'){
+   current.release+=elapsed;state.sprite.elapsed=current.release;state.sprite.age+=elapsed;state.sprite.progress=clamp(current.release/RELEASE,0,1);state.story.elapsed=current.release;
+   if(current.release>=RELEASE)beginBeat(current.index+1);return state;
+  }
+  current.elapsed=Math.min(performDuration,current.elapsed+elapsed);const progress=clamp(current.elapsed/performDuration,0,1);
+  state.story.elapsed=current.elapsed;state.sprite.elapsed=current.elapsed;state.sprite.age+=elapsed;state.sprite.progress=progress;
+  state.sprite.frame=state.sprite.loop?Math.floor(state.sprite.age*5)%4:Math.min(3,Math.floor(progress*4));state.frame=state.sprite.frame;state.ai.frame=state.sprite.frame;
+  state.effectTime=current.elapsed;state.effectProgress=progress;applyTrajectory(progress,elapsed);
+  if(progress>=1){stop(state);stop(state.ai);state.story.phase='release';state.story.elapsed=0;state.story.duration=RELEASE;state.sprite.phase='release';state.sprite.elapsed=0;state.sprite.progress=0;state.sprite.duration=RELEASE;state.sprite.frame=3;state.sprite.loop=false;current.release=0;}
+  return state;
+ }
+ function hit(x,y){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>W||y<0||y>H)return null;
+  const actors=[{a:state,half:165,height:245,type:'actor',id:'omega',action:'random'}];
+  if(state.ai.present)actors.push({a:state.ai,half:57,height:228,type:'npc',id:'ai',action:'together'});
+  actors.sort((a,b)=>b.a.y-a.a.y||(a.id==='ai'?-1:1));
+  for(const item of actors)if(x>=item.a.x-item.half&&x<=item.a.x+item.half&&y>=item.a.y-item.height&&y<=item.a.y+9)return {type:item.type,id:item.id,action:item.action};
+  for(const area of hotspots){const r=area.rect;if(x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3])return {type:'hotspot',id:area.id,action:area.id==='feeding'&&!state.ai.present?'eat':area.action};}
+  return null;
+ }
+ function tap(x,y){return hit(x,y);}
+ function setAuto(enabled){state.auto=enabled===true;if(!state.auto&&current&&!current.explicit)cancel();state.autoIn=Math.max(1.5,state.autoIn);return state.auto;}
+ function cancelGame(){const had=state.game!==null;state.game=null;return had;}
+ function drain(){const batch=events;events=[];return batch;}
+ function snapshot(){return {version:VERSION,kind:'omega',x:state.x,y:state.y,facing:state.facing,time:state.time,rng:state.rng,ai:{present:state.ai.present,x:state.ai.x,y:state.ai.y,facing:state.ai.facing},
+  recentScenes:history.slice(),recentFamilies:families.slice(),sceneVisits:{...visits},completedScenes:{...completions},motionVisits:{...typesSeen},groupVisits:{...groupVisits}};}
+ function reset(){initialize(null);return snapshot();}
+ initialize(saved);
+ return {state,tick,command,moveTo,hit,tap,drain,snapshot,reset,setAuto,cancelGame,summonAi};
+}
+World.create=function(kind,saved){return kind==='omega'?createOmega(saved):previousCreate.apply(this,arguments);};
+World.omegaRevision=VERSION;World.omegaScenes=scenes;World.omegaMotionTypes=allTypes.slice();World.omegaHotspots=hotspots;
+World.omegaMotionStats={scenes:scenes.length,soloScenes:scenes.filter(s=>!s.paired).length,pairScenes:scenes.filter(s=>s.paired).length,types:allTypes.length,beats:scenes.reduce((n,s)=>n+s.steps.length,0),recentScenes:RECENT};
+})();
