@@ -4,7 +4,7 @@
 'use strict';
 const World=window.CityCompanionWorld,Data=window.CityWardStories;
 if(!World||!Data||!Array.isArray(Data.stories))return;
-const originalCreate=World.create,VERSION=5,W=800,H=464;
+const originalCreate=World.create,VERSION=6,W=800,H=464;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const number=(v,f,a=-1e9,b=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):f;
 const text=(v,f='',limit=180)=>typeof v==='string'?v.slice(0,limit):f;
@@ -60,6 +60,11 @@ function routineAt(value){
  const dateKey=local.getUTCFullYear()+'-'+String(local.getUTCMonth()+1).padStart(2,'0')+'-'+String(local.getUTCDate()).padStart(2,'0');
  return {id:r.id,label:r.label,hour,minute,dateKey,night:hour>=23||hour<5,period:r.id,light:r.light||r.id};
 }
+function routineOverride(id,value){
+ const r=routines.find(r=>r.id===id);if(!r)return null;
+ const live=routineAt(value),minutes=Math.round(number(r.from,0,0,24)*60)%1440,hour=Math.floor(minutes/60),minute=minutes%60;
+ return {...live,id:r.id,label:r.label,hour,minute,night:hour>=23||hour<5,period:r.id,light:r.light||r.id,clockMode:'routine',overridden:true};
+}
 function createWard(saved){
  const state={};let current=null,step=null,events=[],paths={ai:[],eddie:[]},motion=true,lastClockMinute=null,blends=null,pendingFollowup=null;
  let history=[],families=[],played={},visits={},completed={},contactVisits={},categoryHistory=[],commandSerial=0,stillSerial=-1,pendingStill=false;
@@ -71,7 +76,8 @@ function createWard(saved){
  }
  function initialize(raw){
   const s=object(raw),valid=s.kind==='one',source=valid?s:{};
-  const routine=routineAt(Date.now());
+  const liveRoutine=routineAt(Date.now()),restoredOverride=source.clockMode==='routine'?routineOverride(object(source.timeOverride).routineId,Date.now()):null;
+  const clockMode=restoredOverride?'routine':'live',routine=restoredOverride||{...liveRoutine,clockMode:'live',overridden:false};
   for(const key of Object.keys(state))delete state[key];
   Object.assign(state,actor(source,380,400,aiPoses),{
    version:VERSION,kind:'one',width:W,height:H,time:number(source.time,0,0,1e9),
@@ -79,7 +85,7 @@ function createWard(saved){
    // The new room's visible pause control is motion. A removed legacy auto toggle must not strand it.
    auto:true,autoIn:1.2,resting:false,curtainClosed:routine.night||routine.id==='bedtime',action:null,story:null,task:null,pair:null,
    game:null,collectibles:[],particles:[],queue:[],effects:[],effectTime:0,effectProgress:0,bubbles:[],contact:null,transition:null,followup:null,
-   lastInput:0,routine,eddie:actor(source.eddie,535,400,eddiePoses)
+   lastInput:0,routine,liveRoutine,clockMode,timeOverride:restoredOverride?{routineId:routine.id,hour:routine.hour,minute:routine.minute}:null,eddie:actor(source.eddie,535,400,eddiePoses)
   });
   state.eddie.facing=-1;
   history=Array.isArray(source.recentStories)?source.recentStories.filter(id=>byId.has(id)).slice(-RECENT):[];
@@ -101,11 +107,14 @@ function createWard(saved){
  function updateCoverage(){state.coverage={seen:Object.keys(visits).filter(id=>visits[id]>0).length,completed:Object.keys(completed).filter(id=>completed[id]>0).length,
   contactTypes:Object.keys(contactVisits).filter(id=>contactVisits[id]>0).length,totalStories:stories.length,totalMotionPhases:stories.reduce((n,s)=>n+s.steps.length,0)};}
  function stopActor(a){a.tx=a.x;a.ty=a.y;a.moving=false;a.velocityX=0;a.velocityY=0;a.lift=0;a.mode='idle';a.phase='idle';a.interaction=null;}
- function updateClock(now){
+ function updateClock(now,force=false){
   const stamp=Math.floor(number(now,Date.now(),-8e15,8e15)/60000);
-  if(stamp===lastClockMinute)return;
+  if(stamp===lastClockMinute&&!force)return;
   const previousStamp=lastClockMinute;
-  lastClockMinute=stamp;const previous=state.routine?.id;state.routine=routineAt(now);
+  lastClockMinute=stamp;const previous=state.routine?.id;state.liveRoutine=routineAt(now);
+  const selected=state.clockMode==='routine'?routineOverride(state.timeOverride?.routineId,now):null;
+  if(selected)state.routine=selected;
+  else{state.clockMode='live';state.timeOverride=null;state.routine={...state.liveRoutine,clockMode:'live',overridden:false};}
   if(previous&&previous!==state.routine.id){
    state.curtainClosed=state.routine.night||state.routine.id==='bedtime';
    // A resumed tab gets the present routine, never a backlog of missed actions.
@@ -113,6 +122,30 @@ function createWard(saved){
    if(!current){state.autoIn=state.auto?Math.min(state.autoIn,1.2):state.autoIn;if(state.pose==='sleep'&&!state.routine.night)setPose(state,'stretch');}
   }
  }
+ function routineOpening(){
+  const themes={dawn:/^sleep|night_watch/,morning:/^meal|food_|tea|room/,rounds:/^clinical|care/,
+   lunch:/^meal|food_|tea/,afternoon:/^game_|play|psychic|paper_|study/,evening:/^meal|food_|tea|music_|affection_reunion/,
+   bedtime:/^sleep|night_watch|affection_lean/,night:/^night|sleep|edwin_routine/};
+  let list=candidates();const theme=themes[state.routine.id],themed=theme?list.filter(s=>theme.test(s.family||'')):[];
+  if(themed.length)list=themed;
+  if(!list.length)return null;
+  return weighted(list,s=>number(s.weight,1,.05,20)*(1+4/Math.max(1,s.routines?.length||8))/(1+(visits[s.id]||0)*.3));
+ }
+ function changeClock(mode,id,options={}){
+  const now=object(options).now===undefined?Date.now():options.now;
+  const selected=mode==='routine'?routineOverride(id,now):null;
+  if(mode!=='live'&&!selected)return {accepted:false,clockMode:state.clockMode,routine:{...state.routine}};
+  // Jump the room's clock, not the browser's Date or the animation clock.
+  cancel();state.clockMode=mode;state.timeOverride=selected?{routineId:selected.id,hour:selected.hour,minute:selected.minute}:null;
+  updateClock(now,true);state.curtainClosed=state.routine.night||state.routine.id==='bedtime';
+  const opening=routineOpening();if(opening)start(opening,false);
+  commandSerial++;pendingStill=true;state.lastInput=state.time;
+  if(!motion)stillFrame(true);
+  events.push({type:'clockChange',clockMode:state.clockMode,routineId:state.routine.id,hour:state.routine.hour,minute:state.routine.minute});if(events.length>12)events.shift();
+  return {accepted:true,clockMode:state.clockMode,routine:{...state.routine}};
+ }
+ function setRoutine(id,options={}){return id===null?changeClock('live',null,options):changeClock('routine',id,options)}
+ function setClockMode(mode,options={}){return mode==='live'?changeClock('live',null,options):{accepted:false,clockMode:state.clockMode,routine:{...state.routine}}}
  function matchesRoutine(s,id){return !Array.isArray(s.routines)||!s.routines.length||s.routines.includes(id)||s.routines.includes('*')}
  function matchesTrigger(s,trigger){
   const types=typesByStory.get(s.id)||[];
@@ -297,9 +330,9 @@ function createWard(saved){
    if(a.transition){a.transition.elapsed+=dt;a.transition.progress=smooth(a.transition.elapsed/a.transition.duration);}
   }
  }
- function stillFrame(){
+ function stillFrame(force=false){
   if(!pendingStill||stillSerial===commandSerial)return;stillSerial=commandSerial;pendingStill=false;
-  if(!current||!current.explicit)return;
+  if(!current||(!current.explicit&&!force))return;
   // A deliberate interaction still has a useful result with reduced motion enabled.
   const keyPose=current.definition.steps.findIndex(b=>b.contact&&['hold','squeeze','sway','draw','press','touch'].includes(b.contact.phase));
   const index=keyPose>=0?keyPose:Math.min(1,current.definition.steps.length-1);beginStep(index);
@@ -370,13 +403,14 @@ function createWard(saved){
  }
  function snapshot(){
   return {version:VERSION,kind:'one',x:state.x,y:state.y,facing:state.facing,time:state.time,rng:state.rng,auto:state.auto,
+   clockMode:state.clockMode,timeOverride:state.timeOverride?{...state.timeOverride}:null,
    eddie:{x:state.eddie.x,y:state.eddie.y,facing:state.eddie.facing},recentStories:history.filter(id=>byId.has(id)).slice(-RECENT),recentFamilies:families.slice(-FAMILIES),recentCategories:categoryHistory.slice(-5),
    lastPlayed:Object.fromEntries(Object.entries(played).filter(([id])=>byId.has(id)).slice(-stories.length)),
    storyVisits:{...visits},completedStories:{...completed},contactVisits:{...contactVisits}};
  }
  function reset(){initialize(null);return snapshot()}
  initialize(saved);
- return {state,tick,command,moveTo,hit,tap,drain,snapshot,reset,setAuto,cancelGame:()=>false};
+ return {state,tick,command,moveTo,hit,tap,drain,snapshot,reset,setAuto,setRoutine,setClockMode,cancelGame:()=>false};
 }
 World.create=function(kind,saved){return kind==='one'?createWard(saved):originalCreate(kind,saved)};
 World.wardStories=stories;World.wardRoutines=routines;World.wardHotspots=hotspots;World.routineAt=routineAt;World.wardRevision=VERSION;

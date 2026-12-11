@@ -204,3 +204,30 @@
 @media(min-width:1000px){.companion-room[data-kind=one]{padding:16px}.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:16px}.companion-ward-clock{font-size:12px}.companion-ward-bubble{font-size:15px;padding:10px 16px}}
 @media(max-width:600px){.companion-room[data-kind=one]{padding:7px}.companion-room[data-kind=one] .companion-ward-top{gap:6px;margin-bottom:7px;flex-wrap:nowrap}.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:12px}.companion-ward-toolbar{gap:6px}.companion-ward-clock{font-size:10px}.companion-room[data-kind=one] .companion-ward-top .companion-motion{font-size:10px;min-width:45px;min-height:34px;padding:6px}.companion-ward-bubble{font-size:11px;line-height:1.5;padding:6px 8px;max-width:48%}}
 @media(max-width:370px){.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:11px}.companion-ward-clock{font-size:9px}.companion-ward-toolbar{gap:4px}.companion-ward-bubble{font-size:10px}}
+
+/* The complete day stays below the room, with one clearly selected period. */
+.companion-ward-schedule{margin-top:18px;padding-top:15px;border-top:1px solid #dce1e5;color:#46515d;font:13px/1.6 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.companion-ward-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}
+.companion-ward-schedule-heading>div{min-width:0}
+.companion-ward-schedule-heading h4{margin:0;color:#424b57;font-size:15px;font-weight:700;letter-spacing:-.035em}
+.companion-ward-schedule-status{margin:3px 0 0;color:#786b7d;font-size:11px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.companion-room[data-kind=one] .companion-ward-now{flex:none;min-height:40px;padding:8px 11px;border:1px solid #c9c1cc;background:#fff;color:#66566e;font:12px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.companion-room[data-kind=one] .companion-ward-now:hover{background:#f7f3f8;border-color:#aa9bb1}
+.companion-ward-schedule-hint{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin:6px 0 11px;color:#737d86;font-size:11px;line-height:1.6}
+.companion-ward-schedule-hint>span{color:#87909a;white-space:nowrap}
+.companion-ward-routines{list-style:none;margin:0;padding:0;border-top:1px solid #e1e5e8}
+.companion-ward-routines>li{margin:0;padding:0;border-bottom:1px solid #e1e5e8}
+.companion-room[data-kind=one] .companion-ward-routine{box-sizing:border-box;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:start;gap:14px;width:100%;min-height:66px;margin:0;padding:12px 13px;border:0;border-left:3px solid transparent;border-radius:0;box-shadow:none;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.companion-room[data-kind=one] .companion-ward-routine:hover{background:#f8f9fa}
+.companion-room[data-kind=one] .companion-ward-routine[aria-pressed=true]{border-left-color:#927b9c;background:#f7f3f8;color:#584b61}
+.companion-room[data-kind=one] .companion-ward-routine:focus-visible{position:relative;z-index:1;outline:2px solid #8d7a98;outline-offset:-2px}
+.companion-ward-routine-time{display:block;padding-top:2px;color:#6e7781;font-size:12px;line-height:1.7;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.companion-ward-routine[aria-pressed=true] .companion-ward-routine-time{color:#715a7c;font-weight:600}
+.companion-ward-routine-copy{display:block;min-width:0}
+.companion-ward-routine-title{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:21px}
+.companion-ward-routine-title>strong{font-size:13px;line-height:1.6;font-weight:650;letter-spacing:-.025em}
+.companion-ward-routine-marker{display:inline-block;padding:0 5px;border:1px solid #d6cbdc;background:#fff;color:#7b6687;font-size:9px;line-height:16px;white-space:nowrap}
+.companion-ward-routine-description{display:block;margin-top:2px;color:#7b838c;font-size:12px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.companion-ward-routine[aria-pressed=true] .companion-ward-routine-description{color:#74677d}
+@media(max-width:600px){.companion-ward-schedule{margin-top:14px;padding-top:12px}.companion-ward-schedule-heading{gap:8px;align-items:flex-start}.companion-ward-schedule-heading h4{font-size:14px}.companion-ward-schedule-status{font-size:10px}.companion-room[data-kind=one] .companion-ward-now{min-height:40px;padding:7px 9px;font-size:11px}.companion-ward-schedule-hint{display:block;font-size:10px;margin-bottom:9px}.companion-ward-schedule-hint>span{margin-left:7px}.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:87px minmax(0,1fr);gap:9px;min-height:68px;padding:11px 9px}.companion-ward-routine-time{font-size:11px}.companion-ward-routine-title>strong{font-size:12px}.companion-ward-routine-description{font-size:11px;line-height:1.65}.companion-ward-routine-marker{font-size:9px}}
+@media(max-width:370px){.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:79px minmax(0,1fr);gap:7px;padding:10px 6px}.companion-ward-routine-time{font-size:10px}.companion-ward-routine-description{font-size:10px}.companion-ward-schedule-hint>span{display:block;margin-left:0}.companion-room[data-kind=one] .companion-ward-now{font-size:10px;padding:7px}}

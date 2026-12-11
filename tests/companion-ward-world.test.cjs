@@ -149,3 +149,39 @@ test('new primary physical interactions surface early and coverage survives relo
  assert.equal(restored.state.story,null);assert.equal(restored.state.contact,null);assert.equal(restored.state.coverage.seen,w.state.coverage.seen);
  assert.equal(World.wardMotionStats.stories,World.wardStories.length);assert.ok(World.wardMotionStats.phases>World.wardStories.length*3);assert.equal(World.wardMotionStats.recentStories,24);
 });
+test('each schedule selection jumps to its start time and begins a matching scene immediately',()=>{
+ const w=world();w.command('blooddraw');tick(w,.8);const simulationTime=w.state.time;
+ for(const routine of World.wardRoutines){
+  const result=w.setRoutine(routine.id,{now:morning});assert.equal(result.accepted,true);assert.equal(w.state.clockMode,'routine');assert.equal(w.state.routine.id,routine.id);
+  assert.equal(w.state.routine.hour,Math.floor(routine.from)%24);assert.equal(w.state.routine.minute,Math.round(routine.from%1*60));assert.equal(w.state.timeOverride.routineId,routine.id);
+  assert.equal(w.state.liveRoutine.id,'rounds');assert.equal(w.state.time,simulationTime,'selection never backfills the simulation clock');
+  assert.ok(w.state.story,'scene starts in the same call');assert.equal(w.state.story.explicit,false);assert.equal(w.state.story.step,0);assert.equal(w.state.followup,null);
+  const scene=World.wardStories.find(s=>s.id===w.state.story.id);assert.ok(scene.routines.includes(routine.id));
+  if(routine.id==='night')assert.ok(scene.routines.includes('night'));
+  assert.equal(w.state.curtainClosed,['bedtime','night'].includes(routine.id));finiteActors(w);
+ }
+});
+test('schedule time remains fixed across clock changes until the live-time control is used',()=>{
+ const w=world();w.setRoutine('night',{now:morning});tick(w,45,morning+3600000*9);
+ assert.equal(w.state.routine.id,'night');assert.equal(w.state.routine.hour,23);assert.equal(w.state.routine.minute,0);assert.equal(w.state.liveRoutine.hour,19);
+ w.tick(0,null,{now:morning+86400000});assert.equal(w.state.routine.dateKey,'2026-12-12');assert.equal(w.state.routine.hour,23,'selected time survives the new day');
+ const returnToLive=w.setClockMode('live',{now:morning});assert.equal(returnToLive.accepted,true);assert.equal(w.state.clockMode,'live');assert.equal(w.state.timeOverride,null);assert.equal(w.state.routine.id,'rounds');assert.equal(w.state.routine.hour,10);
+ assert.ok(w.state.story);assert.ok(World.wardStories.find(s=>s.id===w.state.story.id).routines.includes('rounds'));assert.equal(w.state.curtainClosed,false);
+ w.setRoutine('lunch',{now:morning});w.setRoutine(null,{now:night});assert.equal(w.state.clockMode,'live');assert.equal(w.state.routine.id,'night');assert.equal(w.state.routine.hour,0);
+});
+test('schedule selection while paused shows one appropriate still and keeps the pause',()=>{
+ const w=world();w.tick(0,null,{motion:false,now:morning});const simulationTime=w.state.time;
+ w.setRoutine('bedtime',{now:morning});assert.equal(w.state.clockMode,'routine');assert.ok(w.state.story);assert.equal(w.state.story.phase,'perform');assert.equal(w.state.moving,false);assert.equal(w.state.eddie.moving,false);
+ const still=JSON.stringify(w.state);for(let i=0;i<50;i++)w.tick(.1,null,{motion:false,now:morning});assert.equal(JSON.stringify(w.state),still);assert.equal(w.state.time,simulationTime);
+ w.setClockMode('live',{now:morning});assert.equal(w.state.routine.id,'rounds');assert.equal(w.state.story.phase,'perform');assert.equal(w.state.moving,false);
+});
+test('clock overrides persist safely and old or malformed saves retain the live clock',()=>{
+ const w=world();w.setRoutine('afternoon',{now:morning});const saved=w.snapshot(),restored=World.create('one',saved);
+ restored.tick(0,null,{now:night});assert.equal(restored.state.clockMode,'routine');assert.equal(restored.state.routine.id,'afternoon');assert.equal(restored.state.routine.hour,14);assert.equal(restored.state.liveRoutine.id,'night');
+ assert.equal(restored.state.story,null,'no half-finished scene is replayed');assert.ok(restored.snapshot().recentStories.length,'time jumps preserve variety history');
+ for(const source of [{kind:'one',version:5},{kind:'one',clockMode:'routine',timeOverride:{routineId:'missing',hour:99}},{kind:'one',clockMode:'danger',timeOverride:{routineId:'night'}},{kind:'one',clockMode:'routine',timeOverride:null}]){
+  const live=World.create('one',source);live.tick(0,null,{now:morning});assert.equal(live.state.clockMode,'live');assert.equal(live.state.timeOverride,null);assert.equal(live.state.routine.id,'rounds');
+ }
+ const before=JSON.stringify(w.state);assert.equal(w.setRoutine('missing',{now:morning}).accepted,false);assert.equal(w.setClockMode('invalid',{now:morning}).accepted,false);assert.equal(JSON.stringify(w.state),before);
+ const omega=World.create('omega');assert.equal(omega.setRoutine,undefined);assert.equal(omega.command('feed',{resting:false}).accepted,true);
+});

@@ -1,4 +1,4 @@
-/* CITYNET companion rooms v5: direct touch interactions in an autonomous ward. */
+/* CITYNET companion rooms v6: direct interactions and a selectable ward day. */
 (function(){
 'use strict';
 const host=document.getElementById('mewbot-agent'),Care=window.CityCompanionCare,World=window.CityCompanionWorld,Art=window.CityCompanionArt;
@@ -49,13 +49,31 @@ const wardHotspots=[
  ['radio','함께 음악 듣기',690,186,52,40],['desk','에디의 차트를 함께 보기',478,216,80,58],
  ['blooddraw','의료용 트레이: 채혈받기',686,344,70,40]
 ];
+const wardRoutineDetails={
+ dawn:{label:'기상 준비',description:'기지개와 세면. 커튼을 걷고 아침빛을 맞습니다.'},
+ morning:{label:'아침 식사',description:'아침을 먹고 물을 마시며, 에디와 하루를 시작합니다.'},
+ rounds:{label:'오전 회진',description:'맥박과 체온 확인, 채혈과 진료. 에디가 상태를 살핍니다.'},
+ lunch:{label:'점심과 낮잠',description:'점심 뒤에는 책을 읽거나, 곁에 앉아 잠깐 쉽니다.'},
+ afternoon:{label:'차와 케이크',description:'간식, 종이접기, 장난과 염동력 놀이를 함께합니다.'},
+ evening:{label:'저녁과 음악',description:'저녁 식사와 창가의 대화. 음악에 맞춰 움직이기도 합니다.'},
+ bedtime:{label:'취침 준비',description:'책을 덮고 머리를 빗은 뒤, 이불과 잠자리를 정돈합니다.'},
+ night:{label:'수면과 야간 돌봄',description:'아이가 잠든 동안 에디가 곁을 지키고 조용히 돌봅니다.'}
+};
+const wardRoutineFallback=[['dawn',5,7],['morning',7,9],['rounds',9,12],['lunch',12,14],['afternoon',14,17],['evening',17,20],['bedtime',20,23],['night',23,5]];
+const wardRoutines=wardRoutineFallback.map(([id,from,to])=>Object.assign({id,from,to},(World.wardRoutines||[]).find(r=>r.id===id)||{},wardRoutineDetails[id]));
+const wardRoutineRange=r=>String(r.from).padStart(2,'0')+':00–'+String(r.to).padStart(2,'0')+':00';
+function wardScheduleMarkup(){return '<section class="companion-ward-schedule" aria-labelledby="companion-ward-schedule-title">'+
+ '<div class="companion-ward-schedule-heading"><div><h4 id="companion-ward-schedule-title">더 원의 하루</h4><p class="companion-ward-schedule-status" data-ward-schedule-status></p></div><button type="button" class="companion-ward-now" data-ward-now hidden>현재 시간으로</button></div>'+
+ '<p class="companion-ward-schedule-hint">시간대를 누르면 그 일과로 이동합니다. <span>한국 시간 기준</span></p>'+
+ '<ol class="companion-ward-routines">'+wardRoutines.map(r=>'<li><button type="button" class="companion-ward-routine" data-ward-routine="'+r.id+'" aria-pressed="false" aria-controls="companion-ward-scene">'+
+ '<span class="companion-ward-routine-time">'+wardRoutineRange(r)+'</span><span class="companion-ward-routine-copy"><span class="companion-ward-routine-title"><strong>'+r.label+'</strong><span class="companion-ward-routine-marker" data-ward-routine-marker hidden>선택</span></span><span class="companion-ward-routine-description">'+r.description+'</span></span></button></li>').join('')+'</ol></section>';}
 function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><h3 class="companion-room-title">아이와 에디의 병실</h3><div class="companion-ward-toolbar"><span class="companion-ward-clock" data-ward-clock></span><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
- '<div class="companion-scene companion-ward-scene" tabindex="0" role="group" aria-label="아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다. 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
+ '<div class="companion-scene companion-ward-scene" id="companion-ward-scene" tabindex="0" role="group" aria-label="아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다. 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
  '<div class="companion-ward-objects">'+wardHotspots.map(([id,label,x,y,w,h])=>'<button type="button" class="companion-ward-hotspot" data-ward-trigger="'+id+'" aria-label="'+label+'" style="left:'+x/8+'%;top:'+y/4.64+'%;width:'+w/8+'%;height:'+h/4.64+'%"></button>').join('')+'</div>'+
  '<button type="button" class="companion-ward-actor" data-ward-trigger="ai" aria-label="아이에게 말 걸기"></button><button type="button" class="companion-ward-actor" data-ward-trigger="eddie" aria-label="에디 부르기"></button>'+
  '<button type="button" class="companion-ward-contact" data-ward-trigger="hug" aria-label="에디와 포옹하기" title="포옹하기"></button><button type="button" class="companion-ward-contact" data-ward-trigger="hand" aria-label="아이와 에디 손잡기" title="손잡기"></button>'+
  '<div class="companion-ward-bubbles" aria-hidden="true"><div class="companion-ward-bubble" data-ward-bubble="ai" hidden></div><div class="companion-ward-bubble" data-ward-bubble="eddie" hidden></div></div>'+
- '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>';}
+ '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+wardScheduleMarkup();}
 for(const k of roomKinds){
  const saved=read(key(k));models[k]=Care.create(k,saved?.model||null,Date.now());worlds[k]=World.create(k,saved?.world||null);worlds[k].tick(0,models[k].state,{motion:motionEnabled()});
  logs[k]=Array.isArray(saved?.log)?saved.log.filter(x=>x&&typeof x.caption==='string'&&x.caption.length<=1800&&Number.isFinite(x.at)&&x.at>0&&x.at<8640000000000000).slice(0,8):[];
@@ -73,13 +91,15 @@ for(const k of roomKinds){
  '<details class="companion-collection"><summary>발견한 물건 <span data-room-collection-count>0 / 8</span></summary><div class="companion-collection-grid" data-room-collection></div></details><details class="companion-notes"><summary>최근에 있었던 일</summary><ol></ol></details></div></div>';
  const canvas=p.querySelector('canvas');
  views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),scene:p.querySelector('.companion-scene'),caption:p.querySelector('[data-room-caption]'),mood:p.querySelector('[data-room-mood]'),pose:p.querySelector('[data-room-pose]'),npc:p.querySelector('[data-room-npc-status]'),log:p.querySelector('.companion-notes ol'),rest:p.querySelector('.companion-actions [data-room-action="rest"]'),stats:[...p.querySelectorAll('[data-stat]')],auto:p.querySelector('[data-room-auto]'),toast:p.querySelector('[data-room-toast]'),toastUntil:0,loading:p.querySelector('[data-room-loading]'),game:p.querySelector('[data-room-game]'),gameCount:p.querySelector('[data-room-game-count]'),targets:p.querySelector('[data-room-targets]'),targetKey:'',collection:p.querySelector('[data-room-collection]'),collectionKey:'',progressKey:''};
- if(k==='one')Object.assign(views[k],{clock:p.querySelector('[data-ward-clock]'),actors:{ai:p.querySelector('[data-ward-trigger="ai"]'),eddie:p.querySelector('[data-ward-trigger="eddie"]')},contacts:{hug:p.querySelector('[data-ward-trigger="hug"]'),hand:p.querySelector('[data-ward-trigger="hand"]')},bubbles:{ai:p.querySelector('[data-ward-bubble="ai"]'),eddie:p.querySelector('[data-ward-bubble="eddie"]')},bubbleKey:'',clockKey:''});
+ if(k==='one')Object.assign(views[k],{clock:p.querySelector('[data-ward-clock]'),actors:{ai:p.querySelector('[data-ward-trigger="ai"]'),eddie:p.querySelector('[data-ward-trigger="eddie"]')},contacts:{hug:p.querySelector('[data-ward-trigger="hug"]'),hand:p.querySelector('[data-ward-trigger="hand"]')},bubbles:{ai:p.querySelector('[data-ward-bubble="ai"]'),eddie:p.querySelector('[data-ward-bubble="eddie"]')},scheduleStatus:p.querySelector('[data-ward-schedule-status]'),scheduleButtons:[...p.querySelectorAll('[data-ward-routine]')],scheduleNow:p.querySelector('[data-ward-now]'),scheduleKey:'',bubbleKey:'',clockKey:''});
  setLog(k);update(k);
  p.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||!p.contains(button))return;
   if(button.hasAttribute('data-room-motion')){motion=!motion;saveUI();updateMotion();syncAnimation();return}
   if(button.hasAttribute('data-room-auto')){worlds[k].setAuto(!worlds[k].state.auto);updateWorld(k);save(k);speak(worlds[k].state.auto?'자유 산책을 시작합니다.':'직접 지시한 행동만 합니다.');return}
   if(button.hasAttribute('data-room-reload')){loadArt();return}
+  if(k==='one'&&button.dataset.wardRoutine){selectWardRoutine(button.dataset.wardRoutine);return}
+  if(k==='one'&&button.hasAttribute('data-ward-now')){if(selectWardRoutine(null)){views.one.scheduleButtons.find(b=>b.getAttribute('aria-pressed')==='true')?.focus({preventScroll:true})}return}
   if(button.dataset.wardTrigger){act(k,button.dataset.wardTrigger);return}
   if(button.hasAttribute('data-room-game-cancel')){worlds[k].cancelGame();updateWorld(k);paint(k);save(k);speak('놀이를 마쳤습니다.');return}
   if(button.dataset.roomGroup){chooseGroup(k,button.dataset.roomGroup);return}
@@ -155,10 +175,31 @@ function updateWorld(k){
  }
  if(!v.toast.hidden&&Date.now()>v.toastUntil)v.toast.hidden=true;
 }
+function selectWardRoutine(id){
+ if(active!=='one')return false;
+ const world=worlds.one,result=id===null?world.setClockMode?.('live'):world.setRoutine?.(id);
+ if(!result||result.accepted===false)return false;
+ world.tick(0,models.one.state,{motion:motionEnabled()});updateWard();paint('one');save('one');cue('soft');
+ const chosen=wardRoutines.find(r=>r.id===world.state.routine?.id);
+ speak(id===null?'현재 한국 시간의 일과로 돌아왔습니다.':(chosen?wardRoutineRange(chosen)+' '+chosen.label:'선택한 시간대')+'로 이동했습니다.');
+ return true;
+}
+function updateWardSchedule(w,v,routine){
+ const override=w.clockMode==='routine',chosen=wardRoutines.find(r=>r.id===routine.id),clock=Number.isFinite(routine.hour)?String(routine.hour).padStart(2,'0')+':'+String(routine.minute||0).padStart(2,'0'):timeLabel(Date.now());
+ const signature=[override,routine.id,clock].join('|');if(v.scheduleKey===signature)return;v.scheduleKey=signature;
+ v.scheduleNow.hidden=!override;
+ v.scheduleStatus.textContent=override?(chosen?wardRoutineRange(chosen)+' · '+chosen.label:'선택한 시간대')+' 선택 중':'현재 '+clock+' · '+(chosen?.label||'병실의 하루');
+ for(const button of v.scheduleButtons){
+  const selected=button.dataset.wardRoutine===routine.id,marker=button.querySelector('[data-ward-routine-marker]');button.setAttribute('aria-pressed',String(selected));
+  if(selected&&!override)button.setAttribute('aria-current','time');else button.removeAttribute('aria-current');
+  marker.hidden=!selected;marker.textContent=override?'선택':'지금';
+ }
+}
 function updateWard(){
  const w=worlds.one.state,v=views.one;if(!v)return;
- const routine=w.routine||{},clock=(Number.isFinite(routine.hour)?String(routine.hour).padStart(2,'0')+':'+String(routine.minute||0).padStart(2,'0'):timeLabel(Date.now()))+' · '+(routine.label||'병실의 하루');
- if(v.clockKey!==clock){v.clockKey=clock;v.clock.textContent=clock;v.clock.title='한국 시간 · Asia/Seoul';}
+ const routine=w.routine||{},override=w.clockMode==='routine',clock=(override?'선택 ':'')+(Number.isFinite(routine.hour)?String(routine.hour).padStart(2,'0')+':'+String(routine.minute||0).padStart(2,'0'):timeLabel(Date.now()))+' · '+(routine.label||'병실의 하루');
+ if(v.clockKey!==clock){v.clockKey=clock;v.clock.textContent=clock;v.clock.title=override?'선택한 시간대의 병실':'한국 시간 · Asia/Seoul';}
+ panels.one.dataset.clockMode=override?'routine':'live';updateWardSchedule(w,v,routine);
  panels.one.dataset.routine=routine.id||'';panels.one.dataset.story=w.story?.id||'';panels.one.dataset.contact=w.contact?.type||'';panels.one.dataset.contactPhase=w.contact?.phase||'';
  const bounds=Art.actorBounds?.('one',w,w.time)||{},fallback={one:{x:w.x-65,y:w.y-232,width:130,height:232},eddie:{x:(w.eddie?.x||535)-65,y:(w.eddie?.y||400)-256,width:130,height:256}};
  for(const who of ['ai','eddie']){
