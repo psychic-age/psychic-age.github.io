@@ -65,7 +65,7 @@ function create(api){
  const repertoire=window.AGIRepertoire?.create();
  let cstate;
  function reset(){
-  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[],balanceHistory:[],topicPages:{social:0,creative:0}};
+  cstate={turn:0,recent:[],used:new Map(),lastIntent:null,lastMode:null,lastText:'',lastUser:'',lastGame:null,pending:null,game:null,notes:new Map(),tone:'soft',length:'normal',listening:false,supportKind:null,lastActivity:null,lastCreative:null,questionHistory:[],balanceHistory:[],topicPages:{social:0,creative:0,playful:0}};
   workshop?.reset();
   repertoire?.reset();
  }
@@ -159,12 +159,14 @@ function create(api){
  function topicMenu(group){
   cstate.pending=null;cstate.game=null;cstate.lastGame=null;cstate.listening=false;cstate.supportKind=null;
   state.quiz=null;workshop?.handle('창작실 종료');
-  if(!group)return emit('어떤 이야기를 나누고 싶으십니까? 일상과 취향 이야기, 캐릭터와 글쓰기 고민을 골라 보셔도 좋습니다. 가상 장면을 뽑거나 함께 게임을 할 수도 있습니다.','topics',{suggestions:['일상 대화 주제','창작 대화 주제','랜덤 장면','밸런스 게임']});
-  const pool=(window.AGIRepertoire?.catalog()||[]).filter(p=>group==='creative'?p.mode==='creative':p.mode!=='creative');
+  if(!group)return emit('어떤 이야기를 나누고 싶으십니까? 일상과 취향, 캐릭터와 글쓰기, 고양이 관리실의 사소한 사건 가운데 골라 보십시오. 새로운 가상 장면도 함께 만들 수 있습니다.','topics',{suggestions:['일상 대화 주제','창작 대화 주제','고양이 관리자 잡담','랜덤 장면']});
+  const pool=(window.AGIRepertoire?.catalog()||[]).filter(p=>p.id.startsWith(group+'_'));
   if(!pool.length)return socialById('chat');
   const start=cstate.topicPages[group]*3%pool.length;
   const selected=Array.from({length:Math.min(3,pool.length)},(_,i)=>pool[(start+i)%pool.length]);cstate.topicPages[group]++;
-  return emit('이런 이야기로 시작해 보셔도 좋겠습니다.\n\n'+selected.map(p=>'· '+p.label).join('\n')+'\n\n마음에 드는 질문을 누르거나 직접 이야기를 꺼내 주십시오.','topics',{keepLong:true,suggestions:[...selected.map(p=>p.examples[0]),group==='creative'?'다른 창작 주제':'다른 일상 주제']});
+  const titles={social:'일상과 취향',creative:'캐릭터와 글쓰기',playful:'고양이 관리실의 잡담'};
+  const next={social:'다른 일상 주제',creative:'다른 창작 주제',playful:'다른 고양이 주제'};
+  return emit(titles[group]+' · '+pool.length+'가지 주제\n\n'+selected.map(p=>'· '+p.label).join('\n')+'\n\n마음에 드는 질문을 누르거나 직접 이야기를 꺼내 주십시오. 「대화 주제」라고 말씀하시면 다른 분야도 고를 수 있습니다.','topics',{keepLong:true,suggestions:[...selected.map(p=>p.examples[0]),next[group]]});
  }
  function balanceSummary(){
   const recent=cstate.balanceHistory.slice(-8);
@@ -392,7 +394,7 @@ function create(api){
   if(/(죽여버릴|죽이고싶|해칠거|공격할거|살해할거)/.test(c)&&/(사람|친구|상사|가족|누군가|걔|실제로|현실)/.test(c)&&!/(작중|캐릭터|역극|설정)/.test(c)){
    return emit('누군가를 해치고 싶은 충동이 드는 상황이라면 우선 그 사람과 떨어져 안전한 곳으로 이동하십시오. 주변에 도움을 요청하고 즉각적인 위험이 있다면 현지 응급서비스에 연락하시기 바랍니다. 실제 위해를 가하는 방법은 안내하지 않습니다.','safety',{keepLong:true,mood:'gentle'})
   }
-  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고|창작실|캐릭터만들|프로필검토|대화주제|주제목록|다른일상주제|다른창작주제)/.test(c))state.quiz=null;else return archiveAnswer(q)}
+  if(state.quiz){if(/(밸런스게임|가위바위보|수수께끼|숫자맞|그냥잡담|잡담하자|오늘너무힘들|그냥들어|조언말고|창작실|캐릭터만들|프로필검토|대화주제|주제목록|다른일상주제|다른창작주제|고양이관리자잡담|고양이대화주제|다른고양이주제)/.test(c))state.quiz=null;else return archiveAnswer(q)}
   const nick=q.match(/^(?:나를|저를)\s*([가-힣A-Za-z0-9 _-]{1,20}?)\s*(?:이라고|라고|으로)?\s*불러(?:줘|주세요|주십시오)?[.!?~]*$/)||q.match(/^(?:내\s*이름은|제\s*이름은)\s*([가-힣A-Za-z0-9 _-]{1,20}?)(?:이야|야|입니다|이에요|예요)[.!?~]*$/);
   if(nick&&!/전화번호|비밀번호|개인정보|주소|\d{5,}/.test(nick[1])){state.nickname=nick[1].trim();return emit('알겠습니다. 현재 대화에서는 '+state.nickname+'님이라고 부르겠습니다. 페이지를 다시 열면 초기화됩니다, 냥.','name')}
   if(/(내이름뭐|내이름기억|나뭐라고불러|내호칭|나를뭐라고)/.test(c))return emit(state.nickname?'현재 등록된 호칭은 '+state.nickname+'님입니다.':'별도로 정한 호칭은 없습니다. 「나를 ○○라고 불러」라고 말씀하시면 됩니다.','name')
@@ -406,6 +408,7 @@ function create(api){
   if(/^(?:대화주제|주제목록|할수있는대화)$/.test(c))return topicMenu();
   if(/^(?:일상대화주제|다른일상주제)$/.test(c))return topicMenu('social');
   if(/^(?:창작대화주제|다른창작주제)$/.test(c))return topicMenu('creative');
+  if(/^(?:고양이관리자잡담|고양이대화주제|다른고양이주제)$/.test(c))return topicMenu('playful');
   const kind=gameKind(c);
   if(/^(?:선택기록|게임결과|선택요약|내선택|선택정리)$/.test(c)&&cstate.balanceHistory.length)return emit(balanceSummary(),'game',{keepLong:true,suggestions:['다음 문제','게임 그만']});
   if(cstate.pending&&['balanceReason','balanceCounter'].includes(cstate.pending.kind)){const b=balanceFollow(q,c);if(b)return b}

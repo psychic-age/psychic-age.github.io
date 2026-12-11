@@ -27,7 +27,7 @@ function createHarness() {
   const indexEnd = html.indexOf('function childrenOf', indexStart);
   run(html.slice(indexStart,indexEnd), 'archive-index');
   for (const file of ['agi-knowledge.js','agi-dialogue.js','agi-persona.js','agi-social-data.js','agi-activities.js',
-    'agi-workshop-data.js','agi-workshop.js','agi-replies-social.js','agi-replies-creative.js','agi-repertoire.js','agi-social-engine.js']) {
+    'agi-workshop-data.js','agi-workshop.js','agi-replies-social.js','agi-replies-creative.js','agi-replies-playful.js','agi-scenes-extra.js','agi-repertoire.js','agi-social-engine.js']) {
     run(read('assets/'+file), file);
   }
   const bot=read('assets/mewbot.js');

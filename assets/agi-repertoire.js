@@ -36,7 +36,7 @@ function makeCycle(lengths, random, previous) {
   const total = lengths.reduce((a, b) => a * b, 1);
   let stride = 1, best = -Infinity;
   // Choose a coprime stride that also changes the longer sentences frequently.
-  // This is O(1) space even for the million-combination scene deck.
+  // This is bounded space even for the expanded scene deck.
   for (let attempt = 0; attempt < 30; attempt++) {
     let candidate = 1 + Math.floor(random() * Math.max(1, total - 1));
     while (gcd(candidate, total) !== 1) candidate = candidate % Math.max(1, total - 1) + 1;
@@ -52,7 +52,7 @@ function makeCycle(lengths, random, previous) {
   let start = Math.floor(random() * total);
   const signature = n => digits(n, lengths).map((d, i) => orders[i][d]).join(':');
   if (total > 1 && signature(start) === previous) start = (start + stride) % total;
-  return {total, stride, start, cursor: 0, orders, lengths, last: previous || null};
+  return {total, stride, value: start, cursor: 0, orders, lengths, last: previous || null};
 }
 
 function match(raw, options = {}) {
@@ -89,7 +89,10 @@ function create(options = {}) {
     if (!cycle || cycle.cursor >= cycle.total) {
       cycle = makeCycle(lengths, random, cycle?.last); cycles.set(key, cycle);
     }
-    const number = (cycle.start + cycle.cursor * cycle.stride) % cycle.total;
+    // Advance modulo the capacity instead of multiplying a growing turn count.
+    // Each integer stays below twice the capacity, even near the end of a cycle.
+    const number = cycle.value;
+    cycle.value = (cycle.value + cycle.stride) % cycle.total;
     const chosen = digits(number, lengths).map((digit, i) => cycle.orders[i][digit]);
     cycle.cursor++; cycle.last = chosen.join(':');
     return {chosen, number, count: cycle.cursor, total: cycle.total};

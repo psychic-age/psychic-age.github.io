@@ -1,12 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
+const vm=require('node:vm');
 const {createHarness,read}=require('./helpers/agi-harness.cjs');
 const h=createHarness();
 
 test('the added files are loaded before the social engine and UI',()=>{
   const html=read('index.html');
-  const names=['agi-replies-social.js','agi-replies-creative.js','agi-repertoire.js','agi-social-engine.js','mewbot.js'];
+  const names=['agi-replies-social.js','agi-replies-creative.js','agi-replies-playful.js','agi-scenes-extra.js','agi-repertoire.js','agi-social-engine.js','mewbot.js'];
   let last=-1;
   for(const name of names){const at=html.indexOf('src="assets/'+name);assert.ok(at>last,name+' load order');last=at;}
 });
@@ -17,6 +18,39 @@ test('topic menus page through real prompts and leave old activities',()=>{
   assert.equal(first.agiIntent,'topics');assert.notEqual(first.text,second.text);
   assert.equal(first.suggestions.length,4);
   const choice=h.run(first.suggestions[0]);assert.ok(choice.agiPack);
+  h.reset();h.run('세계관 퀴즈');
+  const cat=h.run('고양이 관리자 잡담');assert.equal(cat.agiIntent,'topics');
+  assert.match(cat.text,/48가지 주제/);
+  assert.equal(cat.suggestions.at(-1),'다른 고양이 주제');
+  assert.ok(h.run(cat.suggestions[0]).agiPack.startsWith('playful_'));
+});
+
+test('all menu prompts are reachable and are not mistaken for pet commands',()=>{
+  const source=read('assets/agi-pet.js');
+  const petCommand=vm.runInNewContext('const s={mode:"idle",food:null,caption:""};const perform=()=>{};'+source.slice(source.indexOf('const cnorm='),source.indexOf('window.AGIPet='))+';chatCommand');
+  const failures=[];
+  for(const pack of h.packs){
+    const q=pack.examples[0];h.reset();
+    const pet=petCommand(q),r=h.run(q);
+    if(pet||r.agiPack!==pack.id)failures.push({id:pack.id,q,pet:pet?.agiIntent,actual:r.agiPack||r.agiIntent});
+  }
+  assert.deepEqual(failures,[]);
+});
+
+test('the expanded repertoire counts real normalized clauses and topic capacities',()=>{
+  const stats=h.repertoire.stats(),catalog=h.repertoire.catalog();
+  assert.equal(stats.packs,176);
+  assert.equal(new Set(catalog.map(p=>p.id)).size,176);
+  assert.equal(stats.fragments,8800);
+  assert.equal(stats.completeReplies,5406720);
+  assert.equal(stats.shortReplies,33792);
+  assert.equal(catalog.filter(p=>p.id.startsWith('social_')).length,64);
+  assert.equal(catalog.filter(p=>p.id.startsWith('creative_')).length,64);
+  assert.equal(catalog.filter(p=>p.id.startsWith('playful_')).length,48);
+  for(const pack of h.packs){
+    assert.ok(pack.examples.length>=4,pack.id+' needs distinct entry points');
+    for(const key of ['open','body','detail','close'])assert.equal(new Set(pack[key].map(s=>h.persona.formal(s).trim())).size,pack[key].length,pack.id+' '+key);
+  }
 });
 
 test('each authored response pack has a reachable example through production routing',()=>{
@@ -33,17 +67,18 @@ test('complete responses do not repeat within a full topic cycle',()=>{
   const catalog=h.repertoire.catalog();
   let verified=0;
   for(const p of catalog){
-    const seen=new Set();
+    const seen=new Set();let previous='';
     for(let i=0;i<p.capacity;i++){
       const reply=engine.reply('',{pack:p.id,turn:i});
       assert.ok(reply.text.length>30,p.id);
       assert.ok(!/undefined|\[object Object\]|NaN/.test(reply.text),p.id);
       assert.ok(!seen.has(reply.text),p.id+' duplicate at '+i);
-      seen.add(reply.text);
+      seen.add(reply.text);previous=reply.text;
     }
     assert.equal(seen.size,p.capacity,p.id);verified+=seen.size;
+    assert.notEqual(engine.reply('',{pack:p.id,turn:p.capacity}).text,previous,p.id+' repeated across a cycle boundary');
   }
-  assert.ok(verified>=300000, String(verified));
+  assert.equal(verified,5406720);
   assert.equal(verified,h.repertoire.stats().completeReplies);
   assert.ok(engine.inspect().cycles<=catalog.length);
   console.log('Verified full response combinations:',verified);
@@ -116,14 +151,20 @@ test('guided meal and support follow-ups beat general conversation matches',()=>
   assert.equal(h.run('같이 방법을 생각해 줘').agiIntent,'advice');
 });
 
-test('fictional scenes have over a million combinations and support targeted edits',()=>{
-  assert.ok(h.repertoire.stats().sceneCombinations>=1000000);
+test('fictional scenes have over eighty million combinations and support targeted edits',()=>{
+  assert.equal(h.repertoire.stats().sceneCombinations,84934656);
+  assert.equal(h.repertoire.stats().sceneFragments,384);
+  for(const key of ['settings','tensions','objects','choices'])assert.equal(new Set(h.scene[key]).size,96);
   h.reset();const first=h.run('랜덤 장면');assert.equal(first.agiIntent,'creative');assert.match(first.text,/가상 장면/);
   const modified=h.run('장소만 바꿔줘');assert.equal(modified.agiIntent,'creative');assert.notEqual(first.text,modified.text);
   const next=h.run('다른 소재');assert.equal(next.agiIntent,'creative');assert.notEqual(next.text,modified.text);
   h.run('안녕');assert.notEqual(h.run('장소만 바꿔줘').agiIntent,'creative');
   const r=h.repertoire.create({random:()=>.618034}),seen=new Set();
-  for(let i=0;i<5000;i++){const s=r.scene();assert.ok(!seen.has(s.text));seen.add(s.text);}
+  for(let i=0;i<10000;i++){const s=r.scene();assert.ok(!seen.has(s.text));seen.add(s.text);assert.ok(Number.isSafeInteger(s.variant)&&s.variant>=0&&s.variant<84934656);}
   assert.equal(r.inspect().cycles,1);
+  const old=r.scene(),oldParts=Array.from(old.parts);
+  const edit=r.editScene('갈등만 바꿔줘');
+  assert.notEqual(edit.parts[1],oldParts[1]);
+  for(const index of [0,2,3])assert.equal(edit.parts[index],oldParts[index]);
   h.reset();assert.match(h.run('가상 장면 뽑기').text,/가상 장면 제안/);
 });
