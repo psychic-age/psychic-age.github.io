@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-function setup(){
- const sandbox={window:{},Date,Math,console};vm.createContext(sandbox);
- for(const name of ['companion-world-core.js','companion-ward-stories.js','companion-ward-scenes-extra.js','companion-ward-world.js'])vm.runInContext(fs.readFileSync(path.join(root,'assets',name),'utf8'),sandbox,{filename:name});
+function setup(overrides={}){
+ const sandbox={window:{...overrides},Date,Math,console};vm.createContext(sandbox);
+ for(const name of ['companion-world-core.js','companion-human-behavior.js','companion-ward-stories.js','companion-ward-scenes-extra.js','companion-ward-daily-scenes.js','companion-ward-world.js'])vm.runInContext(fs.readFileSync(path.join(root,'assets',name),'utf8'),sandbox,{filename:name});
  return sandbox.window.CityCompanionWorld;
 }
 const World=setup(),morning=Date.parse('2026-12-11T01:00:00Z'),night=Date.parse('2026-12-11T15:10:00Z');
@@ -184,4 +184,73 @@ test('clock overrides persist safely and old or malformed saves retain the live 
  }
  const before=JSON.stringify(w.state);assert.equal(w.setRoutine('missing',{now:morning}).accepted,false);assert.equal(w.setClockMode('invalid',{now:morning}).accepted,false);assert.equal(JSON.stringify(w.state),before);
  const omega=World.create('omega');assert.equal(omega.setRoutine,undefined);assert.equal(omega.command('feed',{resting:false}).accepted,true);
+});
+test('daily expansion adds 24 real actor clips and eight illustrated shared actions',()=>{
+ assert.equal(World.wardStories.length,464);assert.equal(World.wardMotionStats.phases,1769);assert.equal(World.wardActorMotionTypes.length,24);
+ assert.equal(World.wardMotionStats.contactTypes.length,40);assert.equal(World.wardMotionStats.legacyIllustratedBeats,462);assert.equal(World.wardMotionStats.illustratedActorBeats,814);assert.equal(World.wardMotionStats.legacyPairUpgrades,24);
+ const daily=World.wardStories.filter(s=>s.id.startsWith('daily_'));assert.equal(daily.length,128);
+ const physical=new Set(daily.map(s=>JSON.stringify(s.steps.map(b=>({ai:b.ai,eddie:b.eddie,contact:b.contact})))));assert.equal(physical.size,128,'new scenes differ in actual body actions or travel');
+ for(const type of World.wardActorMotionTypes){
+  const w=world();w.setAuto(false);w.command('daily_'+type+'_1');const frames=new Set();let turns=0;
+  while(w.state.story&&turns++<1000){w.tick(.1,null,{now:morning});for(const actor of [w.state,w.state.eddie])if(actor.motion?.type===type){frames.add(actor.motion.frame);assert.ok(actor.motion.progress>=0&&actor.motion.progress<=1);}}
+  assert.equal(frames.size,World.wardActorFrameCount(type),type+' plays every individually drawn frame');assert.ok(w.snapshot().motionVisits[type]>=1);
+ }
+ for(const id of ['pulse_check','stethoscope_check','high_five','hair_tidy','blanket_cover','cake_share','read_together']){
+  const scene=World.wardStories.find(s=>s.id===id);assert.equal(scene.steps.length,5);assert.equal(scene.steps.slice(0,4).map(b=>b.contact.phase).join(','),'reach,touch,hold,release');assert.equal(scene.steps[4].contact,undefined,'the original cleanup remains a separate action');
+ }
+});
+test('human gaze follows books, hands, elevated objects, partners and travel without looking through props',()=>{
+ const w=world();w.setAuto(false);
+ for(const [id,who,clip,target,direction] of [
+  ['daily_ai_book_turn_1','ai','ai_book_turn','book','down'],['daily_ed_chart_write_1','eddie','ed_chart_write','hands','down'],
+  ['daily_ai_float_object_1','ai','ai_float_object','floating','up'],
+  ['daily_ai_draw_sketch_1','ai','ai_draw_sketch','paper','down'],['daily_ai_roll_ball_1','ai','ai_roll_ball','ball','down'],
+  ['daily_ed_check_watch_1','eddie','ed_check_watch','hands','down'],['daily_ed_pick_up_pen_1','eddie','ed_pick_up_pen','pen','down'],
+  ['daily_ed_adjust_lamp_1','eddie','ed_adjust_lamp','lamp','right']]){
+  w.command(id);let turns=0;while((who==='ai'?w.state:w.state.eddie).motion?.type!==clip&&turns++<500)w.tick(.1,null,{now:morning});
+  const actor=who==='ai'?w.state:w.state.eddie;assert.equal(actor.gaze.target,target);assert.equal(actor.gaze.direction,direction);assert.ok(Number.isFinite(actor.gaze.x)&&Number.isFinite(actor.gaze.y));
+ }
+ w.moveTo(110,400);assert.equal(w.state.gaze.target,'travel');assert.equal(w.state.gaze.direction,'left');
+ const idle=world();idle.setAuto(false);assert.equal(idle.state.gaze.target,'partner');assert.equal(idle.state.gaze.direction,'right');assert.equal(idle.state.eddie.gaze.direction,'left');
+ idle.command('window_watch');let windows=0;while(idle.state.story?.phase!=='perform'&&windows++<300)idle.tick(.1,null,{now:morning});assert.equal(idle.state.gaze.target,'window');
+ const asleep=world(night);asleep.setAuto(false);asleep.tick(0,null,{motion:false,now:night});asleep.command('daily_ed_seated_rest_2');assert.equal(asleep.state.gaze.target,'rest');assert.equal(asleep.state.gaze.direction,'closed');
+});
+test('calm blinks use independent clocks and cannot advance while paused or alter scene randomness',()=>{
+ const w=world();w.setAuto(false);const rng=w.state.rng,starts={ai:[],eddie:[]},was={ai:false,eddie:false};
+ for(let i=0;i<1750;i++){
+  w.tick(.04,null,{now:morning});for(const [who,a] of [['ai',w.state],['eddie',w.state.eddie]]){if(a.gaze.blink&&!was[who])starts[who].push(w.state.time);was[who]=a.gaze.blink;}
+ }
+ assert.equal(w.state.rng,rng,'blinks do not consume the scene RNG');
+ for(const times of Object.values(starts)){assert.ok(times.length>=8&&times.length<=16);for(let i=1;i<times.length;i++)assert.ok(times[i]-times[i-1]>=4.2&&times[i]-times[i-1]<=7.7);}
+ assert.notEqual(starts.ai[0],starts.eddie[0],'the two humans do not blink in lockstep');
+ w.tick(0,null,{motion:false,now:morning});w.command('daily_ai_book_turn_1');assert.equal(w.state.motion.frame,4);assert.equal(w.state.motion.frameCount,8);assert.equal(w.state.gaze.blink,false);
+ const paused=JSON.stringify(w.state);for(let i=0;i<100;i++)w.tick(.1,null,{motion:false,now:morning});assert.equal(JSON.stringify(w.state),paused);
+});
+test('human timing reads late manifest counts, preserves duration, and visits every loop frame',()=>{
+ const manifest={},custom=setup({CityActorSpriteFrames:manifest});
+ assert.equal(custom.wardActorFrameCount('ai_book_turn'),8,'declared count works before the manifest arrives');
+ manifest.one={clips:{ai_book_turn:{frames:Array.from({length:6},()=>({}))}}};
+ assert.equal(custom.wardActorFrameCount('ai_book_turn'),6,'actual drawn metadata takes precedence at runtime');
+ const w=custom.create('one',{kind:'one',rng:12});w.tick(0,null,{now:morning,motion:false});w.command('daily_ai_book_turn_2');
+ assert.equal(w.state.motion.type,'ai_book_turn');assert.equal(w.state.motion.frameCount,6);assert.equal(w.state.motion.frame,3);assert.equal(w.state.motion.duration,4);
+ const c={window:{CityWardStories:{actorMotionFrameCounts:{ai_book_turn:8,ai_roll_ball:4}}}};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(root,'assets/companion-human-behavior.js'),'utf8'),c);
+ const human=c.window.CityHumanBehavior;
+ for(const [type,count] of [['ai_book_turn',8],['ai_roll_ball',4]])for(const loop of [true,false]){
+  const actor={},seen=new Set();human.setMotion(actor,{type,loop,loopDuration:1},2.4);seen.add(actor.motion.frame);
+  for(let i=0;i<48;i++){human.motion(actor,.05);seen.add(actor.motion.frame);assert.ok(actor.motion.frame<count);}
+  assert.equal(seen.size,count);assert.equal(actor.motion.duration,2.4);assert.ok(actor.motion.elapsed<=2.4);
+  human.motion(actor,0,true);assert.equal(actor.motion.frame,Math.floor(count*.55));
+ }
+});
+test('new paired actions use the authored contact phases and appropriate gaze',()=>{
+ for(const type of ['forehead_rest','back_to_back','help_up','cup_clink']){
+  const w=world();w.setAuto(false);w.command('daily_pair_'+type+'_1');const phases=new Set();let turns=0;
+  while(w.state.story&&turns++<1200){w.tick(.1,null,{now:morning});if(w.state.story?.phase!=='perform'||w.state.contact?.type!==type)continue;
+   phases.add(w.state.contact.phase);
+   if(type==='cup_clink')assert.equal(w.state.gaze.target,'cup');
+   if(type==='help_up'&&w.state.contact.phase==='hold')assert.equal(w.state.pose,'idle','Ai has risen by the held frame');
+   if(['forehead_rest','back_to_back'].includes(type)&&w.state.contact.phase==='hold'){assert.equal(w.state.gaze.direction,'closed');assert.equal(w.state.eddie.gaze.direction,'closed');}
+  }
+  assert.deepEqual([...phases],['reach','touch','hold','release']);assert.equal(w.state.story,null);
+ }
 });

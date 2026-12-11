@@ -1,9 +1,9 @@
-/* Omega's complete-body motion catalogue. Each beat names a real four-frame
+/* Omega's complete-body motion catalogue. Each beat names a real illustrated
    raster animation; scene variations change motion order and actual travel. */
 (function(){
 'use strict';
-const soloTypes=['idle_breathe','sniff','listen','roar','claw_scrape','tail_sweep','shake','stretch','eat','drink','curl_sleep','wake','pounce','stalk','climb','swim'];
-const pairTypes=['feed_offer','feed_toss','feed_guard','feed_tease','ai_push','ai_burst','omega_dodge','standoff','chase','chase_reverse','corner_escape','leap_evade','scent_ai','inspect_claw','sit_near','farewell'];
+const soloTypes=['idle_breathe','sniff','listen','roar','claw_scrape','tail_sweep','shake','stretch','eat','drink','curl_sleep','wake','pounce','stalk','climb','swim','yawn','scratch_side','dig_debris','listen_wall','roll_recover','pipe_inspect','drag_crate','tail_catch'];
+const pairTypes=['feed_offer','feed_toss','feed_guard','feed_tease','ai_push','ai_burst','omega_dodge','standoff','chase','chase_reverse','corner_escape','leap_evade','scent_ai','inspect_claw','sit_near','farewell','ai_float_food','ai_shield','ai_redirect','splash_duel'];
 const places={middle:[430,398],left:[235,404],right:[575,401],pipe:[220,362],arch:[400,365],ladder:[620,360],pool:[190,418],food:[315,402],ledge:[590,394]};
 const p=v=>Array.isArray(v)?v.slice():places[v].slice();
 function solo(type,at='middle',duration=2.6,extra={}){return {type,omega:p(at),duration,loop:['idle_breathe','stalk','swim'].includes(type),...extra};}
@@ -183,5 +183,90 @@ add('farewell_after_warning','경고를 남기고 돌아서기','departure','far
 add('farewell_last_food','마지막 조각을 놓고 가기','departure','farewell',['together','feed'],[
  pair('feed_toss',[500,402],[340,402],3.1),pair('farewell',[500,402],[340,402],4),solo('eat',[500,402],3.8)]);
 
-window.CityOmegaScenes={revision:1,soloTypes,pairTypes,scenes,selection:{recentScenes:18,recentFamilies:3}};
+// Twenty-four additional sequences built around eight newly drawn motions.
+add('yawn_after_waking','깨어나 크게 입 벌리기','wake','yawn',['wake','quiet'],[
+ solo('wake','ledge',2.8),solo('yawn','ledge',3.8),solo('stretch','ledge',3.1)]);
+add('yawn_before_curl','웅크리기 전 하품','sleep','yawn',['rest','quiet'],[
+ solo('tail_sweep','ledge',2.7),solo('yawn','ledge',3.7),solo('curl_sleep','ledge',6.8)]);
+add('yawn_pipe_pause','배관 아래 긴 하품','rest','yawn',['echo','pipe'],[
+ solo('listen_wall','pipe',3.1),solo('yawn','pipe',3.8),solo('idle_breathe','pipe',3.8)]);
+add('scratch_after_water','물가에서 옆구리 긁기','groom','scratch_side',['shake','pool'],[
+ solo('swim','pool',4,{path:route([[265,418]])}),solo('scratch_side','left',4.1),solo('shake','left',2.9)]);
+add('scratch_dry_ledge','마른 턱에서 비늘 손질','groom','scratch_side',['quiet','resting'],[
+ solo('scratch_side','ledge',4.4),solo('stretch','ledge',3.1),solo('curl_sleep','ledge',5.8)]);
+add('scratch_after_climb','벽에서 내려와 몸 손질','groom','scratch_side',['climb','ladder'],[
+ solo('climb','ladder',3.6,{path:route([[620,338]],['ladder'])}),solo('scratch_side','right',4.1),solo('sniff','right',3)]);
+add('debris_under_arch','아치 밑 잔해 파헤치기','debris','dig_debris',['dig','explore'],[
+ solo('sniff','arch',2.7),solo('dig_debris','arch',4.7),solo('claw_scrape','arch',3.1),solo('listen_wall','arch',3.2)]);
+add('debris_cached_food','잔해 사이 먹이 찾기','debris','dig_debris',['dig','eat','feeding'],[
+ solo('dig_debris','right',4.5),solo('sniff','right',2.8),solo('eat','right',4.1)]);
+add('debris_water_edge','물길에 쌓인 잔해 밀기','debris','dig_debris',['dig','pool'],[
+ solo('tail_sweep','pool',3),solo('dig_debris','pool',4.4),solo('swim','pool',4.2,{path:route([[280,418]])})]);
+add('wall_distant_steps','벽 너머 발소리 짚기','wall_echo','listen_wall',['listen','echo','pipe'],[
+ solo('listen_wall','pipe',4.5),solo('stalk','pipe',3.7,{path:route(['arch'])}),solo('listen','arch',3.4)]);
+add('wall_after_roar','울음이 벽을 돌아오기','wall_echo','listen_wall',['listen','echo','guard'],[
+ solo('roar','arch',3.2),solo('listen_wall','arch',4.5),solo('tail_sweep','arch',3)]);
+add('wall_ladder_vibration','사다리와 벽의 진동','wall_echo','listen_wall',['listen','echo','ladder'],[
+ solo('climb','ladder',3.4),solo('listen_wall','ladder',4.5),solo('stalk','right',3),solo('yawn','right',3.3)]);
+add('float_food_level','손 위로 먹이 띄우기','feeding','ai_float_food',['feed'],[
+ pair('scent_ai',[455,402],[295,402],2.8),pair('ai_float_food',[455,402],[295,402],4.8,{bubble:speech('손까지 덮치진 마.')}),pair('feed_toss',[455,402],[295,402],3.2),solo('eat',[455,402],3.7)]);
+add('float_food_follow','떠 있는 먹이를 따라가기','feeding','ai_float_food',['feed','chase'],[
+ pair('ai_float_food',[430,402],[270,402],4.5),pair('chase',[430,402],[270,402],5.3,{path:route([[580,402],[420,402]],[[430,402],[270,402]])}),pair('feed_guard',[430,402],[270,402],3.6)]);
+add('float_food_lower','먹이를 천천히 내려놓기','feeding','ai_float_food',['feed'],[
+ pair('standoff',[500,402],[340,402],3.1),pair('ai_float_food',[500,402],[340,402],4.9),pair('feed_offer',[500,402],[340,402],3.6)]);
+add('shield_meet_rush','돌진을 염동 방벽으로 받기','psychic','ai_shield',['attack'],[
+ pair('chase',[440,402],[280,402],3.9,{path:route([[530,402],[370,402]])}),pair('ai_shield',[530,402],[370,402],4.3),pair('ai_push',[530,402],[370,402],3.3,{effects:['psychic_push']})]);
+add('shield_then_redirect','막은 힘을 옆으로 돌리기','psychic','ai_shield',['attack'],[
+ pair('ai_shield',[455,402],[295,402],4.2),pair('ai_redirect',[455,402],[295,402],4),pair('omega_dodge',[455,402],[295,402],3.4)]);
+add('shield_hold_ground','방벽 너머에서 버티기','psychic','ai_shield',['attack'],[
+ pair('standoff',[390,402],[550,402],3.5),pair('ai_shield',[390,402],[550,402],4.6,{bubble:speech('여기까지.')}),pair('ai_burst',[390,402],[550,402],3.5,{effects:['psychic_burst']}),pair('standoff',[390,402],[550,402],3.5)]);
+add('redirect_after_dodge','피하는 몸을 옆으로 밀기','psychic','ai_redirect',['attack'],[
+ pair('omega_dodge',[455,402],[295,402],3.1),pair('ai_redirect',[455,402],[295,402],4.5),pair('ai_push',[455,402],[295,402],3.3,{effects:['psychic_push']})]);
+add('redirect_break_chase','추격 경로를 비틀기','psychic','ai_redirect',['attack','chase'],[
+ pair('chase',[430,402],[270,402],4.8,{path:route([[570,402],[410,402]])}),pair('ai_redirect',[570,402],[410,402],4.2),pair('corner_escape',[570,402],[410,402],3.6)]);
+add('redirect_return_wave','돌아오는 힘을 흘려보내기','psychic','ai_redirect',['attack'],[
+ pair('ai_shield',[470,402],[310,402],3.6),pair('ai_redirect',[470,402],[310,402],4.5),pair('ai_burst',[470,402],[310,402],3.7,{effects:['psychic_burst']})]);
+add('splash_low_pool','얕은 물길에서 맞부딪치기','water_duel','splash_duel',['chase','attack'],[
+ pair('chase',[370,414],[210,414],4.3,{path:route([[480,414],[320,414]])}),pair('splash_duel',[480,414],[320,414],4.8),pair('ai_push',[480,414],[320,414],3.4,{effects:['psychic_push']})]);
+add('splash_after_shield','막아 낸 힘과 물보라','water_duel','splash_duel',['attack'],[
+ pair('ai_shield',[390,414],[550,414],3.6),pair('splash_duel',[390,414],[550,414],4.9),pair('ai_redirect',[390,414],[550,414],4),pair('standoff',[390,414],[550,414],3.3)]);
+add('splash_turnabout','물보라 사이에서 방향 바꾸기','water_duel','splash_duel',['chase'],[
+ pair('splash_duel',[380,414],[220,414],4.7),pair('chase_reverse',[380,414],[220,414],5.4,{path:route([[560,402],[400,402]],[[420,402],[260,402]])}),pair('leap_evade',[420,402],[260,402],3.5)]);
+
+// Four additional complete-body drawings each: rolling recovery, a raised
+// inspection, hauling by body weight, and a curled-tail catch.
+add('roll_after_water','물길에서 나와 몸 굴리기','body_recovery','roll_recover',['pool','explore'],[
+ solo('swim','pool',3.2),solo('roll_recover','left',4.5),solo('shake','left',3)]);
+add('roll_ledge_awake','마른 턱에서 굴러 일어나기','wake','roll_recover',['wake','rest'],[
+ solo('wake','ledge',3),solo('roll_recover','middle',4.5),solo('stretch','middle',3.2)]);
+add('roll_after_pounce','낮게 뛰고 몸을 되돌리기','body_recovery','roll_recover',['explore'],[
+ solo('pounce','left',3.2),solo('roll_recover','middle',4.6),solo('listen','middle',3)]);
+add('roll_before_sleep','몸을 한 번 굴리고 웅크리기','sleep','roll_recover',['rest','quiet'],[
+ solo('tail_sweep','ledge',3),solo('roll_recover','ledge',4.4),solo('curl_sleep','ledge',6.5)]);
+add('pipe_upper_coupling','몸을 세워 배관 이음새 살피기','pipe_inspection','pipe_inspect',['echo','pipe'],[
+ solo('listen_wall','pipe',3.2),solo('pipe_inspect','pipe',4.8),solo('listen','pipe',3.1)]);
+add('pipe_ladder_joint','사다리 곁의 관 확인','pipe_inspection','pipe_inspect',['climb','explore'],[
+ solo('climb','ladder',3.5),solo('pipe_inspect','ladder',4.7),solo('stalk','right',3)]);
+add('pipe_food_echo','먹이 자리에서 들린 관의 울림','pipe_inspection','pipe_inspect',['echo','sniff'],[
+ solo('sniff','food',2.8),solo('listen','pipe',3),solo('pipe_inspect','pipe',4.7),solo('stalk','food',3.1)]);
+add('pipe_after_water','젖은 몸을 털고 관 살피기','pipe_inspection','pipe_inspect',['pool','echo'],[
+ solo('swim','pool',3.3),solo('shake','left',2.8),solo('pipe_inspect','pipe',4.8)]);
+add('crate_to_arch','상자를 아치 아래로 끌기','hauling','drag_crate',['explore','arch'],[
+ solo('sniff','right',3),solo('drag_crate','right',5,{path:route([[430,401]])}),solo('listen','arch',3.1)]);
+add('crate_clear_ledge','마른 자리에 놓인 상자 치우기','hauling','drag_crate',['rest','explore'],[
+ solo('sniff','ledge',2.8),solo('drag_crate','ledge',4.8,{path:route([[460,394]])}),solo('curl_sleep','ledge',6.2)]);
+add('crate_from_water','물가의 상자를 끌어 올리기','hauling','drag_crate',['pool','explore'],[
+ solo('sniff','pool',3),solo('drag_crate','left',5.4,{path:route([[430,402]],[[575,401]])}),solo('shake','right',3.1)]);
+add('crate_test_grip','상자를 당긴 뒤 발톱 고르기','hauling','drag_crate',['arch','explore'],[
+ solo('listen','arch',2.9),solo('drag_crate','arch',4.8,{path:route([[480,398]])}),solo('claw_scrape','middle',3.4)]);
+add('tail_catch_pause','말린 꼬리 끝 붙잡기','tail_attention','tail_catch',['quiet'],[
+ solo('tail_sweep','middle',2.8),solo('tail_catch','middle',4.8),solo('idle_breathe','middle',4)]);
+add('tail_catch_after_shake','물을 턴 뒤 꼬리 살피기','tail_attention','tail_catch',['pool','quiet'],[
+ solo('shake','pool',3.1),solo('tail_catch','left',4.7),solo('stretch','left',3.2)]);
+add('tail_catch_listening','배관 곁에서 꼬리 말기','tail_attention','tail_catch',['pipe','echo'],[
+ solo('listen','pipe',3),solo('tail_catch','pipe',4.6),solo('listen_wall','pipe',3.8)]);
+add('tail_catch_before_curl','꼬리를 놓고 잠자리 잡기','tail_attention','tail_catch',['rest','quiet'],[
+ solo('yawn','ledge',3.3),solo('tail_catch','ledge',4.7),solo('curl_sleep','ledge',6.4)]);
+const motionFrameCounts=Object.fromEntries([...soloTypes,...pairTypes].map(type=>[type,pairTypes.includes(type)&&!['scent_ai','inspect_claw','sit_near','farewell'].includes(type)?8:4]));
+window.CityOmegaScenes={revision:3,soloTypes,pairTypes,scenes,motionFrameCounts,selection:{recentScenes:18,recentFamilies:3}};
 })();

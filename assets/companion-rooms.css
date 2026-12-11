@@ -176,10 +176,14 @@
 /* Living ward v4. The room itself is the interface; no care, quest or action panels. */
 .companion-room[data-kind=one]{padding:12px;background:#fff}
 .companion-room[data-kind=one] .companion-ward-top{flex-wrap:nowrap;align-items:center;gap:10px;margin:0 0 10px}
+.companion-ward-heading{min-width:0}
 .companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:14px;line-height:1.4;letter-spacing:-.04em}
-.companion-ward-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:0}
-.companion-ward-clock{font:11px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#6b7680;white-space:nowrap;font-variant-numeric:tabular-nums}
-.companion-room[data-kind=one] .companion-ward-top .companion-motion{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:58px;padding:7px 9px;background:#fff;border:1px solid #d2d8dd;box-shadow:none;color:#55636f;font-size:11px;cursor:pointer}
+.companion-ward-toolbar{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.companion-ward-clock{display:block;margin-top:3px;font:11px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#6b7680;white-space:nowrap;font-variant-numeric:tabular-nums}
+.companion-room[data-kind=one] .companion-ward-top .companion-motion,.companion-room[data-kind=one] .companion-ward-next{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:58px;padding:8px 10px;background:#fff;border:1px solid #d2d8dd;box-shadow:none;color:#55636f;font:11px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.companion-room[data-kind=one] .companion-ward-next{min-width:78px;background:#f5f1f6;color:#65546f;border-color:#d1c8d6}
+.companion-room[data-kind=one] .companion-ward-next:hover{background:#eee6f1;border-color:#ad9ab7}
+.companion-room[data-kind=one] .companion-ward-next:active{background:#e5daeb}
 .companion-ward-top .companion-motion:before{content:"";width:7px;height:9px;background:linear-gradient(90deg,currentColor 0 2px,transparent 2px 5px,currentColor 5px)}
 .companion-ward-top .companion-motion[aria-pressed=false]:before{background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 .companion-ward-scene{isolation:isolate;width:100%;aspect-ratio:800/464;touch-action:manipulation;overflow:hidden}
@@ -202,7 +206,7 @@
 .companion-ward-scene .companion-loading{z-index:7}
 .mew-agent.agi-expanded .companion-room[data-kind=one]{max-width:1280px}
 @media(min-width:1000px){.companion-room[data-kind=one]{padding:16px}.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:16px}.companion-ward-clock{font-size:12px}.companion-ward-bubble{font-size:15px;padding:10px 16px}}
-@media(max-width:600px){.companion-room[data-kind=one]{padding:7px}.companion-room[data-kind=one] .companion-ward-top{gap:6px;margin-bottom:7px;flex-wrap:nowrap}.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:12px}.companion-ward-toolbar{gap:6px}.companion-ward-clock{font-size:10px}.companion-room[data-kind=one] .companion-ward-top .companion-motion{font-size:10px;min-width:45px;min-height:34px;padding:6px}.companion-ward-bubble{font-size:11px;line-height:1.5;padding:6px 8px;max-width:48%}}
+@media(max-width:600px){.companion-room[data-kind=one]{padding:7px}.companion-room[data-kind=one] .companion-ward-top{gap:6px;margin-bottom:7px;flex-wrap:nowrap}.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:12px}.companion-ward-toolbar{gap:5px}.companion-ward-clock{font-size:10px}.companion-room[data-kind=one] .companion-ward-top .companion-motion{font-size:10px;min-width:48px;min-height:44px;padding:7px}.companion-room[data-kind=one] .companion-ward-next{min-width:70px;min-height:44px;padding:7px 8px;font-size:11px}.companion-ward-bubble{font-size:11px;line-height:1.5;padding:6px 8px;max-width:48%}}
 @media(max-width:370px){.companion-room[data-kind=one] .companion-ward-top .companion-room-title{font-size:11px}.companion-ward-clock{font-size:9px}.companion-ward-toolbar{gap:4px}.companion-ward-bubble{font-size:10px}}
 
 /* The complete day stays below the room, with one clearly selected period. */

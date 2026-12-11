@@ -29,11 +29,14 @@ function normalize(type,raw){
    aiHead:ai?point(f.aiHead,{x:ai.x+ai.width/2,y:ai.y+ai.height*.14}):null};
  });
  const referenceHeight=number(raw.referenceHeight,Math.max(...frames.map(f=>f.omega.height)));
- let scale=Number.isFinite(raw.scale)&&raw.scale>0?raw.scale:number(raw.targetHeight,260)/Math.max(1,referenceHeight);
+ const pixelScale=raw.logicalPixelScale;
+ if(pixelScale!==undefined&&(!Number.isInteger(pixelScale)||pixelScale<1||pixelScale>8))throw new Error('Invalid Omega logical pixel scale for '+type+'.');
+ let scale=pixelScale||(Number.isFinite(raw.scale)&&raw.scale>0?raw.scale:number(raw.targetHeight,260)/Math.max(1,referenceHeight));
  // Fit the entire illustrated action at one consistent scale, including tails,
  // extended claws and airborne frames. No source pixels are cropped for fitting.
- scale=Math.min(scale,(WIDTH-12)/Math.max(...frames.map(f=>f.w)),(HEIGHT-12)/Math.max(...frames.map(f=>f.h)));
- return {type,src:sourceURL(raw.src),mode,frames,scale:clamp(scale,.02,8),fps:clamp(number(raw.fps,4),.2,16),
+ if(pixelScale){if(frames.some(f=>!Number.isInteger(f.w)||!Number.isInteger(f.h)||f.w*scale>WIDTH-12||f.h*scale>HEIGHT-12))throw new Error('Complete Omega pixel action '+type+' does not fit at its authored integer scale.');}
+ else scale=Math.min(scale,(WIDTH-12)/Math.max(...frames.map(f=>f.w)),(HEIGHT-12)/Math.max(...frames.map(f=>f.h)));
+ return {type,src:sourceURL(raw.src),mode,frames,scale:clamp(scale,.02,8),pixelScale:pixelScale||1,logical:pixelScale!==undefined,fps:clamp(number(raw.fps,4),.2,16),
   loop:raw.loop===true,nativeFacing:raw.nativeFacing===1?1:-1,omegaSide:raw.omegaSide==='left'?'left':'right',
   travelAligned:raw.travelAligned===true||['chase','chase_reverse'].includes(type)};
 }
@@ -99,7 +102,7 @@ function placement(world,time=0){
  refresh();const sprite=world?.sprite;if(!sprite||!definitions.has(sprite.type)||sprite.phase==='approach')return null;
  const def=definitions.get(sprite.type);
  if(def.mode==='pair'&&(!world.ai?.present||!['perform','release'].includes(sprite.phase)))return null;
- const s=asset(def.src);if(s.status!=='ready'){if(s.status==='idle')loadSheet(def.src).catch(()=>{});return null;}
+ const s=asset(def.src);if(s.status!=='ready')return null;
  const frame=def.frames[frameIndex(def,sprite)],scale=def.scale;
  const omegaX=number(world.x,455),omegaY=number(world.y,408),aiX=number(world.ai?.x,260),aiY=number(world.ai?.y,408);
  const pair=def.mode==='pair';
@@ -110,8 +113,9 @@ function placement(world,time=0){
  const ground=number(sprite.anchorY,pair?Math.max(omegaY,aiY):omegaY-number(world.lift));
  const width=Math.round(frame.w*scale),height=Math.round(frame.h*scale);
  let left=anchorX-(flip===1?frame.anchorX:frame.w-frame.anchorX)*scale,top=ground-frame.anchorY*scale;
- left=clamp(left,6,WIDTH-width-6);top=clamp(top,6,HEIGHT-height-6);
- return {def,s,frame,scale,flip,left:Math.round(left),top:Math.round(top),width,height,time};
+ const grid=def.pixelScale,snap=n=>Math.round(n/grid)*grid;
+ left=clamp(snap(left),Math.ceil(6/grid)*grid,Math.floor((WIDTH-width-6)/grid)*grid);top=clamp(snap(top),Math.ceil(6/grid)*grid,Math.floor((HEIGHT-height-6)/grid)*grid);
+ return {def,s,frame,scale,flip,left:Math.round(left),top:Math.round(top),width,height,scaleX:width/frame.w,scaleY:height/frame.h,time};
 }
 function draw(ctx,world,time=0){
  const p=placement(world,time);if(!p||!ctx)return false;
@@ -120,10 +124,23 @@ function draw(ctx,world,time=0){
  else ctx.drawImage(p.s.image,f.x,f.y,f.w,f.h,p.left,p.top,p.width,p.height);
  ctx.restore();return true;
 }
-function screenPoint(p,v){return {x:p.left+(p.flip===1?v.x:p.frame.w-v.x)*p.scale,y:p.top+v.y*p.scale};}
-function screenBox(p,b){const q=screenPoint(p,{x:p.flip===1?b.x:b.x+b.width,y:b.y});return {x:Math.round(q.x),y:Math.round(q.y),width:Math.ceil(b.width*p.scale),height:Math.ceil(b.height*p.scale)};}
+function screenPoint(p,v){return {x:p.left+(p.flip===1?v.x:p.frame.w-v.x)*p.scaleX,y:p.top+v.y*p.scaleY};}
+function screenBox(p,b){const q=screenPoint(p,{x:p.flip===1?b.x:b.x+b.width,y:b.y});return {x:Math.round(q.x),y:Math.round(q.y),width:Math.ceil(b.width*p.scaleX),height:Math.ceil(b.height*p.scaleY)};}
 function actorBounds(world,time=0){const p=placement(world,time);if(!p)return null;return {omega:screenBox(p,p.frame.omega),...(p.frame.ai?{ai:screenBox(p,p.frame.ai)}:{})};}
 function interactionPoints(world,time=0){const p=placement(world,time);if(!p)return null;return {omega:screenPoint(p,p.frame.omegaHead),...(p.frame.aiHead?{ai:screenPoint(p,p.frame.aiHead)}:{})};}
-window.CityOmegaSpritePlayer={revision:1,load,ready,status,draw,actorBounds,interactionPoints,
+function pixelMode(){refresh();return definitions.size>0&&[...definitions.values()].every(d=>d.logical);}
+function fallbackWorld(world,time=0){
+ if(!pixelMode())return null;
+ const type=world?.resting||world?.pose==='sleep'?'curl_sleep':world?.moving||world?.pose==='walk'||world?.pose==='stalk'?'stalk':'idle_breathe';
+ const def=definitions.get(type);if(!def)return null;
+ return {...world,ai:{...(world?.ai||{}),present:false},sprite:{type,phase:'idle',loop:true,age:number(world?.poseTime,time)}};
+}
+function drawFallback(ctx,world,time=0){const w=fallbackWorld(world,time);return w?draw(ctx,w,time):false;}
+function fallbackBounds(world,time=0){const w=fallbackWorld(world,time);return w?actorBounds(w,time):null;}
+function fallbackPoints(world,time=0){const w=fallbackWorld(world,time);return w?interactionPoints(w,time):null;}
+function frameCounts(){refresh();return Object.fromEntries([...definitions].map(([type,def])=>[type,def.frames.length]));}
+function frameCount(type){return frameCounts()[type]||0;}
+window.CityOmegaSpritePlayer={revision:2,load,ready,status,draw,actorBounds,interactionPoints,frameCounts,frameCount,
+ pixelMode,drawFallback,fallbackBounds,fallbackPoints,
  frameIndex:(type,sprite)=>{refresh();return definitions.has(type)?frameIndex(definitions.get(type),sprite||{}):null;}};
 })();

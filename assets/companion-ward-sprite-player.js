@@ -28,8 +28,11 @@ function normalize(type,raw){
    hands:point(f.hands,{x:ax,y:ay-f.h*.27}),hug:point(f.hug,null)};
  });
  const referenceHeight=finite(raw.referenceHeight,Math.max(...frames.flatMap(f=>[f.ai.height,f.eddie.height])));
- const scale=Number.isFinite(raw.scale)&&raw.scale>0?raw.scale:finite(raw.targetHeight,256)/Math.max(1,referenceHeight);
- return {type,src:sourceURL(raw.src),frames,scale:clamp(scale,.02,8),fps:clamp(finite(raw.fps,2.5),.2,12),phaseMap:raw.phaseMap&&typeof raw.phaseMap==='object'?raw.phaseMap:{},authoredAiSide:raw.aiSide==='right'?'right':'left'};
+ const pixelScale=raw.logicalPixelScale;
+ if(pixelScale!==undefined&&(!Number.isInteger(pixelScale)||pixelScale<1||pixelScale>8))throw new Error('Invalid logical pixel scale for '+type+'.');
+ const scale=pixelScale||(Number.isFinite(raw.scale)&&raw.scale>0?raw.scale:finite(raw.targetHeight,256)/Math.max(1,referenceHeight));
+ if(pixelScale&&frames.some(f=>!Number.isInteger(f.w)||!Number.isInteger(f.h)||f.w*scale>WIDTH-8||f.h*scale>HEIGHT-8))throw new Error('Complete pixel pair '+type+' does not fit at its authored integer scale.');
+ return {type,src:sourceURL(raw.src),frames,scale:clamp(scale,.02,8),pixelScale:pixelScale||1,fps:clamp(finite(raw.fps,2.5),.2,12),phaseMap:raw.phaseMap&&typeof raw.phaseMap==='object'?raw.phaseMap:{},authoredAiSide:raw.aiSide==='right'?'right':'left'};
 }
 function refresh(){
  const manifest=window.CityWardSpriteFrames;
@@ -102,14 +105,15 @@ function placement(world,time=0){
  // Walking to a shared position uses the original complete walking sprites.
  if(!contact||world?.story?.phase!=='perform'||!definitions.has(contact.type))return null;
  const def=definitions.get(contact.type),s=asset(def.src);
- if(s.status!=='ready'){if(s.status==='idle')loadSheet(def.src).catch(()=>{});return null;}
+ if(s.status!=='ready')return null;
  const index=frameIndex(def,contact),f=def.frames[index],scale=def.scale;
  const aiX=finite(world.x,350),edX=finite(world.eddie?.x,490),aiY=finite(world.y,395),edY=finite(world.eddie?.y,400);
  const authoredLeft=def.authoredAiSide==='left',actualLeft=aiX<=edX,flip=authoredLeft===actualLeft?1:-1;
  const anchorX=(aiX+edX)/2,ground=Math.max(aiY,edY),dw=f.w*scale,dh=f.h*scale;
  let left=anchorX-(flip===1?f.anchorX:f.w-f.anchorX)*scale,top=ground-f.anchorY*scale;
- left=clamp(left,4,Math.max(4,WIDTH-dw-4));top=Math.max(4,top);
- return {def,s,frame:f,index,scale,flip,left:Math.round(left),top:Math.round(top),width:Math.round(dw),height:Math.round(dh),world,time};
+ const grid=def.pixelScale,snap=n=>Math.round(n/grid)*grid;
+ left=clamp(snap(left),Math.ceil(4/grid)*grid,Math.max(Math.ceil(4/grid)*grid,Math.floor((WIDTH-dw-4)/grid)*grid));top=Math.max(Math.ceil(4/grid)*grid,snap(top));
+ return {def,s,frame:f,index,scale,flip,left:Math.round(left),top:Math.round(top),width:Math.round(dw),height:Math.round(dh),scaleX:Math.round(dw)/f.w,scaleY:Math.round(dh)/f.h,world,time};
 }
 function draw(ctx,world,time=0){
  const p=placement(world,time);if(!p||!ctx)return false;
@@ -118,13 +122,15 @@ function draw(ctx,world,time=0){
  else ctx.drawImage(p.s.image,f.x,f.y,f.w,f.h,p.left,p.top,p.width,p.height);
  ctx.restore();return true;
 }
-function screenPoint(p,point){return {x:p.left+(p.flip===1?point.x:p.frame.w-point.x)*p.scale,y:p.top+point.y*p.scale};}
-function screenBox(p,b){const point=screenPoint(p,{x:p.flip===1?b.x:b.x+b.width,y:b.y});return {x:Math.round(point.x),y:Math.round(point.y),width:Math.ceil(b.width*p.scale),height:Math.ceil(b.height*p.scale)};}
+function screenPoint(p,point){return {x:p.left+(p.flip===1?point.x:p.frame.w-point.x)*p.scaleX,y:p.top+point.y*p.scaleY};}
+function screenBox(p,b){const point=screenPoint(p,{x:p.flip===1?b.x:b.x+b.width,y:b.y});return {x:Math.round(point.x),y:Math.round(point.y),width:Math.ceil(b.width*p.scaleX),height:Math.ceil(b.height*p.scaleY)};}
 function actorBounds(world,time=0){const p=placement(world,time);return p?{one:screenBox(p,p.frame.ai),eddie:screenBox(p,p.frame.eddie)}:null;}
 function interactionPoints(world,time=0){
  const p=placement(world,time);if(!p)return null;
  const e=p.frame.eddie,hug=p.frame.hug||{x:e.x+e.width/2,y:e.y+e.height*.62};
  return {hug:screenPoint(p,hug),hand:screenPoint(p,p.frame.hands)};
 }
-window.CityWardSpritePlayer={revision:1,load,ready,status,draw,actorBounds,interactionPoints,frameIndex:(type,contact)=>{refresh();return definitions.has(type)?frameIndex(definitions.get(type),contact||{}):null;}};
+function frameCounts(){refresh();return Object.fromEntries([...definitions].map(([type,def])=>[type,def.frames.length]));}
+function frameCount(type){return frameCounts()[type]||0;}
+window.CityWardSpritePlayer={revision:2,load,ready,status,draw,actorBounds,interactionPoints,frameCounts,frameCount,frameIndex:(type,contact)=>{refresh();return definitions.has(type)?frameIndex(definitions.get(type),contact||{}):null;}};
 })();

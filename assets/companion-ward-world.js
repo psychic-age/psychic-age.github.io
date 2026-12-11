@@ -2,9 +2,9 @@
    Independent of the legacy care meters; Omega continues to use its original world. */
 (function(){
 'use strict';
-const World=window.CityCompanionWorld,Data=window.CityWardStories;
-if(!World||!Data||!Array.isArray(Data.stories))return;
-const originalCreate=World.create,VERSION=6,W=800,H=464;
+const World=window.CityCompanionWorld,Data=window.CityWardStories,Human=window.CityHumanBehavior;
+if(!World||!Data||!Array.isArray(Data.stories)||!Human)return;
+const originalCreate=World.create,VERSION=8,W=800,H=464;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const number=(v,f,a=-1e9,b=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,a,b):f;
 const text=(v,f='',limit=180)=>typeof v==='string'?v.slice(0,limit):f;
@@ -24,12 +24,15 @@ const handTriggers=new Set(['hand_hold','pinky','hand_warm','thumb_rub','palm_tr
 const contactPhases=new Set(['reach','touch','hold','squeeze','sway','release','prepare','support','clean','tourniquet','insert','draw','withdraw','press','wrap']);
 const typesByStory=new Map(stories.map(s=>[s.id,[...new Set(s.steps.map(b=>b.contact?.type).filter(v=>typeof v==='string'))]]));
 const allContactTypes=[...new Set([...typesByStory.values()].flat())];
+const actorMotionTypes=[...(Data.actorMotionTypes?.ai||[]),...(Data.actorMotionTypes?.eddie||[])],actorMotionSet=new Set(actorMotionTypes);
+const motionsByStory=new Map(stories.map(s=>[s.id,[...new Set(s.steps.filter(b=>!b.contact).flatMap(b=>[b.ai?.motion,b.eddie?.motion]).map(v=>typeof v==='string'?v:v?.type).filter(v=>actorMotionSet.has(v)))]]));
 function category(s){
  const types=typesByStory.get(s.id)||[];
  if(types.some(t=>medicalTypes.has(t)))return 'medical';
  if(types.some(t=>hugTypes.has(t)))return 'hug';
  if(types.some(t=>handTypes.has(t)))return 'hand';
  if(types.length)return 'contact';
+ if(motionsByStory.get(s.id)?.length)return 'daily_motion';
  return /play|paper|dance|psychic|mischief/.test(s.family||'')?'play':/sleep|quiet|night/.test(s.family||'')?'quiet':'daily';
 }
 const routines=Array.isArray(Data.routines)&&Data.routines.length?Data.routines:[
@@ -67,12 +70,12 @@ function routineOverride(id,value){
 }
 function createWard(saved){
  const state={};let current=null,step=null,events=[],paths={ai:[],eddie:[]},motion=true,lastClockMinute=null,blends=null,pendingFollowup=null;
- let history=[],families=[],played={},visits={},completed={},contactVisits={},categoryHistory=[],commandSerial=0,stillSerial=-1,pendingStill=false;
+ let history=[],families=[],played={},visits={},completed={},contactVisits={},motionVisits={},categoryHistory=[],commandSerial=0,stillSerial=-1,pendingStill=false,eyeClocks=null;
  function random(){state.rng=(Math.imul(state.rng,1664525)+1013904223)>>>0;return state.rng/4294967296}
  function actor(raw,defaultX,defaultY,poses){
   const s=object(raw),x=number(s.x,defaultX,90,710),y=number(s.y,defaultY,330,425);
   return {x,y,tx:x,ty:y,facing:s.facing===-1?-1:1,pose:'idle',gesture:'',poseTime:0,gestureTime:0,frame:0,
-   moving:false,velocityX:0,velocityY:0,lift:0,mode:'idle',phase:'idle',interaction:null,transition:null};
+   moving:false,velocityX:0,velocityY:0,lift:0,mode:'idle',phase:'idle',interaction:null,transition:null,motion:null,gaze:null};
  }
  function initialize(raw){
   const s=object(raw),valid=s.kind==='one',source=valid?s:{};
@@ -93,11 +96,13 @@ function createWard(saved){
   categoryHistory=Array.isArray(source.recentCategories)?source.recentCategories.filter(v=>typeof v==='string').slice(-5):[];
   played={};
   for(const [id,at] of Object.entries(object(source.lastPlayed)).slice(-stories.length))if(byId.has(id)&&Number.isFinite(at))played[id]=clamp(at,0,state.time);
-  visits={};completed={};contactVisits={};
+  visits={};completed={};contactVisits={};motionVisits={};
   for(const [id,n] of Object.entries(object(source.storyVisits)).slice(-stories.length))if(byId.has(id))visits[id]=Math.floor(number(n,0,0,1e6));
   for(const [id,n] of Object.entries(object(source.completedStories)).slice(-stories.length))if(byId.has(id))completed[id]=Math.floor(number(n,0,0,1e6));
   for(const [id,n] of Object.entries(object(source.contactVisits)).slice(-allContactTypes.length))if(allContactTypes.includes(id))contactVisits[id]=Math.floor(number(n,0,0,1e6));
-  current=null;step=null;events=[];paths={ai:[],eddie:[]};blends=null;pendingFollowup=null;lastClockMinute=null;commandSerial=0;stillSerial=-1;pendingStill=false;updateCoverage();
+  for(const [id,n] of Object.entries(object(source.motionVisits)).slice(-actorMotionTypes.length))if(actorMotionSet.has(id))motionVisits[id]=Math.floor(number(n,0,0,1e6));
+  current=null;step=null;events=[];paths={ai:[],eddie:[]};blends=null;pendingFollowup=null;lastClockMinute=null;commandSerial=0;stillSerial=-1;pendingStill=false;
+  eyeClocks={ai:Human.eyes(state.rng^0x72a1,3.9),eddie:Human.eyes(state.rng^0xa613,5.4)};updateHumans(0);updateCoverage();
  }
  function setPose(a,pose,gesture=''){
   const allowed=a===state?aiPoses:eddiePoses,p=allowed.includes(pose)?pose:'idle';
@@ -105,7 +110,37 @@ function createWard(saved){
   a.pose=p;a.gesture=text(gesture,'',32);
  }
  function updateCoverage(){state.coverage={seen:Object.keys(visits).filter(id=>visits[id]>0).length,completed:Object.keys(completed).filter(id=>completed[id]>0).length,
-  contactTypes:Object.keys(contactVisits).filter(id=>contactVisits[id]>0).length,totalStories:stories.length,totalMotionPhases:stories.reduce((n,s)=>n+s.steps.length,0)};}
+  contactTypes:Object.keys(contactVisits).filter(id=>contactVisits[id]>0).length,actorMotionTypes:Object.keys(motionVisits).filter(id=>motionVisits[id]>0).length,totalActorMotionTypes:actorMotionTypes.length,totalStories:stories.length,totalMotionPhases:stories.reduce((n,s)=>n+s.steps.length,0)};}
+ function gazeIntent(a,key){
+  const partner=key==='ai'?state.eddie:state,eyeHeight=key==='ai'?190:210,d=object(step?.[key]),explicit=d.gaze;
+  if(a.pose==='sleep')return {target:'rest',x:a.x,y:a.y-eyeHeight,resting:true,eyeHeight};
+  if(a.moving)return {target:'travel',x:a.tx,y:a.ty-eyeHeight,eyeHeight};
+  if(explicit&&typeof explicit==='object'&&(Number.isFinite(explicit.x)||Number.isFinite(explicit.y)))return {...explicit,eyeHeight};
+  let target=typeof explicit==='string'?explicit:typeof explicit?.target==='string'?explicit.target:null;const type=a.motion?.type||'',contact=state.contact?.type||'';
+  if(!target&&state.story?.phase==='perform'&&contact){
+   target=contact==='share_book'||contact==='paper_pass'?'book':['serve_tea','cup_clink'].includes(contact)?'cup':contact==='shared_cake'?'food':
+    ['blood_draw','bandage','wrist','hand_hold','pinky','two_hand_hold','hand_warm','thumb_rub','palm_trace','button_fix','help_up'].includes(contact)?'hands':'partner';
+  }
+  if(!target&&!type&&state.story?.phase==='perform'){
+   const fx=state.effects||[];
+   if(fx.some(v=>['curtain','rain','sunbeam'].includes(v)))target='window';
+   else if(fx.includes('clock'))target='clock';
+   else if(fx.some(v=>['music','notes'].includes(v)))target='radio';
+   else if(fx.some(v=>['flowers','leaf'].includes(v)))target='plant';
+   else if(partner.motion&&/book|chart|paper|tea|tray/.test(partner.motion.type))return {target:'hands',x:partner.x+partner.facing*18,y:partner.y-125,eyeHeight};
+  }
+  if(!target)target=/book/.test(type)?'book':/drink|make_tea/.test(type)?'cup':/cake/.test(type)?'food':/water_plant/.test(type)?'plant':/float_object/.test(type)?'floating':/tidy_bed/.test(type)?'bed':/draw_sketch/.test(type)?'paper':/hug_pillow/.test(type)?'pillow':/roll_ball/.test(type)?'ball':/pick_up_pen/.test(type)?'pen':/adjust_lamp/.test(type)?'lamp':/paper|chart|coat|wash|tray|brush|check_watch|polish_stethoscope/.test(type)?'hands':'partner';
+  const shared=!!contact&&state.story?.phase==='perform',mid=(state.x+state.eddie.x)/2,ground=Math.max(state.y,state.eddie.y);
+  const targets={partner:{x:partner.x,y:partner.y-(key==='ai'?210:190)},hands:{x:shared?mid:a.x+a.facing*18,y:shared?ground-115:a.y-115},
+   book:{x:shared?mid:a.x+a.facing*15,y:shared?ground-130:a.y-128},cup:{x:shared?mid:a.x+a.facing*20,y:shared?ground-138:a.y-142},
+   food:{x:shared?mid:a.x+a.facing*20,y:shared?ground-130:a.y-130},paper:{x:a.x+20,y:a.y-90},pillow:{x:a.x,y:a.y-125},ball:{x:a.x+70,y:a.y-12},pen:{x:a.x+55,y:a.y-8},lamp:{x:a.x+85,y:a.y-95},
+   plant:{x:658,y:210},bed:{x:205,y:330},window:{x:215,y:150},clock:{x:432,y:62},radio:{x:716,y:205},floating:{x:a.x+a.facing*20,y:a.y-265},rest:{x:a.x,y:a.y-eyeHeight}};
+  return {target,...(targets[target]||targets.partner),...object(explicit),eyeHeight,...(target==='rest'?{resting:true}:{}),...(type==='ai_hug_pillow'&&a.motion?.progress>=.5&&a.motion.progress<.75?{direction:'closed'}:{})};
+ }
+ function updateHumans(dt,still=false){
+  if(!eyeClocks)return;
+  for(const [a,key] of [[state,'ai'],[state.eddie,'eddie']]){Human.motion(a,dt,still);Human.gaze(a,gazeIntent(a,key),dt,eyeClocks[key],still);}
+ }
  function stopActor(a){a.tx=a.x;a.ty=a.y;a.moving=false;a.velocityX=0;a.velocityY=0;a.lift=0;a.mode='idle';a.phase='idle';a.interaction=null;}
  function updateClock(now,force=false){
   const stamp=Math.floor(number(now,Date.now(),-8e15,8e15)/60000);
@@ -189,7 +224,7 @@ function createWard(saved){
   const primary=['hug','hand_hold','blood_draw'].filter(t=>contactPools.has(t)&&!contactVisits[t]);
   if(primary.length){const type=primary[Math.floor(random()*primary.length)];list=contactPools.get(type);}
   else{
-   const groups=[...new Set(list.map(category))],base={hug:2.4,hand:2.4,medical:state.routine.id==='rounds'?2.4:1.1,contact:1.8,play:1.15,quiet:state.routine.night?2.8:1,daily:1.1};
+   const groups=[...new Set(list.map(category))],base={hug:2.4,hand:2.4,medical:state.routine.id==='rounds'?2.4:1.1,contact:1.8,daily_motion:2.5,play:1.15,quiet:state.routine.night?2.8:1,daily:1.1};
    const group=weighted(groups,g=>(base[g]||1)/(1+categoryHistory.filter(v=>v===g).length*.7));
    list=list.filter(s=>category(s)===group);
    const groupTypes=[...new Set(list.flatMap(s=>typesByStory.get(s.id)||[]))];
@@ -197,6 +232,10 @@ function createWard(saved){
     const minimum=Math.min(...groupTypes.map(t=>contactVisits[t]||0));
     const types=groupTypes.filter(t=>(contactVisits[t]||0)===minimum),chosen=types[Math.floor(random()*types.length)];
     list=list.filter(s=>(typesByStory.get(s.id)||[]).includes(chosen));
+   }else if(group==='daily_motion'){
+    const types=[...new Set(list.flatMap(s=>motionsByStory.get(s.id)||[]))],minimum=Math.min(...types.map(t=>motionVisits[t]||0));
+    const unseen=types.filter(t=>(motionVisits[t]||0)===minimum),chosen=unseen[Math.floor(random()*unseen.length)];
+    if(chosen)list=list.filter(s=>(motionsByStory.get(s.id)||[]).includes(chosen));
    }
   }
   // Draw unseen stories within the chosen category before recycling its familiar examples.
@@ -210,9 +249,12 @@ function createWard(saved){
  function cancel(resetPose=true){
   current=null;step=null;state.story=null;state.task=null;state.pair=null;state.action=null;state.effects=[];state.bubbles=[];state.effectTime=0;state.effectProgress=0;state.contact=null;state.transition=null;state.followup=null;paths={ai:[],eddie:[]};blends=null;pendingFollowup=null;
   stopActor(state);stopActor(state.eddie);state.resting=false;
+  state.motion=null;state.eddie.motion=null;
   if(resetPose){setPose(state,'idle');setPose(state.eddie,'idle');}
+  updateHumans(0);
  }
  function route(a,definition){
+  a.motion=null;
   const d=object(definition);a.tx=number(d.x,a.x,90,710);a.ty=number(d.y,a.y,330,425);
   a.moving=Math.hypot(a.tx-a.x,a.ty-a.y)>.7;
   if(a.moving){a.mode='walk';a.phase='approach';setPose(a,'walk');}else{a.velocityX=0;a.velocityY=0;setPose(a,d.pose||'idle',d.gesture||'');}
@@ -274,6 +316,7 @@ function createWard(saved){
   else if(previousContact)setContact({...previousContact,phase:'release'},previousContact,true);
   else state.contact=null;
   if(!state.moving&&!e.moving)perform();
+  else updateHumans(0);
  }
  function perform(blending=false){
   if(!state.story||!step)return;
@@ -283,6 +326,9 @@ function createWard(saved){
    setPose(a,d.pose||'idle',d.gesture||'');
    if(d.facing===1||d.facing===-1)a.facing=d.facing;else a.facing=key==='ai'?(state.eddie.x>=state.x?1:-1):(state.x>=state.eddie.x?1:-1);
    a.lift=number(d.lift,0,0,45);
+   const clip=typeof d.motion==='string'?d.motion:d.motion?.type;
+   Human.setMotion(a,!step.contact&&actorMotionSet.has(clip)?d.motion:null,state.story.duration);
+   if(a.motion&&current&&!current.actorMotionSeen.has(clip)){current.actorMotionSeen.add(clip);motionVisits[clip]=Math.min(1e6,(motionVisits[clip]||0)+1);updateCoverage();}
   }
   state.resting=state.pose==='sleep';
   if(typeof step.curtain==='boolean')state.curtainClosed=step.curtain;
@@ -294,9 +340,10 @@ function createWard(saved){
    if(!(step.contact.phase==='release'&&state.contact?.type===step.contact.type&&state.contact.phase==='release'))setContact(step.contact);
   }
   else if(state.contact&&!state.contact.transient)setContact({...state.contact,phase:'release'},state.contact,true);
+  updateHumans(0);
  }
  function start(def,explicit=false,chainDepth=0){
-  if(!def)return false;const previousContact=state.contact;cancel(false);state.contact=previousContact;current={definition:def,explicit,chainDepth,contactTypesSeen:new Set(),contactAges:{}};state.autoIn=2+random()*3;remember(def);
+  if(!def)return false;const previousContact=state.contact;cancel(false);state.contact=previousContact;current={definition:def,explicit,chainDepth,contactTypesSeen:new Set(),actorMotionSeen:new Set(),contactAges:{}};state.autoIn=2+random()*3;remember(def);
   events.push({type:'storyStart',id:def.id,label:def.label||def.id,explicit});if(events.length>12)events.shift();
   beginStep(0);return true;
  }
@@ -339,6 +386,7 @@ function createWard(saved){
   state.x=state.tx;state.y=state.ty;state.eddie.x=state.eddie.tx;state.eddie.y=state.eddie.ty;paths={ai:[],eddie:[]};perform();
   blends=null;if(state.transition)state.transition.progress=1;
   if(state.contact){state.contact.envelope=1;state.contact.progress=.55;state.contact.elapsed=state.contact.duration*.55;}
+  updateHumans(0,true);
  }
  function tick(dt,care,options={}){
   const opts=object(options);motion=opts.motion!==false;updateClock(opts.now===undefined?Date.now():opts.now);
@@ -365,6 +413,7 @@ function createWard(saved){
     if(def)start(def,false,follow?.depth||0);else state.autoIn=4;
    }
   }
+  updateHumans(elapsed);
   return state;
  }
  function command(action,care){
@@ -406,7 +455,7 @@ function createWard(saved){
    clockMode:state.clockMode,timeOverride:state.timeOverride?{...state.timeOverride}:null,
    eddie:{x:state.eddie.x,y:state.eddie.y,facing:state.eddie.facing},recentStories:history.filter(id=>byId.has(id)).slice(-RECENT),recentFamilies:families.slice(-FAMILIES),recentCategories:categoryHistory.slice(-5),
    lastPlayed:Object.fromEntries(Object.entries(played).filter(([id])=>byId.has(id)).slice(-stories.length)),
-   storyVisits:{...visits},completedStories:{...completed},contactVisits:{...contactVisits}};
+   storyVisits:{...visits},completedStories:{...completed},contactVisits:{...contactVisits},motionVisits:{...motionVisits}};
  }
  function reset(){initialize(null);return snapshot()}
  initialize(saved);
@@ -414,7 +463,9 @@ function createWard(saved){
 }
 World.create=function(kind,saved){return kind==='one'?createWard(saved):originalCreate(kind,saved)};
 World.wardStories=stories;World.wardRoutines=routines;World.wardHotspots=hotspots;World.routineAt=routineAt;World.wardRevision=VERSION;
+World.wardActorMotionTypes=actorMotionTypes.slice();
+World.wardActorFrameCount=Human.frameCount;
 World.wardMotionStats={stories:stories.length,phases:stories.reduce((n,s)=>n+s.steps.length,0),contactScenes:stories.filter(s=>typesByStory.get(s.id).length).length,
- contactPhases:stories.reduce((n,s)=>n+s.steps.filter(b=>b.contact?.type).length,0),contactTypes:allContactTypes.slice(),recentStories:RECENT,recentFamilies:FAMILIES};
+ contactPhases:stories.reduce((n,s)=>n+s.steps.filter(b=>b.contact?.type).length,0),contactTypes:allContactTypes.slice(),actorMotionTypes:actorMotionTypes.slice(),illustratedActorBeats:stories.reduce((n,s)=>n+s.steps.filter(b=>!b.contact&&(b.ai?.motion||b.eddie?.motion)).length,0),legacyIllustratedBeats:Data.legacyIllustratedBeats||0,legacyPairUpgrades:Data.legacyPairUpgrades||0,recentStories:RECENT,recentFamilies:FAMILIES};
 World.actions.one=[...new Set([...World.actions.one,...stories.map(s=>s.id),...hotspots.map(h=>h.id),'ai','eddie','hug','hand','medical','blooddraw','blood_draw','next'])];
 })();

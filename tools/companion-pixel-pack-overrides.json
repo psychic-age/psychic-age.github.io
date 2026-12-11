@@ -1,0 +1,8 @@
+{
+  "ed-daily-two": {
+    "yCuts": [0, 260, 520, 769, 1024]
+  },
+  "ai-daily-three": {
+    "referenceCell": 4
+  }
+}

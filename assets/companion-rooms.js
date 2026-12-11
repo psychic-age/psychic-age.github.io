@@ -47,7 +47,7 @@ function wardScheduleMarkup(){return '<section class="companion-ward-schedule" a
  '<p class="companion-ward-schedule-hint">시간대를 누르면 그 일과로 이동합니다. <span>한국 시간 기준</span></p>'+
  '<ol class="companion-ward-routines">'+wardRoutines.map(r=>'<li><button type="button" class="companion-ward-routine" data-ward-routine="'+r.id+'" aria-pressed="false" aria-controls="companion-ward-scene">'+
  '<span class="companion-ward-routine-time">'+wardRoutineRange(r)+'</span><span class="companion-ward-routine-copy"><span class="companion-ward-routine-title"><strong>'+r.label+'</strong><span class="companion-ward-routine-marker" data-ward-routine-marker hidden>선택</span></span><span class="companion-ward-routine-description">'+r.description+'</span></span></button></li>').join('')+'</ol></section>';}
-function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><h3 class="companion-room-title">아이와 에디의 병실</h3><div class="companion-ward-toolbar"><span class="companion-ward-clock" data-ward-clock></span><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
+function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><div class="companion-ward-heading"><h3 class="companion-room-title">아이와 에디의 병실</h3><span class="companion-ward-clock" data-ward-clock></span></div><div class="companion-ward-toolbar"><button type="button" class="companion-ward-next" data-ward-next aria-label="아이와 에디의 다른 행동 보기">다른 행동</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
  '<div class="companion-scene companion-ward-scene" id="companion-ward-scene" tabindex="0" role="group" aria-label="아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다. 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
  '<div class="companion-ward-objects">'+wardHotspots.map(([id,label,x,y,w,h])=>'<button type="button" class="companion-ward-hotspot" data-ward-trigger="'+id+'" aria-label="'+label+'" style="left:'+x/8+'%;top:'+y/4.64+'%;width:'+w/8+'%;height:'+h/4.64+'%"></button>').join('')+'</div>'+
  '<button type="button" class="companion-ward-actor" data-ward-trigger="ai" aria-label="아이에게 말 걸기"></button><button type="button" class="companion-ward-actor" data-ward-trigger="eddie" aria-label="에디 부르기"></button>'+
@@ -77,6 +77,7 @@ for(const k of roomKinds){
   if(button.hasAttribute('data-room-reload')){loadArt(k);return}
   if(k==='one'&&button.dataset.wardRoutine){selectWardRoutine(button.dataset.wardRoutine);return}
   if(k==='one'&&button.hasAttribute('data-ward-now')){if(selectWardRoutine(null)){views.one.scheduleButtons.find(b=>b.getAttribute('aria-pressed')==='true')?.focus({preventScroll:true})}return}
+  if(k==='one'&&button.hasAttribute('data-ward-next')){act(k,'next');return}
   if(button.dataset.wardTrigger){act(k,button.dataset.wardTrigger);return}
   if(k==='omega'&&button.hasAttribute('data-omega-toggle')){act(k,worlds.omega.state.ai?.present?'dismiss':'summon');return}
   if(k==='omega'&&(button.dataset.omegaAction||button.dataset.omegaTrigger)){const action=button.dataset.omegaTrigger==='feed'&&!worlds.omega.state.ai?.present?'eat':button.dataset.omegaAction||button.dataset.omegaTrigger;act(k,action);return}
@@ -168,6 +169,7 @@ function act(k,action){
  if(active!==k)return;const result=worlds[k].command(action,models[k].state);if(result?.accepted===false)return;
  worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);paint(k);save(k);cue(k==='omega'&&action==='feed'?'feed':'soft');
  if(k==='omega'&&(action==='summon'||action==='dismiss'))speak(action==='summon'?'아이가 하수도에 왔습니다.':'아이가 병실로 돌아갔습니다.');
+ if(k==='one'&&action==='next')speak(worlds.one.state.story?.label||'다른 행동을 시작합니다.');
 }
 function updateMotion(){for(const k of roomKinds){const b=panels[k].querySelector('[data-room-motion]');b.setAttribute('aria-pressed',String(motionEnabled()));b.textContent=reduced.matches?'고요히 보기':motion?'멈춤':'재생';b.disabled=reduced.matches;b.title=reduced.matches?'기기의 동작 줄이기 설정을 따릅니다.':'장면의 움직임을 켜거나 끕니다.';b.setAttribute('aria-label',(k==='one'?'병실':'오메가')+(motionEnabled()?' 애니메이션 멈추기':' 애니메이션 재생하기'));}}
 function paint(k){if(!views[k]?.ctx)return;const f=feedbacks[k],w=worlds[k].state;Art.draw(views[k].ctx,k,models[k].state,w.time,f&&Date.now()<f.expires?f:null,w)}
