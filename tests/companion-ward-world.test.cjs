@@ -51,6 +51,13 @@ test('night autoplay uses expressly nocturnal scenes and resumes the present rou
  const time=w.state.time;w.tick(0,null,{now:morning+86400000});assert.equal(w.state.routine.id,'rounds');assert.equal(w.state.time,time,'no overnight simulation catch-up');
  tick(w,30,morning+86400000);assert.equal(w.state.routine.id,'rounds');finiteActors(w);
 });
+test('morning curtain scenes open the room and evening scenes close it',()=>{
+ for(const [id,closed,now] of [['curtain_pair',false,morning],['remote_curtain',false,morning],['ai_curtain',false,morning],['eddie_close_curtain',true,night]]){
+  const w=world(now);w.setAuto(false);w.state.curtainClosed=!closed;w.command(id);
+  let steps=0;while(w.state.story&&steps++<600)w.tick(.1,null,{now});
+  assert.equal(w.state.story,null,id+' finishes');assert.equal(w.state.curtainClosed,closed,id+' sets the intended lighting');
+ }
+});
 test('a manual command replaces a running story and repeated character taps vary',()=>{
  const w=world();w.setAuto(false);const [a,b]=World.wardStories;
  w.command(a.id);tick(w,.8);w.command(b.id);assert.equal(w.state.story.id,b.id);assert.equal(w.state.story.step,0);

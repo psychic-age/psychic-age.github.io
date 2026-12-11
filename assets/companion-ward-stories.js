@@ -49,7 +49,7 @@
     if (gesture) value.gesture = gesture;
     return value;
   }
-  function B(duration, place, ai, eddie, effects, line, gestures, curtain) {
+  function B(duration, place, ai, eddie, effects, line, gestures, curtainOpen) {
     const xy = places[place];
     const beat = {
       duration: duration,
@@ -58,7 +58,8 @@
       effects: effects ? effects.split(' ') : []
     };
     if (line) beat.bubble = { who: line[0], text: line[1] };
-    if (typeof curtain === 'boolean') beat.curtain = curtain;
+    // Authored beats say whether to open; the world stores whether the curtains are closed.
+    if (typeof curtainOpen === 'boolean') beat.curtain = !curtainOpen;
     return beat;
   }
   const stories = [];
