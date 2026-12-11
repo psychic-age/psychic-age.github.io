@@ -18,6 +18,8 @@ const models={},worlds={},logs={},views={},feedbacks={};
 const announce=document.getElementById('companion-room-announcement'),resetButton=document.getElementById('mew-reset');
 const config={one:{title:'더 원의 병실'},omega:{title:'오메가의 하수도'}};
 const originalWard=!!(window.CityWardOriginalFrames||window.CityWardStories?.originalSourceRevision);
+const nativeWard=!!window.CityWardStories?.nativeMotionRevision;
+const originalOnlyWard=originalWard&&!nativeWard;
 function timeLabel(at){try{return new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(at)}catch{return ''}}
 function speak(text){if(announce)announce.textContent=text}
 function saveUI(){write(UI_KEY,{...savedUI,active,motion})}
@@ -29,8 +31,8 @@ const wardHotspots=[
  ['clock','일과에 맞춰 함께하기',410,40,44,44],['plant','화분 돌보기',638,174,40,44],
  ['radio','함께 음악 듣기',690,186,52,40],['desk','에디의 차트를 함께 보기',478,216,80,58],
  ['blooddraw','의료용 트레이: 채혈받기',686,344,70,40]
-].filter(([id])=>!originalWard||id!=='radio').map(row=>{
- if(!originalWard)return row;
+].filter(([id])=>!originalOnlyWard||id!=='radio').map(row=>{
+ if(!originalOnlyWard)return row;
  const [id,label,...rect]=row;
  return [id==='blooddraw'?'desk':id,({bed:'침대에서 쉬기',books:'책 읽기',tea:'차와 케이크',clock:'에디가 시계 확인하기',desk:'에디의 진료 기록',blooddraw:'의료용 트레이: 진료 기록 보기'})[id]||label,...rect];
 });
@@ -41,18 +43,28 @@ const wardRoutineDetails={
  lunch:{label:'점심과 낮잠',description:'점심 뒤에는 책을 읽거나, 곁에 앉아 잠깐 쉽니다.'},
  afternoon:{label:'차와 케이크',description:'간식, 종이접기, 장난과 염동력 놀이를 함께합니다.'},
  evening:{label:'저녁과 음악',description:'저녁 식사와 창가의 대화. 음악에 맞춰 움직이기도 합니다.'},
- bedtime:{label:'취침 준비',description:'책을 덮고 머리를 빗은 뒤, 이불과 잠자리를 정돈합니다.'},
+ bedtime:{label:'취침 준비',description:'책을 덮고 머리를 빗은 뒤, 조명을 낮추고 쉽니다.'},
  night:{label:'수면과 야간 돌봄',description:'아이가 잠든 동안 에디가 곁을 지키고 조용히 돌봅니다.'}
 };
 if(originalWard)Object.assign(wardRoutineDetails,{
- dawn:{label:'기상 준비',description:'기지개를 켜고, 에디는 조명과 침구를 정돈합니다.'},
+ dawn:{label:'기상 준비',description:'기지개를 켜고, 에디는 조명을 살피며 아침을 준비합니다.'},
  morning:{label:'아침',description:'물을 마시고 머리를 빗으며, 화분과 책을 돌봅니다.'},
  rounds:{label:'오전 회진',description:'에디가 차트를 쓰고 청진기와 진료 도구를 정돈합니다.'},
  lunch:{label:'간식과 휴식',description:'차와 케이크를 즐긴 뒤 책을 읽거나 잠깐 쉽니다.'},
  afternoon:{label:'오후의 병실',description:'그림, 종이접기, 공놀이와 염동력 놀이를 합니다.'},
  evening:{label:'저녁',description:'책과 그림을 정리하고 차를 마시며 쉽니다.'},
- bedtime:{label:'취침 준비',description:'책을 읽고 머리를 빗은 뒤, 이불과 잠자리를 정돈합니다.'},
+ bedtime:{label:'취침 준비',description:'책을 읽고 머리를 빗은 뒤, 조명을 낮추고 쉽니다.'},
  night:{label:'조용한 밤',description:'아이가 쉬는 동안 에디가 기록과 조명을 살핍니다.'}
+});
+if(nativeWard)Object.assign(wardRoutineDetails,{
+ dawn:{label:'기상 준비',description:'기지개를 켜고 손을 내밀어 일으켜 주며 아침을 맞습니다.'},
+ morning:{label:'아침',description:'차를 건네고 머리를 빗으며, 오늘의 이야기를 나눕니다.'},
+ rounds:{label:'오전 회진',description:'맥박과 체온 확인, 청진과 채혈. 에디가 상태를 살핍니다.'},
+ lunch:{label:'간식과 휴식',description:'차와 케이크를 나누고, 함께 책을 보거나 기대어 쉽니다.'},
+ afternoon:{label:'오후의 병실',description:'종이접기, 손장난과 염동력 놀이를 함께합니다.'},
+ evening:{label:'저녁과 음악',description:'음악에 귀를 기울이고, 손을 잡거나 가볍게 춤을 춥니다.'},
+ bedtime:{label:'취침 준비',description:'머리를 빗고 조용히 이야기하며 잠들 준비를 합니다.'},
+ night:{label:'조용한 밤',description:'에디가 기록과 조명을 살피고, 곁에서 조용히 돌봅니다.'}
 });
 const wardRoutineFallback=[['dawn',5,7],['morning',7,9],['rounds',9,12],['lunch',12,14],['afternoon',14,17],['evening',17,20],['bedtime',20,23],['night',23,5]];
 const wardRoutines=wardRoutineFallback.map(([id,from,to])=>Object.assign({id,from,to},(World.wardRoutines||[]).find(r=>r.id===id)||{},wardRoutineDetails[id]));
@@ -63,10 +75,10 @@ function wardScheduleMarkup(){return '<section class="companion-ward-schedule" a
  '<ol class="companion-ward-routines">'+wardRoutines.map(r=>'<li><button type="button" class="companion-ward-routine" data-ward-routine="'+r.id+'" aria-pressed="false" aria-controls="companion-ward-scene">'+
  '<span class="companion-ward-routine-time">'+wardRoutineRange(r)+'</span><span class="companion-ward-routine-copy"><span class="companion-ward-routine-title"><strong>'+r.label+'</strong><span class="companion-ward-routine-marker" data-ward-routine-marker hidden>선택</span></span><span class="companion-ward-routine-description">'+r.description+'</span></span></button></li>').join('')+'</ol></section>';}
 function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><div class="companion-ward-heading"><h3 class="companion-room-title">아이와 에디의 병실</h3><span class="companion-ward-clock" data-ward-clock></span></div><div class="companion-ward-toolbar"><button type="button" class="companion-ward-next" data-ward-next aria-label="아이와 에디의 다른 행동 보기">다른 행동</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
- '<div class="companion-scene companion-ward-scene" id="companion-ward-scene" tabindex="0" role="group" aria-label="'+(originalWard?'아이와 에디가 함께 지내는 병실. 인물을 눌러 부르거나 책장, 찻잔, 침대와 진료 기록을 눌러 일과를 볼 수 있습니다.':'아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다.')+' 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
+ '<div class="companion-scene companion-ward-scene" id="companion-ward-scene" tabindex="0" role="group" aria-label="'+(originalOnlyWard?'아이와 에디가 함께 지내는 병실. 인물을 눌러 부르거나 책장, 찻잔, 침대와 진료 기록을 눌러 일과를 볼 수 있습니다.':'아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다.')+' 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
  '<div class="companion-ward-objects">'+wardHotspots.map(([id,label,x,y,w,h])=>'<button type="button" class="companion-ward-hotspot" data-ward-trigger="'+id+'" aria-label="'+label+'" style="left:'+x/8+'%;top:'+y/4.64+'%;width:'+w/8+'%;height:'+h/4.64+'%"></button>').join('')+'</div>'+
  '<button type="button" class="companion-ward-actor" data-ward-trigger="ai" aria-label="아이에게 말 걸기"></button><button type="button" class="companion-ward-actor" data-ward-trigger="eddie" aria-label="에디 부르기"></button>'+
- (originalWard?'':'<button type="button" class="companion-ward-contact" data-ward-trigger="hug" aria-label="에디와 포옹하기" title="포옹하기"></button><button type="button" class="companion-ward-contact" data-ward-trigger="hand" aria-label="아이와 에디 손잡기" title="손잡기"></button>')+
+ (originalOnlyWard?'':'<button type="button" class="companion-ward-contact" data-ward-trigger="hug" aria-label="에디와 포옹하기" title="포옹하기"></button><button type="button" class="companion-ward-contact" data-ward-trigger="hand" aria-label="아이와 에디 손잡기" title="손잡기"></button>')+
  '<div class="companion-ward-bubbles" aria-hidden="true"><div class="companion-ward-bubble" data-ward-bubble="ai" hidden></div><div class="companion-ward-bubble" data-ward-bubble="eddie" hidden></div></div>'+
  '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+wardScheduleMarkup();}
 function omegaMarkup(){return '<div class="companion-room-top companion-omega-top"><h3 class="companion-room-title">오메가의 하수도</h3><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div>'+
@@ -178,7 +190,7 @@ function updateWard(){
  }
  const points=(Art.ready('one')?Art.wardInteractionPoints?.(w,w.time):null)||{hug:{x:w.eddie?.x||535,y:(w.eddie?.y||400)-115},hand:{x:w.x+(w.facing||1)*42,y:w.y-105}};
  for(const [id,size] of [['hug',[84,72]],['hand',[68,58]]]){
- const point=points[id],button=v.contacts[id];if(!button)continue;if(originalWard||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){button.hidden=true;continue;}
+ const point=points[id],button=v.contacts[id];if(!button)continue;if(originalOnlyWard||!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){button.hidden=true;continue;}
   button.hidden=false;button.style.left=Math.max(0,Math.min(World.width-size[0],point.x-size[0]/2))/World.width*100+'%';button.style.top=Math.max(0,Math.min(World.height-size[1],point.y-size[1]/2))/World.height*100+'%';button.style.width=size[0]/World.width*100+'%';button.style.height=size[1]/World.height*100+'%';
  }
  const text=(w.bubbles||[]).map(b=>(b.who==='eddie'?'에디: ':'아이: ')+b.text).join(' ');
@@ -187,7 +199,7 @@ function updateWard(){
 function processEvents(k){worlds[k].drain();updateWorld(k);}
 function act(k,action){
  if(active!==k)return;
- if(k==='one'&&originalWard){if(action==='blooddraw')action='desk';if(action==='radio')return;}
+ if(k==='one'&&originalOnlyWard){if(action==='blooddraw')action='desk';if(action==='radio')return;}
  const result=worlds[k].command(action,models[k].state);if(result?.accepted===false)return;
  worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);paint(k);save(k);cue(k==='omega'&&action==='feed'?'feed':'soft');
  if(k==='omega'&&(action==='summon'||action==='dismiss'))speak(action==='summon'?'아이가 하수도에 왔습니다.':'아이가 병실로 돌아갔습니다.');

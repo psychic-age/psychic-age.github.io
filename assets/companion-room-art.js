@@ -370,13 +370,25 @@ function loadOne(kind){
  const p=a.promise;p.then(()=>{if(a.promise===p)a.promise=null;},()=>{if(a.promise===p)a.promise=null;});return p;
 }
 function actorPlayer(){return window.CityActorSpritePlayer||null;}
-function originalWard(){return !!(window.CityWardOriginalFrames||window.CityWardStories?.originalSourceRevision);}
+function nativeWard(){return !!window.CityWardStories?.nativeMotionRevision;}
+function originalWard(){return !!(window.CityWardOriginalFrames||window.CityWardStories?.originalSourceRevision||nativeWard());}
+function usesWardPairs(){return nativeWard()||!originalWard();}
+function wardPairPlayer(){
+ if(!usesWardPairs())return null;
+ const player=window.CityWardSpritePlayer;
+ if(nativeWard()&&(!window.CityWardNativePairFrames||player?.nativeSource?.()!==true))return null;
+ return player||null;
+}
+function pairStatus(){
+ if(!usesWardPairs())return {status:'source-pack',types:0};
+ return wardPairPlayer()?.status?.()||{status:'error',error:nativeWard()?'The source-style paired sprite metadata or player is not loaded.':'The paired PNG sprite player is not loaded.'};
+}
 function usesPixelActors(){return !!(actorPlayer()||window.CityActorSpriteFrames);}
 function loadActor(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().load(kind,{baseOnly,room}):usesPixelActors()?Promise.reject(new Error('The complete pixel actor player is not loaded.')):loadOne(kind);}
 function actorReady(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().ready(kind,{baseOnly,room}):!usesPixelActors()&&atlases[kind]?.status==='ready';}
 function pixelOmega(){return window.CityOmegaSpritePlayer?.pixelMode?.()===true;}
 function load(kind){
- const loadPairs=()=>originalWard()?Promise.resolve(true):window.CityWardSpritePlayer?window.CityWardSpritePlayer.load():Promise.reject(new Error('The paired PNG sprite player is not loaded.'));
+ const loadPairs=()=>!usesWardPairs()?Promise.resolve(true):wardPairPlayer()?wardPairPlayer().load():Promise.reject(new Error(pairStatus().error));
  if(kind==='one')return Promise.all([loadActor('one'),loadActor('eddie'),loadPairs()]).then(()=>true);
  if(kind==='eddie')return loadActor(kind);
  if(kind==='omega'){const animation=window.CityOmegaSpritePlayer?window.CityOmegaSpritePlayer.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([...(pixelOmega()?[]:[loadOne('omega')]),loadActor('one',true,'omega'),animation]).then(()=>true);}
@@ -384,7 +396,7 @@ function load(kind){
  return Promise.allSettled([load('one'),load('omega')]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;return true;});
 }
 function ready(kind){
- if(kind==='one')return actorReady('one')&&actorReady('eddie')&&(originalWard()||window.CityWardSpritePlayer?.ready()===true);
+ if(kind==='one')return actorReady('one')&&actorReady('eddie')&&(!usesWardPairs()||wardPairPlayer()?.ready()===true);
  if(kind==='eddie')return actorReady('eddie');
  if(kind==='omega')return (pixelOmega()||atlases.omega.status==='ready')&&actorReady('one',true,'omega')&&window.CityOmegaSpritePlayer?.ready()===true;
  return ready('one')&&ready('omega');
@@ -401,7 +413,7 @@ function setAtlasSource(kind,src,metadata){
 }
 function atlasStatus(kind){
  const actor=actorPlayer();
- if(actor&&(kind==='one'||kind==='eddie'))return {...actor.status(kind),...(kind==='one'?{companion:actor.status('eddie'),pairs:originalWard()?{status:'source-pack',types:0}:window.CityWardSpritePlayer?.status()||{status:'missing'}}:{})};
+ if(actor&&(kind==='one'||kind==='eddie'))return {...actor.status(kind),...(kind==='one'?{companion:actor.status('eddie'),pairs:pairStatus()}:{})};
  if(usesPixelActors()&&!actor&&(kind==='one'||kind==='eddie'))return {status:'error',error:'The complete pixel actor player is not loaded.'};
  if(kind==='omega'&&pixelOmega())return {...window.CityOmegaSpritePlayer.status(),companion:actor?actor.status('one',{baseOnly:true,room:'omega'}):{status:atlases.one.status}};
  const a=atlases[kind];return a?{status:a.status,src:a.src,attempt:a.attempt,error:a.error?String(a.error.message||a.error):null,...(kind==='one'?{companion:atlases.eddie.status,pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:kind==='omega'?{animation:window.CityOmegaSpritePlayer?.status()||{status:'missing'}}:{})}:null;
@@ -565,7 +577,7 @@ function wardExtraEffect(ctx,w,type,phase,u){
  }
 }
 function wardInteractionPoints(w,t=0){
- const points=!originalWard()&&window.CityWardSpritePlayer?.interactionPoints?.(w,t);if(points)return points;
+ const points=wardPairPlayer()?.interactionPoints?.(w,t);if(points)return points;
  if(actorPlayer()){
   const ai=actorPlayer().interactionPoints('one',w,t),ed=actorPlayer().interactionPoints('eddie',w.eddie||{},t);
   if(ai&&ed)return {hug:{x:ed.head.x,y:(ed.head.y+ed.hands.y)/2},hand:ai.hands};
@@ -573,6 +585,7 @@ function wardInteractionPoints(w,t=0){
  return {hug:{x:finite(w.eddie?.x,535),y:finite(w.eddie?.y,400)-110},hand:{x:finite(w.x,350)+(w.facing===-1?-42:42),y:finite(w.y,395)-105}};
 }
 function wardPairEffects(ctx,w,t){
+ if(originalWard())return;
  const pair=w.pair,e=w.eddie;if(!pair||pair.phase!=='interact'||!e)return;
  if(pair.action==='eddiePaper'){
   const b=brush(ctx),x=(finite(w.x,365)+finite(e.x,515))/2,y=Math.min(finite(w.y,400),finite(e.y,400))-170;
@@ -584,7 +597,7 @@ function wardPairEffects(ctx,w,t){
 }
 function wardStoryEffects(ctx,w,t,foreground=true){
  const effects=Array.isArray(w.effects)?w.effects:[];if(!effects.length)return;
- const player=actorPlayer(),owned=new Set(player?[...player.ownedEffects('one',w,t),...player.ownedEffects('eddie',w.eddie||{},t)]:[]);
+ const player=actorPlayer(),owned=new Set([...(player?[...player.ownedEffects('one',w,t),...player.ownedEffects('eddie',w.eddie||{},t)]:[]),...(wardPairPlayer()?.ownedEffects?.(w,t)||[])]);
  const e=w.eddie||{},b=brush(ctx),u=clamp(finite(w.effectProgress),0,1),phase=finite(w.effectTime,t);
  const ax=finite(w.x,350),ay=finite(w.y,395),ex=finite(e.x,490),ey=finite(e.y,400);
  const dir=ex>=ax?1:-1,ah={x:ax+dir*44,y:ay-116},eh={x:ex-dir*44,y:ey-126};
@@ -744,7 +757,7 @@ function actorBounds(kind,worldState,time=0){
   return result;
  }
  if(kind!=='one')return null;
- const paired=!originalWard()&&window.CityWardSpritePlayer?.actorBounds?.(w,t);if(paired)return paired;
+ const paired=wardPairPlayer()?.actorBounds?.(w,t);if(paired)return paired;
  if(actorPlayer())return {one:actorPlayer().actorBounds('one',w,t),eddie:actorPlayer().actorBounds('eddie',w.eddie||{},t)};
  const bounds=(q,actor)=>{
   const offset=wholeSpriteOffset(actor,t);
@@ -803,7 +816,7 @@ function draw(ctx,kind,state,time,feedback,worldState){
  const b=brush(ctx,[2,0,0,2,0,0]);(kind==='omega'?sewerMotion:wardMotion)(b,s,t,f);
  if(kind==='one'){
   const eddie=w.eddie&&typeof w.eddie==='object'?w.eddie:{x:535,y:400,facing:-1,pose:'idle'};
-  const paired=!originalWard()&&window.CityWardSpritePlayer?.draw?.(ctx,w,t)===true;
+  const paired=wardPairPlayer()?.draw?.(ctx,w,t)===true;
   if(!paired){
    const actors=[{kind:'eddie',world:eddie,state:{resting:false}},{kind:'one',world:w,state:s}].sort((a,b)=>finite(a.world.y,400)-finite(b.world.y,400));
    for(const actor of actors)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);
@@ -814,5 +827,5 @@ function draw(ctx,kind,state,time,feedback,worldState){
  if(kind==='one'&&(s.curtainClosed||s.resting))alpha(ctx,s.resting?.035:.02,()=>{ctx.fillStyle='#738294';ctx.fillRect(0,0,width,height);});
  ctx.restore();
 }
-window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,omegaInteractionPoints,revision:8};
+window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,omegaInteractionPoints,revision:9};
 })();

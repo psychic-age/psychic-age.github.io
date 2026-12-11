@@ -29,7 +29,7 @@ function harness() {
 }
 function context() {
   const calls = [];
-  return {calls, save(){}, restore(){}, clearRect(){}, fillRect(){}, beginPath(){}, rect(){}, clip(){},
+  return {calls, save(){}, restore(){}, clearRect(){}, fillRect(...args){calls.push(['fill', ...args]);}, beginPath(){}, rect(){}, clip(){},
     translate(...args){calls.push(['translate', ...args]);}, scale(...args){calls.push(['scale', ...args]);},
     drawImage(...args){calls.push(['image', ...args]);}};
 }
@@ -116,4 +116,100 @@ test('a missing original catalogue reports failure instead of bringing back the 
   assert.equal(h.player.draw(context(),'one',state()),false); assert.equal(h.loads.length,0);
   await h.player.load('one',{baseOnly:true,room:'omega'});
   assert.equal(h.player.ready('one',{baseOnly:true,room:'omega'}),true);
+});
+
+function enableNative(h) {
+  const nativeClip = (clip, name) => ({...JSON.parse(JSON.stringify(clip)), src:clip.src+'?native-test='+name});
+  h.s.window.CityWardNativeSoloFrames = {
+    sourceRevision:'ward-originals-2026-12-12',
+    one:{clips:{ai_wave:nativeClip(h.source.one.clips.ai_brush_hair,'ai_wave')}},
+    eddie:{clips:{ed_nod:nativeClip(h.source.eddie.clips.ed_coat_adjust,'ed_nod')}}
+  };
+  h.s.window.CityWardStories = {originalSourceRevision:1,nativeMotionRevision:1};
+}
+
+test('native solo extensions retain the canonical bases, original actions and all four new motion frames', async () => {
+  const h=harness();enableNative(h);await h.player.load();
+  assert.equal(h.player.frameCount('one','ai_wave'),4);
+  assert.equal(h.player.frameCount('eddie','ed_nod'),4);
+  assert.equal(h.player.frameCount('one','ai_book_turn'),4);
+  assert.equal(h.player.frameCount('eddie','ed_tray_carry'),4);
+  assert.equal(h.player.frameCount('eddie','ed_tidy_bed'),0);
+  for(const [kind,type] of [['one','ai_wave'],['eddie','ed_nod']]) {
+    const native=h.s.window.CityWardNativeSoloFrames[kind].clips[type];
+    for(let frame=0;frame<4;frame++) {
+      const actor=state({motion:{type,phase:'perform',frame}}),ctx=context();
+      assert.equal(h.player.selection(kind,actor).name,type);
+      assert.equal(h.player.draw(ctx,kind,actor,400),true);
+      const image=ctx.calls.find(c=>c[0]==='image'),source=native.frames[frame];
+      assert.ok(image[1].url.endsWith('?native-test='+type));
+      assert.deepEqual(image.slice(2,6),[source.x,source.y,source.w,source.h]);
+      assert.ok(Math.abs(image[8]/source.w-native.sourceScale)<1e-12);
+      assert.ok(Math.abs(image[9]/source.h-native.sourceScale)<1e-12);
+    }
+    const ctx=context();h.player.draw(ctx,kind,state());
+    const idle=ctx.calls.find(c=>c[0]==='image');
+    assert.ok(idle[1].url.endsWith(h.source[kind].base.sourceFile));
+  }
+  assert.equal(h.player.selection('one',state({motion:{type:'ai_unavailable_native',phase:'perform',frame:0}})),null);
+});
+
+test('new manifests alone do not change the original-only ward until its native scene revision is enabled', async () => {
+  const h=harness();enableNative(h);delete h.s.window.CityWardStories.nativeMotionRevision;
+  await h.player.load();
+  assert.equal(h.player.frameCount('one','ai_wave'),0);
+  assert.equal(h.player.frameCount('eddie','ed_tidy_bed'),4);
+  assert.equal(h.loads.length,10);
+  assert.ok(h.loads.every(url=>!url.includes('?native-test=')));
+});
+
+test('missing or malformed native solo metadata cannot leak legacy faces or disable Omega', async () => {
+  for(const absent of [true,false]) {
+    const h=harness();enableNative(h);
+    if(absent)delete h.s.window.CityWardNativeSoloFrames;
+    else delete h.s.window.CityWardNativeSoloFrames.one.clips.ai_wave.sourceScale;
+    await assert.rejects(h.player.load('one'),absent?/Native solo sprite metadata/:/calibrated source scale/);
+    assert.equal(h.player.draw(context(),'one',state()),false);
+    assert.equal(h.player.ready('one'),false);
+    await h.player.load('one',{baseOnly:true,room:'omega'});
+    assert.equal(h.player.ready('one',{baseOnly:true,room:'omega'}),true);
+    const ctx=context();h.player.draw(ctx,'one',state(),0,{room:'omega'});
+    const image=ctx.calls.find(c=>c[0]==='image');
+    assert.ok(image[1].url.includes('/actors-v8/ai-base.png'));
+    assert.equal(image[8],image[4]);assert.equal(image[9],image[5]);
+    assert.equal(h.player.frameCount('one','ai_wave',{room:'omega'}),0);
+  }
+});
+
+test('native room loading requires the native pair catalogue and never calls a legacy fallback player', async () => {
+  const h=harness();enableNative(h);let legacyLoads=0,legacyDraws=0;
+  h.s.window.CityWardSpritePlayer={load(){legacyLoads++;return Promise.resolve(true);},ready:()=>true,nativeSource:()=>false,draw(){legacyDraws++;return true;},status:()=>({status:'ready'})};
+  h.run('companion-room-art.js');const art=h.s.window.CityCompanionArt;
+  await assert.rejects(art.load('one'),/source-style paired sprite metadata or player/);
+  assert.equal(art.ready('one'),false);
+  assert.equal(art.status('one').pairs.status,'error');
+  art.draw(context(),'one',{},0,null,{...state(),eddie:state({x:535}),story:{phase:'perform'},contact:{type:'hug',phase:'hold'}});
+  assert.equal(legacyLoads,0);assert.equal(legacyDraws,0);
+});
+
+test('native room draws one whole pair, uses its hit areas and does not duplicate its baked effects', async () => {
+  const h=harness();enableNative(h);h.run('companion-ward-native-pair-frames.js');
+  const type=Object.keys(h.s.window.CityWardNativePairFrames.types)[0];assert.ok(type);
+  const definition=h.s.window.CityWardNativePairFrames.types[type];
+  definition.ownedEffects=[...(definition.ownedEffects||[]),'music','notes'];
+  h.run('companion-ward-sprite-player.js');h.run('companion-room-art.js');
+  const art=h.s.window.CityCompanionArt,pairs=h.s.window.CityWardSpritePlayer;
+  await art.load('one');assert.equal(art.ready('one'),true);
+  assert.equal(art.status('one').pairs.source,'native');
+  assert.ok(h.loads.some(url=>url.includes('/ward-native/source/')));
+  assert.ok(h.loads.every(url=>!url.includes('/actors-v8/')&&!url.includes('/ward-v')));
+  const layout=pairs.layout(type,{x:400,y:400}),w={...state(layout.one),eddie:state(layout.eddie),story:{phase:'perform'},
+    contact:{type,phase:'hold',progress:.5,pairAnchor:layout.pairAnchor}};
+  const ctx=context();art.draw(ctx,'one',{},0,null,w);
+  const images=ctx.calls.filter(c=>c[0]==='image'&&c[1].url);assert.equal(images.length,1);
+  assert.ok(images[0][1].url.endsWith(definition.sourceFile));
+  assert.deepEqual(art.actorBounds('one',w),pairs.actorBounds(w));
+  assert.deepEqual(art.wardInteractionPoints(w),pairs.interactionPoints(w));
+  const withEffects=context();art.draw(withEffects,'one',{},0,null,{...w,effects:['music','notes'],effectTime:1,effectProgress:.5});
+  assert.equal(withEffects.calls.filter(c=>c[0]==='fill').length,ctx.calls.filter(c=>c[0]==='fill').length);
 });

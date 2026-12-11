@@ -8,7 +8,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const baseNames=['idle_forward','idle_left','idle_right','idle_blink','walk1','walk2','walk3','walk4','sit_forward','sit_left','sit_right','sit_blink','idle_up','idle_down','sit_down','sleep'];
 const defaultAliases={one:{read:'ai_book_turn',drink:'ai_drink',cake:'ai_cake_bite',paper:'ai_paper_fold',float:'ai_float_object',stretch:'ai_stretch'},eddie:{read:'ed_book_turn',write:'ed_chart_write',carry:'ed_tray_carry',adjust:'ed_coat_adjust'}};
 const defaultProps={ai_book_turn:['book','page','bookmark'],ai_drink:['tea','water','water_glass','spoon','steam'],ai_cake_bite:['cake','crumbs','strawberry','fork','spoon'],ai_paper_fold:['paper','crane','plane'],ai_brush_hair:['comb','ribbon','hairclip','mirror'],ai_stretch:[],ai_water_plant:['water','flowers','leaf'],ai_float_object:['paper','crane','plane','ball','blocks'],ed_chart_write:['chart','pen'],ed_book_turn:['book','page','bookmark'],ed_make_tea:['tea','pour','steam','spoon','water_glass'],ed_coat_adjust:['button','ribbon'],ed_tray_carry:['medical_tray','tea','water_glass','cake'],ed_tidy_bed:['blanket','pillow','clean','dust'],ed_wash_hands:['water','bubble','towel'],ed_seated_rest:['pillow','blanket'],ai_draw_sketch:['paper','pen','chart'],ai_hug_pillow:['pillow'],ai_tidy_books:['book','page','bookmark'],ai_roll_ball:['ball'],ed_check_watch:['clock'],ed_pick_up_pen:['pen','chart'],ed_polish_stethoscope:['stethoscope','tissue','clean'],ed_adjust_lamp:['lantern']};
-let manifestSeen=null,wardManifestSeen=null,manifestError=null,scriptURL='';
+let manifestSeen=null,wardManifestSeen=null,nativeManifestSeen=null,nativeModeSeen=null,manifestError=null,wardError=null,scriptURL='';
 try{scriptURL=document.currentScript?.src||'';}catch(e){}
 function sourceURL(src){
  if(typeof src!=='string'||!src.trim())throw new Error('A complete actor sprite source is missing.');
@@ -20,7 +20,8 @@ function normalizeClip(key,raw,isBase){
  if(!raw||!Array.isArray(raw.frames)||!raw.frames.length)throw new Error('No complete actor frames for '+key+'.');
  const native=Object.prototype.hasOwnProperty.call(raw,'sourceScale'),scale=native?raw.sourceScale:finite(raw.logicalPixelScale,2);
  if(native?!(Number.isFinite(scale)&&scale>0&&scale<=8):(!Number.isInteger(scale)||scale<1||scale>8))throw new Error('Invalid actor source scale for '+key+'.');
- const pixelGrid=native?1:scale;
+ const pixelGrid=native?finite(raw.pixelGrid,1):scale;
+ if(!Number.isInteger(pixelGrid)||pixelGrid<1||pixelGrid>8)throw new Error('Invalid actor position grid for '+key+'.');
  const frames=raw.frames.map((f,index)=>{
   if(!f||![f.x,f.y,f.w,f.h].every(Number.isInteger)||f.x<0||f.y<0||f.w<=0||f.h<=0)throw new Error('Invalid logical pixel frame '+key+'/'+index+'.');
   if(f.w*scale>WIDTH-12||f.h*scale>HEIGHT-12)throw new Error('Complete actor frame '+key+'/'+index+' exceeds the scene at its pixel scale.');
@@ -33,25 +34,50 @@ function normalizeClip(key,raw,isBase){
   mirrorWithFacing:raw.mirrorWithFacing===true,nativeFacing:raw.nativeFacing===-1?-1:1,
   ownedEffects:Array.isArray(raw.ownedEffects)?raw.ownedEffects:defaultProps[key]||[]};
 }
-function refresh(){
- const manifest=window.CityActorSpriteFrames,wardManifest=window.CityWardOriginalFrames;if(manifest===manifestSeen&&wardManifest===wardManifestSeen&&actors.size)return;
- manifestSeen=manifest;wardManifestSeen=wardManifest;actors.clear();wardActors.clear();manifestError=null;
- if(!manifest||typeof manifest!=='object'){manifestError=new Error('Actor pixel sprite metadata is not loaded.');return;}
- try{for(const [source,target] of [[manifest,actors],[wardManifest,wardActors]])for(const kind of ['one','eddie']){
+function nativeWard(){return !!window.CityWardStories?.nativeMotionRevision;}
+function sourceWard(){return !!(window.CityWardOriginalFrames||window.CityWardStories?.originalSourceRevision||nativeWard());}
+function readProfiles(source,target){
+ for(const kind of ['one','eddie']){
   const raw=source?.[kind];if(!raw)continue;
   const base=normalizeClip(kind+':base',raw.base,true),clips=new Map(),transitions=new Map();
   for(const [key,value]of Object.entries(raw.clips||{}))clips.set(key,normalizeClip(key,value,false));
   for(const [key,value]of Object.entries(raw.transitions||{}))transitions.set(key,normalizeClip(key,value,false));
   target.set(kind,{kind,base,clips,transitions,aliases:{...defaultAliases[kind],...(raw.aliases||{})}});
- }}catch(e){manifestError=e;actors.clear();wardActors.clear();}
+ }
+}
+function refresh(){
+ const manifest=window.CityActorSpriteFrames,wardManifest=window.CityWardOriginalFrames,nativeManifest=window.CityWardNativeSoloFrames,native=nativeWard();
+ if(manifest===manifestSeen&&wardManifest===wardManifestSeen&&nativeManifest===nativeManifestSeen&&native===nativeModeSeen&&(actors.size||wardActors.size||manifestError||wardError))return;
+ manifestSeen=manifest;wardManifestSeen=wardManifest;nativeManifestSeen=nativeManifest;nativeModeSeen=native;actors.clear();wardActors.clear();manifestError=null;wardError=null;
+ if(!manifest||typeof manifest!=='object')manifestError=new Error('Actor pixel sprite metadata is not loaded.');
+ else try{readProfiles(manifest,actors);}catch(e){manifestError=e;actors.clear();}
  if(!actors.size&&!manifestError)manifestError=new Error('The actor pixel sprite catalogue is empty.');
+ // The sewer keeps its own preexisting profile even if a ward extension is
+ // missing or malformed. New clips may extend only the canonical ward actors.
+ try{
+  if(wardManifest)readProfiles(wardManifest,wardActors);
+  if(native){
+   if(!wardActors.has('one')||!wardActors.has('eddie'))throw new Error('Missing complete original ward sprites for native motions.');
+   if(!nativeManifest||typeof nativeManifest!=='object'||typeof nativeManifest.sourceRevision!=='string'||!nativeManifest.sourceRevision.trim())throw new Error('Native solo sprite metadata and source revision are not loaded.');
+   for(const [kind,actor]of wardActors){
+    for(const [key,raw]of Object.entries(nativeManifest[kind]?.clips||{})){
+     if(key==='ed_tidy_bed')continue;
+     if(!Object.prototype.hasOwnProperty.call(raw||{},'sourceScale'))throw new Error('Native solo clip '+key+' must retain its calibrated source scale.');
+     actor.clips.set(key,normalizeClip(key,raw,false));
+    }
+    actor.clips.delete('ed_tidy_bed');
+   }
+  }
+ }catch(e){wardError=e;wardActors.clear();}
 }
 function asset(src){if(!sheets.has(src))sheets.set(src,{src,status:'idle',image:null,promise:null,error:null,attempt:0});return sheets.get(src);}
 function profile(kind,options={}){
  if(options.room==='omega')return actors.get(kind);
  // A failed original catalogue load must never bring back an unrelated face.
- return window.CityWardStories?.originalSourceRevision||wardManifestSeen?wardActors.get(kind):actors.get(kind);
+ return sourceWard()?wardActors.get(kind):actors.get(kind);
 }
+function profileError(options={}){return options.room==='omega'||!sourceWard()?manifestError:wardError;}
+function profileKinds(options={}){return [...(options.room==='omega'||!sourceWard()?actors:wardActors).keys()];}
 function profileClips(actor,options={}){return actor?(options.baseOnly?[actor.base]:[actor.base,...actor.clips.values(),...actor.transitions.values()]):[];}
 function allClips(kind,options={}){return profileClips(profile(kind,options),options);}
 function validateSheet(s){
@@ -72,14 +98,14 @@ function loadSheet(src){
  const promise=s.promise;promise.then(()=>{if(s.promise===promise)s.promise=null;},()=>{if(s.promise===promise)s.promise=null;});return promise;
 }
 function load(kind,options={}){
- refresh();if(manifestError)return Promise.reject(manifestError);
- const kinds=kind?[kind]:[...actors.keys()];if(kinds.some(k=>!profile(k,options)))return Promise.reject(new Error('Missing complete pixel sprites for '+kind+'.'));
+ refresh();const error=profileError(options);if(error)return Promise.reject(error);
+ const kinds=kind?[kind]:profileKinds(options);if(!kinds.length||kinds.some(k=>!profile(k,options)))return Promise.reject(new Error('Missing complete pixel sprites for '+kind+'.'));
  return Promise.all([...new Set(kinds.flatMap(k=>allClips(k,options).map(c=>c.src)))].map(loadSheet)).then(()=>true);
 }
-function ready(kind,options={}){refresh();if(manifestError)return false;const kinds=kind?[kind]:[...actors.keys()];return kinds.length>0&&kinds.every(k=>profile(k,options)&&allClips(k,options).every(c=>asset(c.src).status==='ready'));}
+function ready(kind,options={}){refresh();if(profileError(options))return false;const kinds=kind?[kind]:profileKinds(options);return kinds.length>0&&kinds.every(k=>profile(k,options)&&allClips(k,options).every(c=>asset(c.src).status==='ready'));}
 function status(kind,options={}){
- refresh();if(manifestError)return {status:'error',error:manifestError.message};
- const kinds=kind?[kind]:[...actors.keys()],clips=kinds.flatMap(k=>allClips(k,options)),unique=[...new Set(clips.map(c=>c.src))].map(asset);
+ refresh();const error=profileError(options);if(error)return {status:'error',error:error.message};
+ const kinds=kind?[kind]:profileKinds(options),clips=kinds.flatMap(k=>allClips(k,options)),unique=[...new Set(clips.map(c=>c.src))].map(asset);
  if(!clips.length)return {status:'missing',error:'No complete pixel actor sprites for '+kind+'.'};
  return {status:ready(kind,options)?'ready':unique.some(s=>s.status==='error')?'error':unique.some(s=>s.status==='loading')?'loading':'idle',actors:kinds.length,
   clips:clips.length,frames:clips.reduce((n,c)=>n+c.frames.length,0),sheets:unique.length,readySheets:unique.filter(s=>s.status==='ready').length,
@@ -92,6 +118,7 @@ function select(kind,state,time=0,options={}){
  // A present motion:null explicitly selects the authored base/gaze drawing.
  // Legacy pose aliases are only for callers predating the motion contract.
  else if(!Object.prototype.hasOwnProperty.call(state||{},'motion')&&!state?.moving&&pose!=='walk'&&actor.clips.has(actor.aliases[pose]))clip=actor.clips.get(actor.aliases[pose]);
+ if(motion?.type&&(!motion.phase||motion.phase==='perform')&&!clip&&options.room!=='omega'&&nativeWard())return null;
  if(clip){
   let index;if(Number.isFinite(motion?.frame)&&motion?.type===clip.key)index=Math.floor(motion.frame);
   else if(motion?.loop===false&&motion?.type===clip.key)index=Math.floor(clamp(finite(motion.progress),0,1)*clip.frames.length);
@@ -134,9 +161,9 @@ function draw(ctx,kind,state,time=0,options={}){
 function screenPoint(p,v){return {x:p.left+(p.flip===1?v.x:p.frame.w-v.x)*p.scale,y:p.top+v.y*p.scale};}
 function actorBounds(kind,state,time=0,options={}){const p=placement(kind,state,time,options);if(!p)return null;const b=p.frame.body,q=screenPoint(p,{x:p.flip===1?b.x:b.x+b.width,y:b.y});return {x:q.x,y:q.y,width:b.width*p.scale,height:b.height*p.scale};}
 function interactionPoints(kind,state,time=0,options={}){const p=placement(kind,state,time,options);return p?{head:screenPoint(p,p.frame.head),hands:screenPoint(p,p.frame.hands)}:null;}
-function ownedEffects(kind,state,time=0){return select(kind,state,time)?.clip.ownedEffects||[];}
-function frameCounts(kind,options={}){refresh();const counts=k=>{const a=profile(k,options);return a?{base:a.base.frames.length,...Object.fromEntries([...a.clips,...a.transitions].map(([name,clip])=>[name,clip.frames.length]))}:{}};return kind?counts(kind):Object.fromEntries([...actors.keys()].map(k=>[k,counts(k)]));}
-function frameCount(kind,type){return frameCounts(kind)[type==='base'||type===kind+':base'?'base':type]||0;}
-window.CityActorSpritePlayer={revision:3,load,ready,status,draw,actorBounds,interactionPoints,ownedEffects,frameCounts,frameCount,
+function ownedEffects(kind,state,time=0,options={}){return select(kind,state,time,options)?.clip.ownedEffects||[];}
+function frameCounts(kind,options={}){refresh();const counts=k=>{const a=profile(k,options);return a?{base:a.base.frames.length,...Object.fromEntries([...a.clips,...a.transitions].map(([name,clip])=>[name,clip.frames.length]))}:{}};return kind?counts(kind):Object.fromEntries(profileKinds(options).map(k=>[k,counts(k)]));}
+function frameCount(kind,type,options={}){return frameCounts(kind,options)[type==='base'||type===kind+':base'?'base':type]||0;}
+window.CityActorSpritePlayer={revision:4,load,ready,status,draw,actorBounds,interactionPoints,ownedEffects,frameCounts,frameCount,
  selection:(kind,state,time=0,options={})=>{const s=select(kind,state,time,options);return s?{clip:s.clip.key,frame:s.index,name:s.name,flip:s.flip}:null;}};
 })();
