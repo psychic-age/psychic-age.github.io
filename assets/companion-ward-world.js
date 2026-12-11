@@ -385,6 +385,9 @@ function createWard(saved){
   const index=keyPose>=0?keyPose:Math.min(1,current.definition.steps.length-1);beginStep(index);
   state.x=state.tx;state.y=state.ty;state.eddie.x=state.eddie.tx;state.eddie.y=state.eddie.ty;paths={ai:[],eddie:[]};perform();
   blends=null;if(state.transition)state.transition.progress=1;
+  for(const a of [state,state.eddie])if(a.transition&&typeof a.transition.fromPose==='string'){
+   a.transition.elapsed=a.transition.duration;a.transition.progress=1;
+  }
   if(state.contact){state.contact.envelope=1;state.contact.progress=.55;state.contact.elapsed=state.contact.duration*.55;}
   updateHumans(0,true);
  }

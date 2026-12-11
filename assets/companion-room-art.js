@@ -370,22 +370,23 @@ function loadOne(kind){
  const p=a.promise;p.then(()=>{if(a.promise===p)a.promise=null;},()=>{if(a.promise===p)a.promise=null;});return p;
 }
 function actorPlayer(){return window.CityActorSpritePlayer||null;}
+function originalWard(){return !!(window.CityWardOriginalFrames||window.CityWardStories?.originalSourceRevision);}
 function usesPixelActors(){return !!(actorPlayer()||window.CityActorSpriteFrames);}
-function loadActor(kind,baseOnly=false){return actorPlayer()?actorPlayer().load(kind,{baseOnly}):usesPixelActors()?Promise.reject(new Error('The complete pixel actor player is not loaded.')):loadOne(kind);}
-function actorReady(kind,baseOnly=false){return actorPlayer()?actorPlayer().ready(kind,{baseOnly}):!usesPixelActors()&&atlases[kind]?.status==='ready';}
+function loadActor(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().load(kind,{baseOnly,room}):usesPixelActors()?Promise.reject(new Error('The complete pixel actor player is not loaded.')):loadOne(kind);}
+function actorReady(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().ready(kind,{baseOnly,room}):!usesPixelActors()&&atlases[kind]?.status==='ready';}
 function pixelOmega(){return window.CityOmegaSpritePlayer?.pixelMode?.()===true;}
 function load(kind){
- const loadPairs=()=>window.CityWardSpritePlayer?window.CityWardSpritePlayer.load():Promise.reject(new Error('The paired PNG sprite player is not loaded.'));
+ const loadPairs=()=>originalWard()?Promise.resolve(true):window.CityWardSpritePlayer?window.CityWardSpritePlayer.load():Promise.reject(new Error('The paired PNG sprite player is not loaded.'));
  if(kind==='one')return Promise.all([loadActor('one'),loadActor('eddie'),loadPairs()]).then(()=>true);
  if(kind==='eddie')return loadActor(kind);
- if(kind==='omega'){const animation=window.CityOmegaSpritePlayer?window.CityOmegaSpritePlayer.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([...(pixelOmega()?[]:[loadOne('omega')]),loadActor('one',true),animation]).then(()=>true);}
+ if(kind==='omega'){const animation=window.CityOmegaSpritePlayer?window.CityOmegaSpritePlayer.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([...(pixelOmega()?[]:[loadOne('omega')]),loadActor('one',true,'omega'),animation]).then(()=>true);}
  // Each room can finish loading even when the other room reports a missing image.
  return Promise.allSettled([load('one'),load('omega')]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;return true;});
 }
 function ready(kind){
- if(kind==='one')return actorReady('one')&&actorReady('eddie')&&window.CityWardSpritePlayer?.ready()===true;
+ if(kind==='one')return actorReady('one')&&actorReady('eddie')&&(originalWard()||window.CityWardSpritePlayer?.ready()===true);
  if(kind==='eddie')return actorReady('eddie');
- if(kind==='omega')return (pixelOmega()||atlases.omega.status==='ready')&&actorReady('one',true)&&window.CityOmegaSpritePlayer?.ready()===true;
+ if(kind==='omega')return (pixelOmega()||atlases.omega.status==='ready')&&actorReady('one',true,'omega')&&window.CityOmegaSpritePlayer?.ready()===true;
  return ready('one')&&ready('omega');
 }
 function setAtlasSource(kind,src,metadata){
@@ -400,9 +401,9 @@ function setAtlasSource(kind,src,metadata){
 }
 function atlasStatus(kind){
  const actor=actorPlayer();
- if(actor&&(kind==='one'||kind==='eddie'))return {...actor.status(kind),...(kind==='one'?{companion:actor.status('eddie'),pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:{})};
+ if(actor&&(kind==='one'||kind==='eddie'))return {...actor.status(kind),...(kind==='one'?{companion:actor.status('eddie'),pairs:originalWard()?{status:'source-pack',types:0}:window.CityWardSpritePlayer?.status()||{status:'missing'}}:{})};
  if(usesPixelActors()&&!actor&&(kind==='one'||kind==='eddie'))return {status:'error',error:'The complete pixel actor player is not loaded.'};
- if(kind==='omega'&&pixelOmega())return {...window.CityOmegaSpritePlayer.status(),companion:actor?actor.status('one',{baseOnly:true}):{status:atlases.one.status}};
+ if(kind==='omega'&&pixelOmega())return {...window.CityOmegaSpritePlayer.status(),companion:actor?actor.status('one',{baseOnly:true,room:'omega'}):{status:atlases.one.status}};
  const a=atlases[kind];return a?{status:a.status,src:a.src,attempt:a.attempt,error:a.error?String(a.error.message||a.error):null,...(kind==='one'?{companion:atlases.eddie.status,pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:kind==='omega'?{animation:window.CityOmegaSpritePlayer?.status()||{status:'missing'}}:{})}:null;
 }
 function actorPose(kind,s,w,t,f){
@@ -564,7 +565,7 @@ function wardExtraEffect(ctx,w,type,phase,u){
  }
 }
 function wardInteractionPoints(w,t=0){
- const points=window.CityWardSpritePlayer?.interactionPoints?.(w,t);if(points)return points;
+ const points=!originalWard()&&window.CityWardSpritePlayer?.interactionPoints?.(w,t);if(points)return points;
  if(actorPlayer()){
   const ai=actorPlayer().interactionPoints('one',w,t),ed=actorPlayer().interactionPoints('eddie',w.eddie||{},t);
   if(ai&&ed)return {hug:{x:ed.head.x,y:(ed.head.y+ed.hands.y)/2},hand:ai.hands};
@@ -743,7 +744,7 @@ function actorBounds(kind,worldState,time=0){
   return result;
  }
  if(kind!=='one')return null;
- const paired=window.CityWardSpritePlayer?.actorBounds?.(w,t);if(paired)return paired;
+ const paired=!originalWard()&&window.CityWardSpritePlayer?.actorBounds?.(w,t);if(paired)return paired;
  if(actorPlayer())return {one:actorPlayer().actorBounds('one',w,t),eddie:actorPlayer().actorBounds('eddie',w.eddie||{},t)};
  const bounds=(q,actor)=>{
   const offset=wholeSpriteOffset(actor,t);
@@ -802,7 +803,7 @@ function draw(ctx,kind,state,time,feedback,worldState){
  const b=brush(ctx,[2,0,0,2,0,0]);(kind==='omega'?sewerMotion:wardMotion)(b,s,t,f);
  if(kind==='one'){
   const eddie=w.eddie&&typeof w.eddie==='object'?w.eddie:{x:535,y:400,facing:-1,pose:'idle'};
-  const paired=window.CityWardSpritePlayer?.draw?.(ctx,w,t)===true;
+  const paired=!originalWard()&&window.CityWardSpritePlayer?.draw?.(ctx,w,t)===true;
   if(!paired){
    const actors=[{kind:'eddie',world:eddie,state:{resting:false}},{kind:'one',world:w,state:s}].sort((a,b)=>finite(a.world.y,400)-finite(b.world.y,400));
    for(const actor of actors)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);

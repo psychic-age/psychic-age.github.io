@@ -35,7 +35,7 @@ function frameCount(type){
  const kind=typeof type==='string'&&type.startsWith('ed_')?'eddie':'one';
  // Manifests load after the controller scripts, so read them at action time.
  // The declared count also lets the simulation run before image metadata arrives.
- const illustrated=window.CityActorSpriteFrames?.[kind]?.clips?.[type]?.frames?.length;
+ const illustrated=(window.CityWardOriginalFrames||window.CityActorSpriteFrames)?.[kind]?.clips?.[type]?.frames?.length;
  const declared=window.CityWardStories?.actorMotionFrameCounts?.[type];
  return Math.floor(clamp(finite(illustrated,finite(declared,4)),1,64));
 }
