@@ -20,6 +20,7 @@ const caption=$('agi-pet-caption'),liveCaption=$('agi-pet-announcement'),modeLab
 const tools=$('agi-pet-tools'),careToggle=$('agi-care-toggle'),petFooter=$('agi-pet-footer');
 let raf=0,lastTime=0,lastPaint=0,lastUI=0,lastSaved=Date.now(),lastCaption='',lastMode='',lastClock='',pointer=null,expanded=false,hiddenAt=0,lastSoundAt=0;
 let audio=null,master=null,voiceJob=null,voiceTimer=null;
+let roomActive=true;
 let volumeSlider=null,volumeOutput=null,soundPreview=null;
 const voiceNodes=new Set();
 const soundNotes={
@@ -84,8 +85,8 @@ function tone(freq,dur,offset,type,vol,voiced=false){
   osc.onended=()=>{voiceNodes.delete(osc);osc.disconnect();gain.disconnect()};
  }catch{}
 }
-function sound(name){
- if(!s.sound||document.hidden||!audio||audio.state!=='running')return;
+function sound(name,companion=false){
+ if(!s.sound||document.hidden||(!roomActive&&!companion)||!audio||audio.state!=='running')return;
  const now=performance.now();if((name==='purr'||name==='ball'||name==='step')&&now-lastSoundAt<120)return;
  lastSoundAt=now;
  (soundNotes[name]||soundNotes.soft).forEach(a=>tone(...a));
@@ -123,7 +124,7 @@ function speak(text,mood,render){
  finishSpeech();
  const full=String(text||'');
  const chars=Array.from(full);
- if(!chars.length||document.hidden||reduced.matches){render?.(full,true);return}
+ if(!chars.length||document.hidden||!roomActive||reduced.matches){render?.(full,true);return}
  const audible=!!s.sound&&!!audio&&audio.state==='running';
  // Short sentences get syllable-by-syllable speech; long articles use small clusters.
  const batch=Math.max(1,Math.ceil(chars.length/(audible?215:55)));
@@ -448,7 +449,7 @@ function updateUI(force=false){
 }
 function consumeEvents(){for(const e of model.drain()){if(e.kind==='sound')sound(e.name)}}
 function loop(now){
- raf=0;if(document.hidden)return;
+ raf=0;if(document.hidden||!roomActive)return;
  if(!lastTime)lastTime=now;
  model.tick(Math.min(.15,(now-lastTime)/1000));lastTime=now;
  if(now-lastPaint>=32){
@@ -458,7 +459,7 @@ function loop(now){
  consumeEvents();if(Date.now()-lastSaved>=12000)save();
  raf=requestAnimationFrame(loop);
 }
-function start(){if(!raf&&!document.hidden){lastTime=0;raf=requestAnimationFrame(loop)}}
+function start(){if(!raf&&!document.hidden&&roomActive){lastTime=0;raf=requestAnimationFrame(loop)}}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTime=0}
 function feedback(announce=true){consumeEvents();updateUI(true);paint(s.t);save();if(announce&&liveCaption)liveCaption.textContent=s.caption}
 function setCareOpen(open){
@@ -522,7 +523,7 @@ soundButton?.addEventListener('click',()=>{
 panel.addEventListener('pointerdown',()=>unlock(),{passive:true});
 function setExpanded(on){
  expanded=!!on;panel.classList.toggle('agi-expanded',expanded);document.body.classList.toggle('agi-pet-expanded',expanded);
- if(expandButton){expandButton.setAttribute('aria-expanded',String(expanded));expandButton.textContent=expanded?'축소':'확대';expandButton.title=expanded?'일반 화면으로 돌아가기':'#AGI 화면 확대'}
+ if(expandButton){expandButton.setAttribute('aria-expanded',String(expanded));expandButton.textContent=expanded?'축소':'확대';expandButton.title=expanded?'일반 화면으로 돌아가기':'동반자 화면 확대'}
  if(!expanded&&document.activeElement===expandButton)expandButton.focus({preventScroll:true});
  requestAnimationFrame(()=>paint(s.t));
 }
@@ -566,6 +567,8 @@ function chatCommand(q){
 }
 window.AGIPet={
  active:true,perform,chatCommand,
+ setRoomActive(on){roomActive=!!on;if(roomActive){updateUI(true);paint(s.t);start()}else{finishSpeech();save();stop()}},
+ playCompanionCue(name){unlock();setTimeout(()=>sound(name,true),40)},
  thinking(on,preserve=false){if(on){if(preserve){s.thinking=true}else model.chatStart()}else{s.thinking=false}updateUI()},
  reply(text,mood,intent,render){model.chatEnd(mood,intent);speak(text,mood,render);feedback(false)},
  unlock,finishSpeech,
@@ -577,3 +580,4 @@ panel.classList.add('agi-pet-ready');canvas.hidden=false;setCareOpen(false);if(c
 soundButton.hidden=false;expandButton.hidden=false;
 mountAudioControls();env=environment();updateSound();updateUI(true);paint(s.t);start();
 })();
+
