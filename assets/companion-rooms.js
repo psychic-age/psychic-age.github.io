@@ -114,7 +114,7 @@ function select(k,{announceChange=true}={}){
  for(const name of kinds)panels[name].hidden=name!==k;
  if(resetButton){const label=k==='agi'?'대화 초기화':(k==='one'?'더 원':'오메가')+' 돌봄 초기화';resetButton.title=label;resetButton.setAttribute('aria-label',label)}
  if(k!=='agi'){models[k].tick(Date.now());update(k);save(k);paint(k)}
- if(announceChange&&announce)announce.textContent=k==='agi'?'AGI 관리실을 열었습니다.':config[k].title+'을 열었습니다.';
+ if(announceChange&&announce)announce.textContent=k==='agi'?'AGI 관리실을 열었습니다.':config[k].title+(k==='one'?'을':'를')+' 열었습니다.';
  saveUI();syncAnimation();
 }
 tablist.addEventListener('click',e=>{const tab=e.target.closest('[data-companion-tab]');if(tab)select(tab.dataset.companionTab)});
