@@ -1,152 +1,192 @@
-/* Home companions: independent care saves, persistent AGI DOM, active-room rendering. */
+/* CITYNET companion rooms: saved care, roaming sprites and click games. */
 (function(){
 'use strict';
-const host=document.getElementById('mewbot-agent');
-const Core=window.CityCompanionCare,Art=window.CityCompanionArt;
-if(!host||!Core||!Art)return;
-const kinds=['agi','one','omega'];
-const tabs=[...host.querySelectorAll('[data-companion-tab]')];
-const tablist=host.querySelector('.companion-tabs');
+const host=document.getElementById('mewbot-agent'),Care=window.CityCompanionCare,World=window.CityCompanionWorld,Art=window.CityCompanionArt;
+if(!host||!Care||!World||!Art)return;
+const kinds=['agi','one','omega'],roomKinds=['one','omega'],tabs=[...host.querySelectorAll('[data-companion-tab]')],tablist=host.querySelector('.companion-tabs');
 const panels=Object.fromEntries(kinds.map(k=>[k,document.getElementById('companion-'+k+'-panel')]));
-if(tabs.length!==3||kinds.some(k=>!panels[k]))return;
-const UI_KEY='citynet-companion-ui-v1';
-const key=k=>'citynet-companion-'+k+'-v1';
+if(tabs.length!==3||!tablist||kinds.some(k=>!panels[k]))return;
+const UI_KEY='citynet-companion-ui-v1',key=k=>'citynet-companion-'+k+'-v1';
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const savedUI=read(UI_KEY)||{};
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const savedUI=read(UI_KEY)||{},reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motion=typeof savedUI.motion==='boolean'?savedUI.motion:true;
 const motionEnabled=()=>motion&&!reduced.matches;
-let active=kinds.includes(savedUI.active)?savedUI.active:'agi';
-let visible=true,raf=0,lastFrame=0,lastPaint=0,lastSave=0,agiActive=true;
-const clock={one:0,omega:0};
-const models={},logs={},views={},feedbacks={};
-const announce=document.getElementById('companion-room-announcement');
-const resetButton=document.getElementById('mew-reset');
-const svg=path=>'<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="'+path+'"/></svg>';
-const icons={
- food:'M3 9h14v2H3zM4 11h12v6H4zM5 7h3v2H5zM9 5h3v4H9zM13 7h2v2h-2z',
- talk:'M2 3h16v11h-8l-4 4v-4H2zM5 6v2h2V6zM9 6v2h2V6zM13 6v2h2V6z',
- play:'M9 1h2v5H9zM9 14h2v5H9zM1 9h5v2H1zM14 9h5v2h-5zM7 7h6v6H7z',
- curtain:'M2 2h16v2H2zM3 4h5v7H6v6H3zM12 4h5v13h-3v-6h-2zM9 5h2v12H9z',
- rest:'M2 8h2v5h12V9h2v9h-2v-3H4v3H2zM5 9h4v3H5zM10 8h5v4h-5zM11 2h6v2h-2v2h-4V4h2V3h-2z',
- call:'M3 8h3l5-4v12l-5-4H3zM13 5h2v3h-2zM15 8h2v4h-2zM13 12h2v3h-2z',
- quiet:'M4 7h4l4-3v12l-4-3H4zM15 6h2v8h-2z',
- explore:'M7 2h6v2h3v3h2v6h-2v3h-3v2H7v-2H4v-3H2V7h2V4h3zM9 5v4H5v2h4v4h2v-4h4V9h-4V5z'
-};
+let active=kinds.includes(savedUI.active)?savedUI.active:'agi',visible=true,raf=0,lastFrame=0,lastPaint=0,lastSave=0,agiActive=true,assetsLoading=false;
+const models={},worlds={},logs={},views={},feedbacks={},groups={};
+const announce=document.getElementById('companion-room-announcement'),resetButton=document.getElementById('mew-reset');
+const stats=[['satiety','포만감'],['energy','기력'],['trust','신뢰'],['calm','안정']],groupNames={care:'돌보기',play:'함께 놀기',explore:'둘러보기'};
 const config={
- one:{title:'더 원의 병실',eyebrow:'ASYLUM / PRIVATE WARD',who:'아이 · THE ONE',touch:'병실을 눌러 아이에게 말 걸기',hint:'케이크를 나누거나 작은 염동력 놀이를 해 보세요. 피곤할 때는 병실을 조용히 해 주세요.',actions:[['cake','딸기 케이크','food'],['talk','말 걸기','talk'],['play','염동력 놀이','play'],['curtain','커튼 정리','curtain'],['rest','쉬게 하기','rest']]},
- omega:{title:'오메가의 하수도',eyebrow:'CROSS CITY / UNDERGROUND',who:'맨 이터 · OMEGA',touch:'수로를 눌러 낮은 소리로 신호 보내기',hint:'발소리와 열기에 민감합니다. 낮은 신호와 익숙한 먹이로 천천히 거리를 좁혀 보세요.',actions:[['feed','먹이 놓기','food'],['call','소리로 부르기','call'],['quiet','주변 진정시키기','quiet'],['explore','수로 탐색','explore'],['rest','휴식 지켜주기','rest']]}
+ one:{title:'더 원의 병실',eyebrow:'ASYLUM / PRIVATE WARD',who:'아이 · THE ONE',bond:'유대',game:'별 조각 맞추기',gameHint:'아이의 염동력을 따라 떠오른 별 조각 다섯 개를 눌러 주세요.',hint:'바닥을 누르면 그곳으로 걸어갑니다. 아이를 누르면 말을 걸고, 가구를 누르면 가까이 가서 행동합니다.',
+  actions:{care:[['cake','딸기 케이크'],['tea','차 마시기'],['talk','말 걸기'],['rest','쉬게 하기'],['curtain','커튼 정리'],['sit','침대에 앉기']],play:[['play','별 조각 놀이'],['paper','종이접기'],['dance','작은 춤'],['wave','손 흔들기'],['listen','함께 듣기']],explore:[['walk','병실 산책'],['read','책 읽기'],['window','창밖 보기'],['stretch','기지개'],['tidy','물건 정리']]},
+  poses:{idle:'잠깐의 여유',blink:'눈 깜빡',walk:'걸어가는 중',sit:'걸터앉기',sleep:'쉬는 중',read:'책 읽는 중',cake:'케이크 한입',float:'염동력 놀이',stretch:'기지개',wave:'손 흔들기',drink:'차 한 모금',paper:'종이를 접는 중',dance:'작은 춤'}},
+ omega:{title:'오메가의 하수도',eyebrow:'CROSS CITY / UNDERGROUND',who:'맨 이터 · OMEGA',bond:'적응',game:'돌아오는 음파 찾기',gameHint:'수로에 퍼진 울림 다섯 곳을 눌러 소리의 위치를 짚어 주세요.',hint:'빈 통로를 누르면 이동합니다. 사다리·물길·배관에 반응하고, 탐색하다 반짝이는 물건을 발견합니다.',
+  actions:{care:[['feed','먹이 놓기'],['call','소리로 부르기'],['quiet','주변 진정시키기'],['rest','휴식 지켜주기'],['scent','냄새 살피기'],['coil','꼬리 감고 앉기']],play:[['echo','음파 찾기'],['pounce','짧게 도약'],['shake','물기 털기'],['guard','영역 살피기']],explore:[['walk','통로 산책'],['explore','수로 탐색'],['climb','사다리 타기'],['swim','물길 헤엄치기'],['stalk','몸 낮춰 잠행'],['dig','바닥 파헤치기']]},
+  poses:{idle:'주변을 느끼는 중',walk:'통로를 걷는 중',listen:'울림을 듣는 중',pounce:'짧은 도약',climb:'사다리를 타는 중',swim:'물길을 헤엄치는 중',eat:'먹이를 먹는 중',roar:'영역을 살피는 중',sleep:'마른 턱에서 휴식',turn:'방향 바꾸기',coil:'꼬리를 감고 앉기',stalk:'몸을 낮춰 잠행',shake:'물기 털기'}}
 };
-const stats=[['satiety','포만감'],['energy','기력'],['trust','신뢰'],['calm','안정']];
 function timeLabel(at){try{return new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Seoul'}).format(at)}catch{return ''}}
-function saveUI(){write(UI_KEY,{active,motion})}
-function save(k){write(key(k),{version:1,model:models[k].snapshot(),log:logs[k]})}
+function speak(text){if(announce)announce.textContent=text}
+function saveUI(){write(UI_KEY,{active,motion,groups})}
+function save(k){return write(key(k),{version:2,model:models[k].snapshot(),world:worlds[k].snapshot(),log:logs[k]})}
+function cue(name){window.AGIPet?.playCompanionCue?.(name)}
 function setLog(k){
  const list=views[k].log;list.replaceChildren();
- for(const entry of logs[k]){
-  const li=document.createElement('li'),time=document.createElement('time'),p=document.createElement('span');
-  time.textContent=timeLabel(entry.at);time.dateTime=new Date(entry.at).toISOString();p.textContent=entry.caption;
-  li.append(time,p);list.append(li);
- }
- if(!logs[k].length){const li=document.createElement('li');li.textContent='아직 돌봄 기록이 없습니다. 먼저 다가가 보세요.';list.append(li)}
+ for(const entry of logs[k]){const li=document.createElement('li'),time=document.createElement('time'),p=document.createElement('span');time.textContent=timeLabel(entry.at);time.dateTime=new Date(entry.at).toISOString();p.textContent=entry.caption;li.append(time,p);list.append(li)}
+ if(!logs[k].length){const li=document.createElement('li');li.textContent='이곳에서 함께 보낸 시간이 기록됩니다.';list.append(li)}
 }
-for(const k of ['one','omega']){
- const saved=read(key(k));models[k]=Core.create(k,saved?.model||null,Date.now());
- logs[k]=Array.isArray(saved?.log)?saved.log.filter(x=>x&&typeof x.caption==='string'&&x.caption.length<=1800&&Number.isFinite(x.at)&&x.at>0&&x.at<8640000000000000).slice(0,5):[];
+function remember(k,result){
+ const caption=result?.caption||models[k].state.caption||'';
+ if(caption){logs[k].unshift({at:Date.now(),caption});logs[k]=logs[k].slice(0,8);setLog(k);speak(caption)}
+ const xp=Number(result?.xpGained)||0,achieved=Array.isArray(result?.achievements)?result.achievements.length:0;
+ if(xp||achieved){views[k].toast.textContent=(achieved?'함께할 일 완료 · ':'')+(xp?'경험 +'+xp:'');views[k].toast.hidden=false;views[k].toastUntil=Date.now()+2800}
+}
+function actionMarkup(k,group){return config[k].actions[group].map(([action,label])=>'<button type="button" class="companion-action" data-room-action="'+action+'"'+(action==='rest'?' aria-pressed="false"':'')+'><span class="companion-action-pip" aria-hidden="true"></span><span>'+label+'</span></button>').join('')}
+for(const k of roomKinds){
+ const saved=read(key(k));models[k]=Care.create(k,saved?.model||null,Date.now());worlds[k]=World.create(k,saved?.world||null);worlds[k].tick(0,models[k].state,{motion:motionEnabled()});
+ logs[k]=Array.isArray(saved?.log)?saved.log.filter(x=>x&&typeof x.caption==='string'&&x.caption.length<=1800&&Number.isFinite(x.at)&&x.at>0&&x.at<8640000000000000).slice(0,8):[];
+ groups[k]=Object.hasOwn(groupNames,savedUI.groups?.[k])?savedUI.groups[k]:'care';
  const c=config[k],p=panels[k];p.dataset.kind=k;
- p.innerHTML='<div class="companion-room-top"><div><p class="companion-room-label">'+c.eyebrow+'</p><h3 class="companion-room-title">'+c.title+'</h3></div><button type="button" class="companion-motion" data-room-motion aria-pressed="'+motion+'">움직임 '+(motion?'ON':'OFF')+'</button></div><div class="companion-room-grid"><div class="companion-room-scene"><button type="button" class="companion-scene" aria-label="'+c.touch+'" data-room-touch="'+k+'"><canvas width="'+Art.width+'" height="'+Art.height+'" aria-hidden="true"></canvas><span class="companion-scene-hint">'+(k==='one'?'아이에게 말 걸기':'낮은 소리로 신호 보내기')+'</span></button><div class="companion-room-console"><div class="companion-room-readout"><strong data-room-mood></strong><span>'+c.who+'</span></div><p class="companion-room-caption" data-room-caption></p></div></div><div class="companion-room-care"><div class="companion-stats">'+stats.map(([stat,label])=>'<div class="companion-stat" data-stat="'+stat+'"><div class="companion-stat-title"><span>'+label+'</span><b>0</b></div><div class="companion-meter" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="companion-meter-fill"></span></div></div>').join('')+'</div><p class="companion-care-label">함께 보내는 시간</p><div class="companion-actions">'+c.actions.map(([action,label,icon])=>'<button type="button" class="companion-action" data-room-action="'+action+'"'+(action==='rest'?' aria-pressed="false"':'')+'>'+svg(icons[icon])+'<span>'+label+'</span></button>').join('')+'</div><p class="companion-room-hint">'+c.hint+'</p><details class="companion-notes"><summary>최근 돌봄 기록</summary><ol></ol></details></div></div>';
+ p.innerHTML='<div class="companion-room-top"><div><p class="companion-room-label">'+c.eyebrow+'</p><h3 class="companion-room-title">'+c.title+'</h3></div><div class="companion-world-toggles"><button type="button" class="companion-auto" data-room-auto aria-pressed="true">자유 산책 ON</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">움직임 ON</button></div></div>'+
+ '<div class="companion-room-grid"><div class="companion-room-scene"><div class="companion-scene" tabindex="0" role="group" aria-label="'+c.title+' 게임 화면. 바닥을 눌러 이동하거나 방향키로 움직일 수 있습니다. Enter 키로 말을 겁니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas><span class="companion-pose" data-room-pose></span><span class="companion-scene-hint" aria-hidden="true">바닥을 눌러 이동</span><span class="companion-reward-toast" data-room-toast hidden></span><div class="companion-scene-targets" data-room-targets></div><div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>'+
+ '<div class="companion-game" data-room-game hidden><div><strong>'+c.game+'</strong><span data-room-game-count>0 / 5</span></div><p>'+c.gameHint+'</p><button type="button" data-room-game-cancel>놀이 마치기</button></div>'+
+ '<div class="companion-places" aria-label="공간과 가구">'+World.areas[k].map(a=>'<button type="button" data-room-action="'+a.action+'">'+a.label+'</button>').join('')+'</div>'+
+ '<div class="companion-room-console"><div class="companion-room-readout"><strong data-room-mood></strong><span>'+c.who+'</span></div><p class="companion-room-caption" data-room-caption></p></div><p class="companion-room-hint">'+c.hint+' <span>방향키 이동 · Enter 상호작용</span></p></div>'+
+ '<div class="companion-room-care"><div class="companion-stats">'+stats.map(([stat,label])=>'<div class="companion-stat" data-stat="'+stat+'"><div class="companion-stat-title"><span>'+label+'</span><b>0</b></div><div class="companion-meter" role="progressbar" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="companion-meter-fill"></span></div></div>').join('')+'</div>'+
+ '<div class="companion-progress"><div class="companion-progress-heading"><strong data-room-level></strong><span data-room-xp></span></div><p data-room-bond></p><div class="companion-objective-heading"><span>함께할 일</span><span data-room-objective-count></span></div><strong class="companion-objective-title" data-room-objective-title></strong><p data-room-objective-text></p><div class="companion-objective-track"><span data-room-objective-fill></span></div><span class="companion-objective-value" data-room-objective-value></span></div>'+
+ '<div class="companion-action-groups" role="group" aria-label="행동 분류">'+Object.entries(groupNames).map(([id,label])=>'<button type="button" data-room-group="'+id+'" aria-pressed="'+(id===groups[k])+'">'+label+'</button>').join('')+'</div>'+Object.keys(groupNames).map(id=>'<div class="companion-actions" data-room-action-panel="'+id+'"'+(id===groups[k]?'':' hidden')+'>'+actionMarkup(k,id)+'</div>').join('')+
+ '<details class="companion-collection"><summary>발견한 물건 <span data-room-collection-count>0 / 8</span></summary><div class="companion-collection-grid" data-room-collection></div></details><details class="companion-notes"><summary>최근에 있었던 일</summary><ol></ol></details></div></div>';
  const canvas=p.querySelector('canvas');
- views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),caption:p.querySelector('[data-room-caption]'),mood:p.querySelector('[data-room-mood]'),log:p.querySelector('.companion-notes ol'),rest:p.querySelector('[data-room-action="rest"]'),stats:[...p.querySelectorAll('[data-stat]')]};
+ views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),scene:p.querySelector('.companion-scene'),caption:p.querySelector('[data-room-caption]'),mood:p.querySelector('[data-room-mood]'),pose:p.querySelector('[data-room-pose]'),log:p.querySelector('.companion-notes ol'),rest:p.querySelector('.companion-actions [data-room-action="rest"]'),stats:[...p.querySelectorAll('[data-stat]')],auto:p.querySelector('[data-room-auto]'),toast:p.querySelector('[data-room-toast]'),toastUntil:0,loading:p.querySelector('[data-room-loading]'),game:p.querySelector('[data-room-game]'),gameCount:p.querySelector('[data-room-game-count]'),targets:p.querySelector('[data-room-targets]'),targetKey:'',collection:p.querySelector('[data-room-collection]'),collectionKey:'',progressKey:''};
  setLog(k);update(k);
  p.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||!p.contains(button))return;
-  if(button.hasAttribute('data-room-motion')){motion=!motion;saveUI();updateMotion();syncAnimation();paint(k);return}
-  const action=button.dataset.roomAction||(button.dataset.roomTouch?(k==='one'?'talk':'call'):null);
-  if(action)act(k,action);
+  if(button.hasAttribute('data-room-motion')){motion=!motion;saveUI();updateMotion();syncAnimation();return}
+  if(button.hasAttribute('data-room-auto')){worlds[k].setAuto(!worlds[k].state.auto);updateWorld(k);save(k);speak(worlds[k].state.auto?'자유 산책을 시작합니다.':'직접 지시한 행동만 합니다.');return}
+  if(button.hasAttribute('data-room-reload')){loadArt();return}
+  if(button.hasAttribute('data-room-game-cancel')){worlds[k].cancelGame();updateWorld(k);paint(k);save(k);speak('놀이를 마쳤습니다.');return}
+  if(button.dataset.roomGroup){chooseGroup(k,button.dataset.roomGroup);return}
+  if(button.dataset.worldTarget){
+   const w=worlds[k].state,target=button.dataset.worldTarget==='game'?w.game?.targets.find(t=>t.id===button.dataset.targetId):w.collectibles.find(t=>t.id===button.dataset.targetId);
+   if(target){worlds[k].tap(target.x,target.y);processEvents(k);updateWorld(k);paint(k);save(k);cue('soft')}return;
+  }
+  if(button.dataset.roomAction)act(k,button.dataset.roomAction);
+ });
+ const scene=views[k].scene;
+ scene.addEventListener('click',e=>{
+  if(e.target.closest('button')||active!==k)return;
+  const rect=scene.getBoundingClientRect();if(rect.width<=0||rect.height<=0)return;
+  const x=(e.clientX-rect.left)/rect.width*World.width,y=(e.clientY-rect.top)/rect.height*World.height,hit=worlds[k].tap(x,y);
+  if(hit?.consumed){processEvents(k);updateWorld(k);paint(k);save(k);cue('soft');return}
+  if(hit?.action){act(k,hit.action);return}
+  if(worlds[k].moveTo(x,y)){worlds[k].tick(0,models[k].state,{motion:motionEnabled()});updateWorld(k);paint(k);save(k)}
+  else if(models[k].state.resting)speak('지금은 쉬는 중입니다. 휴식 버튼을 눌러 깨울 수 있습니다.');
+ });
+ scene.addEventListener('keydown',e=>{
+  if(e.target!==scene||active!==k)return;
+  const directions={ArrowLeft:[-65,0],ArrowRight:[65,0],ArrowUp:[0,-30],ArrowDown:[0,30]};
+  if(directions[e.key]){e.preventDefault();const w=worlds[k].state,[dx,dy]=directions[e.key];if(worlds[k].moveTo(w.x+dx,w.y+dy)){worlds[k].tick(0,models[k].state,{motion:motionEnabled()});updateWorld(k);paint(k);save(k)}return}
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();act(k,k==='one'?'talk':'call')}
  });
 }
+function chooseGroup(k,group){
+ if(!Object.hasOwn(groupNames,group))return;groups[k]=group;
+ for(const b of panels[k].querySelectorAll('[data-room-group]'))b.setAttribute('aria-pressed',String(b.dataset.roomGroup===group));
+ for(const p of panels[k].querySelectorAll('[data-room-action-panel]'))p.hidden=p.dataset.roomActionPanel!==group;saveUI();
+}
+function updateProgress(k){
+ const p=models[k].progress(),panel=panels[k],v=views[k],signature=JSON.stringify(p);
+ if(signature!==v.progressKey){
+  v.progressKey=signature;panel.querySelector('[data-room-level]').textContent=config[k].bond+' '+p.level+'단계';panel.querySelector('[data-room-xp]').textContent=p.xp+' 경험';panel.querySelector('[data-room-bond]').textContent=p.title||'';
+  panel.querySelector('[data-room-objective-count]').textContent=p.completed+' / '+p.totalObjectives;
+  const o=p.objective;panel.querySelector('[data-room-objective-title]').textContent=o?.title||'함께 보내는 시간';panel.querySelector('[data-room-objective-text]').textContent=o?.text||'';
+  panel.querySelector('[data-room-objective-fill]').style.width=Math.min(100,Math.max(0,(o?.current||0)/(o?.total||1)*100))+'%';panel.querySelector('[data-room-objective-value]').textContent=o?(o.done?'완료':o.current+' / '+o.total):'';
+ }
+ const found=new Set((p.collection||[]).map(x=>x.id)),collectionKey=[...found].sort().join('|');
+ if(v.collectionKey!==collectionKey||!v.collection.children.length){
+  v.collectionKey=collectionKey;v.collection.replaceChildren();
+  for(const item of Care.collections[k]){const cell=document.createElement('div'),icon=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('p'),owned=found.has(item.id);cell.className='companion-collection-item'+(owned?' is-found':'');icon.className='companion-collection-icon';icon.setAttribute('aria-hidden','true');icon.textContent=owned?'◆':'?';name.textContent=owned?item.name:'아직 찾지 못한 물건';description.textContent=owned?item.description:'산책하거나 주변을 살펴보세요.';cell.append(icon,name,description);v.collection.append(cell)}
+  panel.querySelector('[data-room-collection-count]').textContent=found.size+' / '+(p.totalCollection||8);
+ }
+}
 function update(k){
- const s=models[k].state,v=views[k];
- if(v.caption.textContent!==s.caption)v.caption.textContent=s.caption||'';
+ const s=models[k].state,v=views[k];if(v.caption.textContent!==s.caption)v.caption.textContent=s.caption||'';
  v.mood.textContent=s.mood||(s.resting?'쉬는 중':k==='one'?'병실에서 기다리는 중':'수로를 살피는 중');
  for(const row of v.stats){const n=Math.max(0,Math.min(100,Math.round(Number(s[row.dataset.stat])||0)));row.querySelector('b').textContent=String(n);row.querySelector('[role="progressbar"]').setAttribute('aria-valuenow',String(n));row.querySelector('.companion-meter-fill').style.width=n+'%'}
- v.rest.setAttribute('aria-pressed',String(!!s.resting));
- v.rest.querySelector('span').textContent=s.resting?(k==='one'?'조용히 깨우기':'휴식 마치기'):(k==='one'?'쉬게 하기':'휴식 지켜주기');
+ v.rest.setAttribute('aria-pressed',String(!!s.resting));v.rest.querySelector('span:last-child').textContent=s.resting?(k==='one'?'조용히 깨우기':'휴식 마치기'):(k==='one'?'쉬게 하기':'휴식 지켜주기');updateProgress(k);updateWorld(k);
+}
+function updateWorld(k){
+ const w=worlds[k].state,v=views[k],playing=!!w.game&&!w.game.completed,poseLabel=config[k].poses[w.pose]||'주변을 살피는 중';
+ if(v.pose.textContent!==poseLabel)v.pose.textContent=poseLabel;
+ v.auto.setAttribute('aria-pressed',String(w.auto));v.auto.textContent='자유 산책 '+(w.auto?'ON':'OFF');v.game.hidden=!playing;if(playing)v.gameCount.textContent=(w.game.total-w.game.remaining)+' / '+w.game.total;
+ const targets=[];if(playing)for(const t of w.game.targets)if(!t.collected)targets.push({type:'game',...t});for(const t of w.collectibles)targets.push({type:'collectible',...t});
+ const signature=targets.map(t=>t.type+':'+t.id+':'+t.x+':'+t.y).join('|');
+ if(signature!==v.targetKey){
+  const focused=document.activeElement?.dataset?.targetId;v.targetKey=signature;v.targets.replaceChildren();
+  for(const t of targets){const b=document.createElement('button');b.type='button';b.className='companion-world-target';b.dataset.worldTarget=t.type;b.dataset.targetId=t.id;const item=Care.collections[k].find(i=>i.id===t.id),index=(w.game?.targets.findIndex(i=>i.id===t.id)??0)+1;b.setAttribute('aria-label',t.type==='game'?(k==='one'?'별 조각 ':'음파 ')+index+' 맞추기':(item?.name||'발견한 물건')+' 줍기');b.style.left=(t.x/World.width*100)+'%';b.style.top=(t.y/World.height*100)+'%';v.targets.append(b)}
+  if(focused&&active===k){const next=[...v.targets.children].find(b=>b.dataset.targetId===focused)||v.targets.firstElementChild;if(next)next.focus({preventScroll:true});else v.scene.focus({preventScroll:true})}
+ }
+ if(!v.toast.hidden&&Date.now()>v.toastUntil)v.toast.hidden=true;
+}
+function processEvents(k){
+ for(const event of worlds[k].drain()){const type=event.type==='gameComplete'?'minigame':event.type==='collect'?'collect':null;if(!type)continue;const result=models[k].reward(type,event.id,Date.now());if(result)remember(k,result)}
+ update(k);
 }
 function act(k,action){
- if(active!==k)return;
- const result=models[k].act(action,Date.now());
- if(!result)return;
- const caption=result.caption||models[k].state.caption||'';
- logs[k].unshift({at:Date.now(),caption});logs[k]=logs[k].slice(0,5);
- feedbacks[k]={action:result.visualAction||result.action||action,started:clock[k],until:clock[k]+6,expires:Date.now()+6000};
- update(k);setLog(k);paint(k);save(k);
- if(announce)announce.textContent=caption;
- const cue=action==='rest'?(models[k].state.resting?'sleep':'wake'):(action==='cake'||action==='feed')?'feed':action==='play'?'play':k==='omega'?'charge':'soft';
- window.AGIPet?.playCompanionCue?.(cue);
+ if(active!==k)return;const result=models[k].act(action,Date.now());if(!result)return;
+ const visual=result.visualAction||result.action||action;
+ if(action!==(k==='one'?'play':'echo')&&worlds[k].state.game)worlds[k].cancelGame();
+ worlds[k].command(visual,models[k].state);worlds[k].tick(0,models[k].state,{motion:motionEnabled()});
+ feedbacks[k]={action:visual,started:worlds[k].state.time,until:worlds[k].state.time+6,expires:Date.now()+6000};remember(k,result);update(k);paint(k);save(k);
+ cue(action==='rest'?(models[k].state.resting?'sleep':'wake'):(action==='cake'||action==='feed')?'feed':action==='play'||action==='echo'?'play':k==='omega'?'charge':'soft');
 }
-function updateMotion(){
- for(const p of [panels.one,panels.omega]){const b=p.querySelector('[data-room-motion]');b.setAttribute('aria-pressed',String(motionEnabled()));b.textContent=reduced.matches?'움직임 줄임':'움직임 '+(motion?'ON':'OFF');b.disabled=reduced.matches;b.title=reduced.matches?'기기의 동작 줄이기 설정을 따르고 있습니다.':'장면의 움직임 켜기 또는 끄기'}
-}
-function paint(k){
- if(!views[k]?.ctx)return;
- const f=feedbacks[k];Art.draw(views[k].ctx,k,models[k].state,clock[k],f&&Date.now()<f.expires?f:null);
-}
+function updateMotion(){for(const k of roomKinds){const b=panels[k].querySelector('[data-room-motion]');b.setAttribute('aria-pressed',String(motionEnabled()));b.textContent=reduced.matches?'움직임 줄임':'움직임 '+(motion?'ON':'OFF');b.disabled=reduced.matches;b.title=reduced.matches?'기기의 동작 줄이기 설정을 따릅니다.':'장면의 움직임을 켜거나 끕니다.'}}
+function paint(k){if(!views[k]?.ctx)return;const f=feedbacks[k],w=worlds[k].state;Art.draw(views[k].ctx,k,models[k].state,w.time,f&&Date.now()<f.expires?f:null,w)}
 function canRender(){return active!=='agi'&&!document.hidden&&visible&&!document.body.classList.contains('reader-active')}
-function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastFrame=0}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastFrame=0;lastPaint=0}
 function frame(now){
  raf=0;if(!canRender()||!motionEnabled())return;
- if(lastFrame)clock[active]+=Math.min(.12,(now-lastFrame)/1000);lastFrame=now;
- if(now-lastPaint>=33){paint(active);lastPaint=now}
- raf=requestAnimationFrame(frame);
+ const dt=lastFrame?Math.min(.12,(now-lastFrame)/1000):0;lastFrame=now;worlds[active].tick(dt,models[active].state,{motion:true});
+ if(now-lastPaint>=33){paint(active);updateWorld(active);lastPaint=now}raf=requestAnimationFrame(frame);
 }
 function syncAnimation(){
- stop();
- const nextAGI=active==='agi'&&!document.hidden&&visible&&!document.body.classList.contains('reader-active');
+ stop();const nextAGI=active==='agi'&&!document.hidden&&visible&&!document.body.classList.contains('reader-active');
  if(nextAGI!==agiActive){agiActive=nextAGI;window.AGIPet?.setRoomActive?.(agiActive)}
- if(canRender()){paint(active);if(motionEnabled())raf=requestAnimationFrame(frame)}
+ if(canRender()){worlds[active].tick(0,models[active].state,{motion:motionEnabled()});updateWorld(active);paint(active);if(motionEnabled())raf=requestAnimationFrame(frame)}
 }
 function select(k,{announceChange=true}={}){
- if(!kinds.includes(k))return;
- stop();active=k;host.dataset.companionRoom=k;
+ if(!kinds.includes(k))return;if(active!=='agi'&&models[active])save(active);stop();active=k;host.dataset.companionRoom=k;
  for(const tab of tabs){const selected=tab.dataset.companionTab===k;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1}
  for(const name of kinds)panels[name].hidden=name!==k;
  if(resetButton){const label=k==='agi'?'대화 초기화':(k==='one'?'더 원':'오메가')+' 돌봄 초기화';resetButton.title=label;resetButton.setAttribute('aria-label',label)}
- if(k!=='agi'){models[k].tick(Date.now());update(k);save(k);paint(k)}
- if(announceChange&&announce)announce.textContent=k==='agi'?'AGI 관리실을 열었습니다.':config[k].title+(k==='one'?'을':'를')+' 열었습니다.';
- saveUI();syncAnimation();
+ if(k!=='agi'){models[k].tick(Date.now());worlds[k].tick(0,models[k].state,{motion:motionEnabled()});processEvents(k);update(k);save(k);paint(k)}
+ if(announceChange)speak(k==='agi'?'AGI 관리실을 열었습니다.':config[k].title+(k==='one'?'을':'를')+' 열었습니다.');saveUI();syncAnimation();
+}
+function updateAssets(){for(const k of roomKinds){const v=views[k],ready=Art.ready(k);v.loading.hidden=ready;if(!ready&&!assetsLoading){v.loading.querySelector('span').textContent='도트를 불러오지 못했습니다.';v.loading.querySelector('button').hidden=false}paint(k)}}
+function loadArt(){
+ if(assetsLoading)return;assetsLoading=true;
+ for(const k of roomKinds){views[k].loading.querySelector('span').textContent='도트를 불러오는 중';views[k].loading.querySelector('button').hidden=true}
+ Promise.resolve().then(()=>Art.load()).catch(()=>{}).finally(()=>{assetsLoading=false;updateAssets()});
 }
 tablist.addEventListener('click',e=>{const tab=e.target.closest('[data-companion-tab]');if(tab)select(tab.dataset.companionTab)});
 tablist.addEventListener('keydown',e=>{
- if(!e.target.closest('[data-companion-tab]'))return;
- const current=kinds.indexOf(active);let next;
+ if(!e.target.closest('[data-companion-tab]'))return;const current=kinds.indexOf(active);let next;
  if(e.key==='ArrowRight')next=(current+1)%3;else if(e.key==='ArrowLeft')next=(current+2)%3;else if(e.key==='Home')next=0;else if(e.key==='End')next=2;else return;
  e.preventDefault();select(kinds[next]);tabs[next].focus({preventScroll:true});
 });
 resetButton?.addEventListener('click',e=>{
- if(active==='agi')return;
- e.preventDefault();e.stopImmediatePropagation();
- const k=active,name=k==='one'?'더 원':'오메가';
- if(!window.confirm(name+'의 돌봄 상태와 최근 기록을 처음으로 되돌릴까요?'))return;
- models[k].reset(Date.now());logs[k]=[];feedbacks[k]=null;clock[k]=0;
- update(k);setLog(k);save(k);paint(k);
- if(announce)announce.textContent=name+'의 돌봄 기록을 초기화했습니다.';
+ if(active==='agi')return;e.preventDefault();e.stopImmediatePropagation();const k=active,name=k==='one'?'더 원':'오메가';
+ if(!window.confirm(name+'의 돌봄 상태, 수집품, 진행도와 최근 기록을 처음으로 되돌릴까요?'))return;
+ models[k].reset(Date.now());worlds[k].reset();logs[k]=[];feedbacks[k]=null;update(k);setLog(k);save(k);paint(k);speak(name+'의 돌봄 기록을 초기화했습니다.');
 },true);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k of ['one','omega'])save(k)}else if(active!=='agi'){models[active].tick(Date.now());update(active)}syncAnimation()});
-window.addEventListener('pagehide',()=>{stop();for(const k of ['one','omega'])save(k);saveUI()});
-window.addEventListener('pageshow',syncAnimation);
-window.addEventListener('hashchange',()=>setTimeout(syncAnimation,0));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k of roomKinds)save(k)}else if(active!=='agi'){models[active].tick(Date.now());update(active)}syncAnimation()});
+window.addEventListener('pagehide',()=>{stop();for(const k of roomKinds)save(k);saveUI()});window.addEventListener('pageshow',syncAnimation);window.addEventListener('hashchange',()=>setTimeout(syncAnimation,0));
 if(typeof IntersectionObserver==='function'){const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);syncAnimation()},{rootMargin:'120px'});observer.observe(host)}
 if(typeof MutationObserver==='function'){const observer=new MutationObserver(syncAnimation);observer.observe(document.body,{attributes:true,attributeFilter:['class']})}
 if(reduced.addEventListener)reduced.addEventListener('change',()=>{updateMotion();syncAnimation()});
 setInterval(()=>{
- if(!canRender())return;
- models[active].tick(Date.now());update(active);
- if(!motionEnabled())paint(active);
+ if(!canRender())return;models[active].tick(Date.now());processEvents(active);update(active);
+ if(!motionEnabled()){worlds[active].tick(0,models[active].state,{motion:false});paint(active)}
  if(Date.now()-lastSave>15000){save(active);lastSave=Date.now()}
 },1000);
-host.classList.add('companion-rooms-ready');
-updateMotion();
-select(active,{announceChange:false});
+host.classList.add('companion-rooms-ready');updateMotion();select(active,{announceChange:false});loadArt();
 })();
