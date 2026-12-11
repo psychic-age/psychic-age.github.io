@@ -383,22 +383,25 @@ function pairStatus(){
  if(!usesWardPairs())return {status:'source-pack',types:0};
  return wardPairPlayer()?.status?.()||{status:'error',error:nativeWard()?'The source-style paired sprite metadata or player is not loaded.':'The paired PNG sprite player is not loaded.'};
 }
-function usesPixelActors(){return !!(actorPlayer()||window.CityActorSpriteFrames);}
+function usesPixelActors(){return !!(actorPlayer()||window.CityActorSpriteFrames||nativeOmega());}
 function loadActor(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().load(kind,{baseOnly,room}):usesPixelActors()?Promise.reject(new Error('The complete pixel actor player is not loaded.')):loadOne(kind);}
 function actorReady(kind,baseOnly=false,room='one'){return actorPlayer()?actorPlayer().ready(kind,{baseOnly,room}):!usesPixelActors()&&atlases[kind]?.status==='ready';}
-function pixelOmega(){return window.CityOmegaSpritePlayer?.pixelMode?.()===true;}
+function nativeOmega(){return !!(window.CityOmegaScenes?.nativePairRevision||window.CityOmegaNativePairFrames);}
+function omegaPlayer(){const player=window.CityOmegaSpritePlayer;return nativeOmega()&&player?.nativePairMode?.()!==true?null:player||null;}
+function pixelOmega(){return nativeOmega()||omegaPlayer()?.pixelMode?.()===true;}
+function nativeOmegaPairActive(w){return nativeOmega()&&w?.ai?.present&&['perform','release'].includes(w.sprite?.phase)&&(w.sprite?.paired||omegaPlayer()?.isPair?.(w.sprite?.type));}
 function load(kind){
  const loadPairs=()=>!usesWardPairs()?Promise.resolve(true):wardPairPlayer()?wardPairPlayer().load():Promise.reject(new Error(pairStatus().error));
  if(kind==='one')return Promise.all([loadActor('one'),loadActor('eddie'),loadPairs()]).then(()=>true);
  if(kind==='eddie')return loadActor(kind);
- if(kind==='omega'){const animation=window.CityOmegaSpritePlayer?window.CityOmegaSpritePlayer.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([...(pixelOmega()?[]:[loadOne('omega')]),loadActor('one',true,'omega'),animation]).then(()=>true);}
+ if(kind==='omega'){const player=omegaPlayer(),animation=player?player.load():Promise.reject(new Error('The Omega PNG sprite player is not loaded.'));return Promise.all([...(pixelOmega()?[]:[loadOne('omega')]),loadActor('one',!nativeOmega(),'omega'),animation]).then(()=>true);}
  // Each room can finish loading even when the other room reports a missing image.
  return Promise.allSettled([load('one'),load('omega')]).then(results=>{const failed=results.find(r=>r.status==='rejected');if(failed)throw failed.reason;return true;});
 }
 function ready(kind){
  if(kind==='one')return actorReady('one')&&actorReady('eddie')&&(!usesWardPairs()||wardPairPlayer()?.ready()===true);
  if(kind==='eddie')return actorReady('eddie');
- if(kind==='omega')return (pixelOmega()||atlases.omega.status==='ready')&&actorReady('one',true,'omega')&&window.CityOmegaSpritePlayer?.ready()===true;
+ if(kind==='omega')return (pixelOmega()||atlases.omega.status==='ready')&&actorReady('one',!nativeOmega(),'omega')&&omegaPlayer()?.ready()===true;
  return ready('one')&&ready('omega');
 }
 function setAtlasSource(kind,src,metadata){
@@ -415,7 +418,7 @@ function atlasStatus(kind){
  const actor=actorPlayer();
  if(actor&&(kind==='one'||kind==='eddie'))return {...actor.status(kind),...(kind==='one'?{companion:actor.status('eddie'),pairs:pairStatus()}:{})};
  if(usesPixelActors()&&!actor&&(kind==='one'||kind==='eddie'))return {status:'error',error:'The complete pixel actor player is not loaded.'};
- if(kind==='omega'&&pixelOmega())return {...window.CityOmegaSpritePlayer.status(),companion:actor?actor.status('one',{baseOnly:true,room:'omega'}):{status:atlases.one.status}};
+ if(kind==='omega'&&pixelOmega())return {...(omegaPlayer()?.status()||{status:'error',error:'The Omega PNG sprite player is not loaded.'}),companion:actor?actor.status('one',{baseOnly:!nativeOmega(),room:'omega'}):{status:'error',error:'The original Ai sprite player is not loaded.'}};
  const a=atlases[kind];return a?{status:a.status,src:a.src,attempt:a.attempt,error:a.error?String(a.error.message||a.error):null,...(kind==='one'?{companion:atlases.eddie.status,pairs:window.CityWardSpritePlayer?.status()||{status:'missing'}}:kind==='omega'?{animation:window.CityOmegaSpritePlayer?.status()||{status:'missing'}}:{})}:null;
 }
 function actorPose(kind,s,w,t,f){
@@ -453,7 +456,7 @@ function drawOmegaFallback(ctx,kind,actor,t){
  }
  if(kind==='omega'&&pixelOmega()){
   drawShadow(ctx,kind,finite(actor.x,455),finite(actor.y,408),actor.pose||'idle',finite(actor.lift));
-  window.CityOmegaSpritePlayer.drawFallback(ctx,actor,t);return;
+  omegaPlayer()?.drawFallback?.(ctx,actor,t);return;
  }
  const q=omegaFallbackPlacement(kind,actor,t),{a,frame,left,top,flip}=q;
  drawShadow(ctx,kind,q.x,q.groundY,q.choice.pose,q.lift);
@@ -468,7 +471,9 @@ function drawOmegaFallback(ctx,kind,actor,t){
  ctx.restore();
 }
 function drawOmegaActors(ctx,w,t){
- const player=window.CityOmegaSpritePlayer,paired=player?.actorBounds?.(w,t)?.ai;
+ const player=omegaPlayer();
+ if(nativeOmegaPairActive(w)){player?.draw?.(ctx,w,t);return;}
+ const paired=player?.actorBounds?.(w,t)?.ai;
  if(paired&&player.draw(ctx,w,t))return;
  const actors=[{kind:'omega',world:w}];
  if(w.ai?.present)actors.push({kind:'one',world:w.ai});
@@ -479,9 +484,10 @@ function drawOmegaActors(ctx,w,t){
  }
 }
 function omegaInteractionPoints(w,t=0){
- const points=window.CityOmegaSpritePlayer?.interactionPoints?.(w,t),result=points?{...points}:{};
+ const points=omegaPlayer()?.interactionPoints?.(w,t),result=points?{...points}:{};
+ if(nativeOmegaPairActive(w))return result;
  const original=(kind,actor)=>{const q=omegaFallbackPlacement(kind,actor,t);return {x:q.left+q.width*(kind==='omega'?(q.flip===1?.24:.76):.5),y:q.top+q.height*.2};};
- if(!result.omega)result.omega=pixelOmega()?window.CityOmegaSpritePlayer.fallbackPoints(w,t)?.omega:original('omega',w);
+ if(!result.omega)result.omega=pixelOmega()?omegaPlayer()?.fallbackPoints?.(w,t)?.omega:original('omega',w);
  if(w.ai?.present&&!result.ai)result.ai=actorPlayer()?actorPlayer().interactionPoints('one',w.ai,t,{room:'omega'})?.head:original('one',w.ai);
  return result;
 }
@@ -750,9 +756,10 @@ function qBook(b,x,y,tilt){
 function actorBounds(kind,worldState,time=0){
  const w=worldState||{},s={resting:w.resting===true},t=Math.max(0,finite(time));
  if(kind==='omega'){
-  const paired=window.CityOmegaSpritePlayer?.actorBounds?.(w,t),result=paired?{...paired}:{};
+  const paired=omegaPlayer()?.actorBounds?.(w,t),result=paired?{...paired}:{};
+  if(nativeOmegaPairActive(w))return result;
   const original=(type,actor)=>{const q=omegaFallbackPlacement(type,actor,t);return {x:q.left,y:q.top,width:q.width,height:q.height};};
-  if(!result.omega)result.omega=pixelOmega()?window.CityOmegaSpritePlayer.fallbackBounds(w,t)?.omega:original('omega',w);
+  if(!result.omega)result.omega=pixelOmega()?omegaPlayer()?.fallbackBounds?.(w,t)?.omega:original('omega',w);
   if(w.ai?.present&&!result.ai)result.ai=actorPlayer()?actorPlayer().actorBounds('one',w.ai,t,{room:'omega'}):original('one',w.ai);
   return result;
  }
@@ -827,5 +834,5 @@ function draw(ctx,kind,state,time,feedback,worldState){
  if(kind==='one'&&(s.curtainClosed||s.resting))alpha(ctx,s.resting?.035:.02,()=>{ctx.fillStyle='#738294';ctx.fillRect(0,0,width,height);});
  ctx.restore();
 }
-window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,omegaInteractionPoints,revision:9};
+window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,omegaInteractionPoints,revision:10};
 })();

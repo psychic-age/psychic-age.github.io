@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "omega-ai-original-ward-2026-12-12",
+  "description": "High-resolution intact Ai replacements. Preserve every original paired PNG and Omega crop, scale, pose and foot position.",
+  "sourceDirectory": "assets/companions/omega-native-ai/source",
+  "pairConfig": "tools/omega-native-motion-sources.json",
+  "grid": {
+    "columns": 4,
+    "rows": 2
+  },
+  "alphaThreshold": 128,
+  "cropAlphaThreshold": 16,
+  "cropPadding": 6,
+  "displayTarget": 115.615,
+  "displayHeightTolerance": 3,
+  "minimumNeutralSourceHeight": 240,
+  "expectedShape": {
+    "complete": true,
+    "sources": 4,
+    "types": 4,
+    "frames": 32
+  },
+  "expectedTypes": [
+    "chase",
+    "leap_evade",
+    "feed_offer",
+    "feed_tease"
+  ],
+  "originalNeutralFrames": {
+    "chase": [
+      0,
+      7
+    ],
+    "leap_evade": [
+      0,
+      7
+    ],
+    "feed_offer": [
+      7
+    ],
+    "feed_tease": []
+  },
+  "wardOriginal": {
+    "file": "assets/companions/ward-originals/source/a824880b-e93d-4955-994d-48b470a4cd52.png",
+    "sha256": "d803e72ee206044fa12c15aa36cdf878b43db5baa53eb224392e9ab4f7e01f16",
+    "sourceScale": 0.3853820598006645,
+    "frame": {
+      "sourceFrame": 0,
+      "x": 111,
+      "y": 1,
+      "w": 149,
+      "h": 312,
+      "anchorX": 76,
+      "anchorY": 306,
+      "body": {
+        "x": 6,
+        "y": 6,
+        "width": 137,
+        "height": 300
+      },
+      "head": {
+        "x": 76,
+        "y": 81
+      }
+    }
+  },
+  "sources": [
+    {
+      "id": "omega-ai-chase-original-v1",
+      "type": "chase",
+      "file": "omega-ai-chase-original-v1-00cd6744265b.png",
+      "sha256": "00cd6744265b7d52cfdc3637ab1f722548803d119c1c1d04a012cff8d7162635",
+      "bytes": 1217466,
+      "width": 1774,
+      "height": 887,
+      "originalInputFile": "exec-5f43cf02-9adb-49e7-b7a6-e12db8393cde.png",
+      "basePairSourceSha256": "cb4aa1c9f6922910690695e8abcf64a80dca531166a6981a5b56f786828e1326",
+      "origin": "direct-authoritative-ward-original-Ai-reference",
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "xCuts": [
+          0,
+          476,
+          899,
+          1343,
+          1774
+        ],
+        "yCuts": [
+          0,
+          449,
+          887
+        ]
+      },
+      "originalNeutralFrames": [
+        0,
+        7
+      ],
+      "identityAudit": {
+        "status": "approved",
+        "referenceSha256": "d803e72ee206044fa12c15aa36cdf878b43db5baa53eb224392e9ab4f7e01f16",
+        "checks": [
+          "Visible green eye and long opposite-eye fringe match the authoritative reference",
+          "Long pale pink hair and readable white collar, shoulder straps, belt and sleeve outlines",
+          "Complete white shoes and full-body source in every cell",
+          "Compared directly against wardOriginal a824 and reviewed at full source resolution"
+        ],
+        "qaNote": "Direct original reference redrawing restores facial and costume detail lost in repeated pair edits. Source image bytes remain unchanged."
+      },
+      "qaNote": "New Ai frames follow final playback indices0..7; existing Omega sequence, actorOffsets, common ground and original paired source stay unchanged.",
+      "sourceScale": 0.2953085640468571,
+      "heightAudit": {
+        "status": "approved",
+        "calibration": "least-squares-generated-neutral0-and7",
+        "targetHeight": 115.615,
+        "acceptedDisplayError": 3,
+        "measured": [
+          {
+            "frame": 0,
+            "sourceFrame": 0,
+            "height": 393,
+            "body": {
+              "x": 161,
+              "y": 33,
+              "w": 189,
+              "h": 393
+            }
+          },
+          {
+            "frame": 7,
+            "sourceFrame": 7,
+            "height": 390,
+            "body": {
+              "x": 1447,
+              "y": 471,
+              "w": 190,
+              "h": 390
+            }
+          }
+        ],
+        "generatedStandingRange": {
+          "min": 115.17033997827428,
+          "max": 116.05626567041485,
+          "maxAbsError": 0.44466002172570995
+        },
+        "qaNote": "One fixed scale per complete source. Optional wardOriginal neutral frames select an immutable source with its own fixed scale. No per-frame resizing or body-part assembly."
+      },
+      "pixelAudit": [
+        {
+          "sourceFrame": 0,
+          "playbackFrame": 0,
+          "highAlphaPixels": 52143,
+          "highAlphaPreservedPixels": 52143,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1266,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 1,
+          "playbackFrame": 1,
+          "highAlphaPixels": 54478,
+          "highAlphaPreservedPixels": 54478,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1473,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 2,
+          "playbackFrame": 2,
+          "highAlphaPixels": 55210,
+          "highAlphaPreservedPixels": 55210,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 561,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 3,
+          "playbackFrame": 3,
+          "highAlphaPixels": 55015,
+          "highAlphaPreservedPixels": 55015,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1032,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 4,
+          "playbackFrame": 4,
+          "highAlphaPixels": 57339,
+          "highAlphaPreservedPixels": 57339,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1583,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 5,
+          "playbackFrame": 5,
+          "highAlphaPixels": 50835,
+          "highAlphaPreservedPixels": 50835,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 2340,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 6,
+          "playbackFrame": 6,
+          "highAlphaPixels": 53139,
+          "highAlphaPreservedPixels": 53139,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1315,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 7,
+          "playbackFrame": 7,
+          "highAlphaPixels": 52230,
+          "highAlphaPreservedPixels": 52230,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 2297,
+          "maxClippedAlpha": 2
+        }
+      ]
+    },
+    {
+      "id": "omega-ai-leap-evade-original-v1",
+      "type": "leap_evade",
+      "file": "omega-ai-leap-evade-original-v1-a2e2d28cf48e.png",
+      "sha256": "a2e2d28cf48eaea77852318fe1a4eb7e7309f202bad8356c4c37c6d0d7b5fe70",
+      "bytes": 1033186,
+      "width": 1774,
+      "height": 887,
+      "originalInputFile": "exec-6e677f40-2195-4f13-8af3-93476fc24f4d.png",
+      "basePairSourceSha256": "c8c4a6e7be3c18c223cd0d3705a91ee664e64fd577de5abcb69816c9408e3e21",
+      "origin": "direct-authoritative-ward-original-Ai-reference",
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "xCuts": [
+          0,
+          436,
+          874,
+          1315,
+          1774
+        ],
+        "yCuts": [
+          0,
+          445,
+          887
+        ]
+      },
+      "originalNeutralFrames": [
+        0,
+        7
+      ],
+      "identityAudit": {
+        "status": "approved",
+        "referenceSha256": "d803e72ee206044fa12c15aa36cdf878b43db5baa53eb224392e9ab4f7e01f16",
+        "checks": [
+          "Visible green eye and long opposite-eye fringe match the authoritative reference",
+          "Long pale pink hair and readable white collar, shoulder straps, belt and sleeve outlines",
+          "Complete white shoes and full-body source in every cell",
+          "Compared directly against wardOriginal a824 and reviewed at full source resolution"
+        ],
+        "qaNote": "Direct original reference redrawing restores facial and costume detail lost in repeated pair edits. Source image bytes remain unchanged."
+      },
+      "qaNote": "New Ai frames follow final playback indices0..7; existing Omega sequence, actorOffsets, common ground and original paired source stay unchanged.",
+      "sourceScale": 0.2837071132856605,
+      "heightAudit": {
+        "status": "approved",
+        "calibration": "least-squares-generated-neutral0-and7",
+        "targetHeight": 115.615,
+        "acceptedDisplayError": 3,
+        "measured": [
+          {
+            "frame": 0,
+            "sourceFrame": 0,
+            "height": 410,
+            "body": {
+              "x": 130,
+              "y": 18,
+              "w": 192,
+              "h": 410
+            }
+          },
+          {
+            "frame": 7,
+            "sourceFrame": 7,
+            "height": 405,
+            "body": {
+              "x": 1459,
+              "y": 468,
+              "w": 190,
+              "h": 405
+            }
+          }
+        ],
+        "generatedStandingRange": {
+          "min": 114.9013808806925,
+          "max": 116.3199164471208,
+          "maxAbsError": 0.713619119307495
+        },
+        "qaNote": "One fixed scale per complete source. Optional wardOriginal neutral frames select an immutable source with its own fixed scale. No per-frame resizing or body-part assembly."
+      },
+      "pixelAudit": [
+        {
+          "sourceFrame": 0,
+          "playbackFrame": 0,
+          "highAlphaPixels": 55343,
+          "highAlphaPreservedPixels": 55343,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 402,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 1,
+          "playbackFrame": 1,
+          "highAlphaPixels": 53495,
+          "highAlphaPreservedPixels": 53495,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 988,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 2,
+          "playbackFrame": 2,
+          "highAlphaPixels": 51144,
+          "highAlphaPreservedPixels": 51144,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1282,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 3,
+          "playbackFrame": 3,
+          "highAlphaPixels": 49533,
+          "highAlphaPreservedPixels": 49533,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 910,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 4,
+          "playbackFrame": 4,
+          "highAlphaPixels": 48069,
+          "highAlphaPreservedPixels": 48069,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 342,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 5,
+          "playbackFrame": 5,
+          "highAlphaPixels": 51150,
+          "highAlphaPreservedPixels": 51150,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 455,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 6,
+          "playbackFrame": 6,
+          "highAlphaPixels": 50257,
+          "highAlphaPreservedPixels": 50257,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 663,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 7,
+          "playbackFrame": 7,
+          "highAlphaPixels": 54353,
+          "highAlphaPreservedPixels": 54353,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 605,
+          "maxClippedAlpha": 1
+        }
+      ]
+    },
+    {
+      "id": "omega-ai-feed-offer-original-v1",
+      "type": "feed_offer",
+      "file": "omega-ai-feed-offer-original-v1-a51f8f481473.png",
+      "sha256": "a51f8f481473935128dc97d3419300f7aad0d73892f5da66ebaa74f01954d3a7",
+      "bytes": 1146079,
+      "width": 1774,
+      "height": 887,
+      "originalInputFile": "exec-d9e4a764-3d88-40f3-a92b-5e5be77a8f3c.png",
+      "basePairSourceSha256": "e0a6e2d7cf1355038ae42dec0071480348c80cca4faa1a5c4c6d58952ffc4fe3",
+      "origin": "direct-authoritative-ward-original-Ai-reference",
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "xCuts": [
+          0,
+          479,
+          903,
+          1353,
+          1774
+        ],
+        "yCuts": [
+          0,
+          438,
+          887
+        ]
+      },
+      "originalNeutralFrames": [
+        7
+      ],
+      "identityAudit": {
+        "status": "approved",
+        "referenceSha256": "d803e72ee206044fa12c15aa36cdf878b43db5baa53eb224392e9ab4f7e01f16",
+        "checks": [
+          "Visible green eye and long opposite-eye fringe match the authoritative reference",
+          "Long pale pink hair and readable white collar, shoulder straps, belt and sleeve outlines",
+          "Complete white shoes and full-body source in every cell",
+          "Compared directly against wardOriginal a824 and reviewed at full source resolution"
+        ],
+        "qaNote": "Direct original reference redrawing restores facial and costume detail lost in repeated pair edits. Source image bytes remain unchanged."
+      },
+      "qaNote": "Final high-resolution Ai contact review approved constant +51 display-pixel whole-Ai horizontal placement in all eight frames, including entry/exit. Original Omega PNG, crop, fixed scale, foot coordinates and the airborne/floor offsets are unchanged. Source crops stay disjoint; only reviewed destination contact overlap is allowed.",
+      "sourceScale": 0.281301703163017,
+      "heightAudit": {
+        "status": "approved",
+        "calibration": "least-squares-generated-neutral0-and7",
+        "targetHeight": 115.615,
+        "acceptedDisplayError": 3,
+        "measured": [
+          {
+            "frame": 0,
+            "sourceFrame": 0,
+            "height": 411,
+            "body": {
+              "x": 135,
+              "y": 11,
+              "w": 180,
+              "h": 411
+            }
+          },
+          {
+            "frame": 7,
+            "sourceFrame": 7,
+            "height": 411,
+            "body": {
+              "x": 1466,
+              "y": 454,
+              "w": 186,
+              "h": 411
+            }
+          }
+        ],
+        "generatedStandingRange": {
+          "min": 115.615,
+          "max": 115.615,
+          "maxAbsError": 0
+        },
+        "qaNote": "One fixed scale per complete source. Optional wardOriginal neutral frames select an immutable source with its own fixed scale. No per-frame resizing or body-part assembly."
+      },
+      "pixelAudit": [
+        {
+          "sourceFrame": 0,
+          "playbackFrame": 0,
+          "highAlphaPixels": 51649,
+          "highAlphaPreservedPixels": 51649,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 2840,
+          "maxClippedAlpha": 3
+        },
+        {
+          "sourceFrame": 1,
+          "playbackFrame": 1,
+          "highAlphaPixels": 52520,
+          "highAlphaPreservedPixels": 52520,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 3201,
+          "maxClippedAlpha": 3
+        },
+        {
+          "sourceFrame": 2,
+          "playbackFrame": 2,
+          "highAlphaPixels": 53963,
+          "highAlphaPreservedPixels": 53963,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 3936,
+          "maxClippedAlpha": 4
+        },
+        {
+          "sourceFrame": 3,
+          "playbackFrame": 3,
+          "highAlphaPixels": 54775,
+          "highAlphaPreservedPixels": 54775,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 5561,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 4,
+          "playbackFrame": 4,
+          "highAlphaPixels": 54658,
+          "highAlphaPreservedPixels": 54658,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 4340,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 5,
+          "playbackFrame": 5,
+          "highAlphaPixels": 52704,
+          "highAlphaPreservedPixels": 52704,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 3434,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 6,
+          "playbackFrame": 6,
+          "highAlphaPixels": 53324,
+          "highAlphaPreservedPixels": 53324,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 4677,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 7,
+          "playbackFrame": 7,
+          "highAlphaPixels": 53423,
+          "highAlphaPreservedPixels": 53423,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 5441,
+          "maxClippedAlpha": 3
+        }
+      ]
+    },
+    {
+      "id": "omega-ai-feed-tease-original-v1",
+      "type": "feed_tease",
+      "file": "omega-ai-feed-tease-original-v1-f5d3613f71d5.png",
+      "sha256": "f5d3613f71d511f7a3092e9b33501aa9bb47f52e7cd3155e03c256a68f8a340c",
+      "bytes": 1125640,
+      "width": 1774,
+      "height": 887,
+      "originalInputFile": "exec-ae44c7eb-fe25-41d0-90ae-9c3aaf98307c.png",
+      "basePairSourceSha256": "2ede35d048781be7f8baa8ba3ed95347a6b5f29b8116f557a3a1747e31f9a5b5",
+      "origin": "direct-authoritative-ward-original-Ai-reference",
+      "grid": {
+        "columns": 4,
+        "rows": 2,
+        "xCuts": [
+          0,
+          455,
+          911,
+          1362,
+          1774
+        ],
+        "yCuts": [
+          0,
+          443,
+          887
+        ]
+      },
+      "originalNeutralFrames": [],
+      "identityAudit": {
+        "status": "approved",
+        "referenceSha256": "d803e72ee206044fa12c15aa36cdf878b43db5baa53eb224392e9ab4f7e01f16",
+        "checks": [
+          "Visible green eye and long opposite-eye fringe match the authoritative reference",
+          "Long pale pink hair and readable white collar, shoulder straps, belt and sleeve outlines",
+          "Complete white shoes and full-body source in every cell",
+          "Compared directly against wardOriginal a824 and reviewed at full source resolution"
+        ],
+        "qaNote": "Direct original reference redrawing restores facial and costume detail lost in repeated pair edits. Source image bytes remain unchanged."
+      },
+      "qaNote": "Final high-resolution Ai contact review approved constant +34 display-pixel whole-Ai horizontal placement in all eight frames, including entry/exit. Original Omega PNG, crop, fixed scale, foot coordinates and the airborne/floor offsets are unchanged. Source crops stay disjoint; only reviewed destination contact overlap is allowed.",
+      "sourceScale": 0.27792067307692303,
+      "heightAudit": {
+        "status": "approved",
+        "calibration": "least-squares-generated-neutral0-and7",
+        "targetHeight": 115.615,
+        "acceptedDisplayError": 3,
+        "measured": [
+          {
+            "frame": 0,
+            "sourceFrame": 0,
+            "height": 416,
+            "body": {
+              "x": 135,
+              "y": 13,
+              "w": 187,
+              "h": 416
+            }
+          },
+          {
+            "frame": 7,
+            "sourceFrame": 7,
+            "height": 416,
+            "body": {
+              "x": 1465,
+              "y": 457,
+              "w": 187,
+              "h": 416
+            }
+          }
+        ],
+        "generatedStandingRange": {
+          "min": 115.61499999999998,
+          "max": 115.61499999999998,
+          "maxAbsError": 1.4210854715202004e-14
+        },
+        "qaNote": "One fixed scale per complete source. Optional wardOriginal neutral frames select an immutable source with its own fixed scale. No per-frame resizing or body-part assembly."
+      },
+      "pixelAudit": [
+        {
+          "sourceFrame": 0,
+          "playbackFrame": 0,
+          "highAlphaPixels": 56893,
+          "highAlphaPreservedPixels": 56893,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1786,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 1,
+          "playbackFrame": 1,
+          "highAlphaPixels": 58281,
+          "highAlphaPreservedPixels": 58281,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1865,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 2,
+          "playbackFrame": 2,
+          "highAlphaPixels": 59227,
+          "highAlphaPreservedPixels": 59227,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1696,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 3,
+          "playbackFrame": 3,
+          "highAlphaPixels": 59253,
+          "highAlphaPreservedPixels": 59253,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1168,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 4,
+          "playbackFrame": 4,
+          "highAlphaPixels": 57045,
+          "highAlphaPreservedPixels": 57045,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 3239,
+          "maxClippedAlpha": 2
+        },
+        {
+          "sourceFrame": 5,
+          "playbackFrame": 5,
+          "highAlphaPixels": 58149,
+          "highAlphaPreservedPixels": 58149,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 2737,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 6,
+          "playbackFrame": 6,
+          "highAlphaPixels": 56869,
+          "highAlphaPreservedPixels": 56869,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 1848,
+          "maxClippedAlpha": 1
+        },
+        {
+          "sourceFrame": 7,
+          "playbackFrame": 7,
+          "highAlphaPixels": 56938,
+          "highAlphaPreservedPixels": 56938,
+          "droppedHighAlphaPixels": 0,
+          "lowAlphaClippedPixels": 2259,
+          "maxClippedAlpha": 1
+        }
+      ]
+    }
+  ]
+}

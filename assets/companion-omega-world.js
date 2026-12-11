@@ -4,14 +4,17 @@
 'use strict';
 const World=window.CityCompanionWorld,Data=window.CityOmegaScenes,Human=window.CityHumanBehavior;
 if(!World||!Data||!Array.isArray(Data.scenes)||!Human)return;
-const previousCreate=World.create,VERSION=4,W=800,H=464;
+const previousCreate=World.create,VERSION=5,W=800,H=464,nativePairs=!!Data.nativePairRevision;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const num=(v,f,min=-1e9,max=1e9)=>typeof v==='number'&&Number.isFinite(v)?clamp(v,min,max):f;
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const clone=v=>JSON.parse(JSON.stringify(v));
 const soloTypes=new Set(Data.soloTypes),pairTypes=new Set(Data.pairTypes),allTypes=[...soloTypes,...pairTypes];
 const knownTypes=new Set(allTypes),scenes=Data.scenes.filter(s=>s&&typeof s.id==='string'&&Array.isArray(s.steps)&&s.steps.length&&s.steps.every(b=>knownTypes.has(b.type)));
-function frameCount(type){return Math.floor(num(window.CityOmegaSpriteFrames?.[type]?.frames?.length,Data.motionFrameCounts?.[type]||4,1,64));}
+function frameCount(type){return Math.floor(num(nativePairs?window.CityOmegaSpritePlayer?.frameCount?.(type):undefined,window.CityOmegaSpriteFrames?.[type]?.frames?.length||Data.motionFrameCounts?.[type]||4,1,64));}
+function nativeAvailable(type){return window.CityOmegaNativePairFrames?.types?.[type]?.frames?.length>=8&&window.CityOmegaSpritePlayer?.supports?.(type)===true;}
+function available(scene){return !nativePairs||scene.steps.every(beat=>!pairTypes.has(beat.type)||
+ (nativeAvailable(beat.type)&&(!['chase','chase_reverse'].includes(beat.type)||nativeAvailable('chase')&&nativeAvailable('chase_reverse'))));}
 const byId=new Map(scenes.map(s=>[s.id,s]));
 const RECENT=18,FAMILIES=3,MAX_DT=.1,RELEASE=.32;
 const poseFor={idle_breathe:'idle',sniff:'listen',listen:'listen',roar:'roar',claw_scrape:'pounce',tail_sweep:'turn',shake:'shake',stretch:'coil',eat:'eat',drink:'swim',curl_sleep:'sleep',wake:'coil',pounce:'pounce',stalk:'stalk',climb:'climb',swim:'swim',feed_offer:'eat',feed_toss:'pounce',feed_guard:'eat',feed_tease:'listen',ai_push:'coil',ai_burst:'shake',omega_dodge:'turn',standoff:'roar',chase:'stalk',chase_reverse:'stalk',corner_escape:'turn',leap_evade:'pounce',scent_ai:'listen',inspect_claw:'idle',sit_near:'coil',farewell:'listen',yawn:'roar',scratch_side:'coil',dig_debris:'pounce',listen_wall:'listen',ai_float_food:'listen',ai_shield:'pounce',ai_redirect:'turn',splash_duel:'shake'};
@@ -35,7 +38,7 @@ function group(scene){
 }
 function createOmega(saved){
  const state={};let current=null,beat=null,events=[],motion=true,pendingStill=false,history=[],families=[],visits={},typesSeen={},completions={},groupVisits={};
- let trajectory=null,routeLength=0,performDuration=0,manualSerial=0,stillSerial=-1,eyeClock=null;
+ let trajectory=null,routeLength=0,performDuration=0,manualSerial=0,stillSerial=-1,eyeClock=null,nativeRun=null,pendingNative=null,departing=false;
  function random(){state.rng=(Math.imul(state.rng,1664525)+1013904223)>>>0;return state.rng/4294967296;}
  function push(event){events.push(event);if(events.length>24)events.shift();}
  function point(raw,fallback,ai=false){const r=Array.isArray(raw)?raw:[];return {x:num(r[0],fallback.x,ai?90:160,ai?710:640),y:num(r[1],fallback.y,338,425)};}
@@ -55,7 +58,7 @@ function createOmega(saved){
   for(const [id,count] of Object.entries(obj(s.completedScenes)).slice(-scenes.length))if(byId.has(id)&&num(count,0,0,1e6)>0)completions[id]=Math.floor(num(count,0,0,1e6));
   for(const [id,count] of Object.entries(obj(s.motionVisits)).slice(-allTypes.length))if(knownTypes.has(id)&&num(count,0,0,1e6)>0)typesSeen[id]=Math.floor(num(count,0,0,1e6));
   for(const id of ['solo','feeding','duel','chase','company'])groupVisits[id]=Math.floor(num(obj(s.groupVisits)[id],0,0,1e6));
-  current=null;beat=null;trajectory=null;routeLength=0;performDuration=0;events=[];manualSerial=0;stillSerial=-1;pendingStill=false;eyeClock=Human.eyes(state.rng^0x32f1,4.7);updateGaze(0);coverage();
+  current=null;beat=null;trajectory=null;routeLength=0;performDuration=0;events=[];manualSerial=0;stillSerial=-1;pendingStill=false;nativeRun=null;pendingNative=null;departing=false;eyeClock=Human.eyes(state.rng^0x32f1,4.7);updateGaze(0);coverage();
  }
  function updateGaze(dt,still=false){
   if(!eyeClock)return;
@@ -81,10 +84,10 @@ function createOmega(saved){
   state.sprite={type:'idle_breathe',phase:'idle',elapsed:0,age:0,duration:3,progress:0,frame:0,frameCount:frameCount('idle_breathe'),loop:true,paired:false,travelFacing:0};
   updateGaze(0);
  }
- function cancel(){current=null;beat=null;trajectory=null;routeLength=0;pendingStill=false;idle();}
+ function cancel(){current=null;beat=null;trajectory=null;routeLength=0;pendingStill=false;nativeRun=null;pendingNative=null;departing=false;state.ai.exiting=false;idle();}
  function weighted(items,weight){let total=0;const ws=items.map(v=>{const w=Math.max(.001,weight(v));total+=w;return w;});let pick=random()*total;for(let i=0;i<items.length;i++){pick-=ws[i];if(pick<=0)return items[i];}return items[items.length-1]||null;}
  function choose(trigger){
-  let pool=scenes.filter(s=>!s.paired||state.ai.present);
+  let pool=scenes.filter(s=>(!s.paired||state.ai.present)&&available(s));
   if(trigger){
    if(trigger==='rest')pool=pool.filter(s=>s.primary==='curl_sleep');
    else if(trigger==='explore'||trigger==='walk')pool=pool.filter(s=>['stalk','climb','sniff'].includes(s.primary)&&!s.paired);
@@ -95,7 +98,7 @@ function createOmega(saved){
    if(trigger==='together')pool=pool.filter(s=>group(s)==='company');
   }else if(state.ai.present){
    const paired=pool.filter(s=>s.paired),solo=pool.filter(s=>!s.paired);
-   pool=random()<.78?paired:solo;
+   pool=nativePairs&&!paired.length?solo:random()<.78?paired:solo;
    if(pool===paired){
     const buckets=[...new Set(pool.map(group))],selected=weighted(buckets,g=>1/(1+groupVisits[g]));
     pool=pool.filter(s=>group(s)===selected);
@@ -122,10 +125,150 @@ function createOmega(saved){
  function setSprite(type,phase,duration,loop=false){
   const prior=state.sprite;state.sprite={type,phase,elapsed:0,age:prior?.type===type?prior.age:0,duration,progress:0,frame:0,frameCount:frameCount(type),loop,paired:pairTypes.has(type)&&state.ai.present,travelFacing:0};
  }
+ function nativeLayout(type,anchor,frame){
+  const layout=window.CityOmegaSpritePlayer?.layout?.(type,{x:anchor.x,y:anchor.y,frame});
+  return layout&&layout.ai&&layout.omega&&(layout.anchor||layout.pairAnchor)?layout:null;
+ }
+ function nativeAnchor(layout){return {...(layout.anchor||layout.pairAnchor)};}
+ function beatAnchor(value){
+  const o=point(value.omega,state),a=point(value.ai,state.ai,true);
+  return {x:(o.x+a.x)/2,y:Math.max(o.y,a.y)};
+ }
+ function nativeRoute(a,points,omega=false){
+  const list=points.filter(p=>Math.hypot(p.x-a.x,p.y-a.y)>.01).map(p=>({...p}));
+  const p=list[0]||{x:a.x,y:a.y};a.tx=p.x;a.ty=p.y;a.moving=list.length>0;
+  if(Math.abs(a.tx-a.x)>.01)a.facing=a.tx<a.x?-1:1;
+  a.velocityX=0;a.velocityY=0;pose(a,a.moving?(omega?'stalk':'walk'):'idle');return list;
+ }
+ function moveNativeRoute(a,points,dt,omega=false){
+  if(!points.length){stop(a);return true;}
+  if(move(a,dt,omega?145:138)){
+   points.shift();const next=points[0];
+   if(next){a.tx=next.x;a.ty=next.y;a.moving=true;if(Math.abs(a.tx-a.x)>.01)a.facing=a.tx<a.x?-1:1;}
+  }
+  pose(a,points.length?(omega?'stalk':'walk'):'idle');return points.length===0;
+ }
+ function alignNative(frame=7){
+  if(!nativeRun)return null;
+  const layout=nativeLayout(nativeRun.type,nativeRun.anchor,frame);if(!layout)return null;
+  for(const [a,key] of [[state,'omega'],[state.ai,'ai']]){a.x=layout[key].x;a.y=layout[key].y;stop(a);pose(a,'idle');}
+  return layout;
+ }
+ function nativeSegments(){
+  const start=beatAnchor(beat),chase=['chase','chase_reverse'].includes(beat.type);
+  if(!chase)return [{type:beat.type,start,end:start,duration:num(beat.duration,3,.5,12),chase:false}];
+  const points=[start,...(Array.isArray(beat.path)?beat.path.slice(0,8).map(beatAnchor):[])],segments=[];let total=0;
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],distance=Math.hypot(b.x-a.x,b.y-a.y);if(distance<.01)continue;
+   const type=Math.abs(b.x-a.x)>.01?(b.x<a.x?'chase':'chase_reverse'):beat.type;
+   segments.push({type,start:a,end:b,distance,chase:true});total+=distance;
+  }
+  if(!segments.length)segments.push({type:beat.type,start,end:start,distance:0,chase:true});
+  for(const segment of segments)segment.duration=.5+Math.max(.7,num(beat.duration,3,.5,12)*(total?segment.distance/total:1),segment.distance/190);
+  return segments;
+ }
+ function beginNativeSegment(segments,index){
+  const segment=segments[index],layout=nativeLayout(segment.type,segment.start,0);
+  if(!layout){push({type:'storyCancelled',kind:'omega',id:current.definition.id,reason:'missing-native-pair'});cancel();return;}
+  const end=nativeLayout(segment.type,segment.end,7),wasSleeping=state.sprite.type==='curl_sleep';
+  nativeRun={segments,index,type:segment.type,anchor:nativeAnchor(layout),start:nativeAnchor(layout),end:nativeAnchor(end||layout),
+   duration:segment.duration,chase:segment.chase,elapsed:0,phase:'approach',routes:{omega:[],ai:[]}};
+  const swapping=(state.x-state.ai.x)*(layout.omega.x-layout.ai.x)<0;
+  const aiPoints=swapping&&Math.abs(state.y-state.ai.y)<45?
+   [{x:state.ai.x,y:338},{x:layout.ai.x,y:338},layout.ai]:[layout.ai];
+  nativeRun.routes.omega=nativeRoute(state,[layout.omega],true);nativeRun.routes.ai=nativeRoute(state.ai,aiPoints);
+  state.story.phase='approach';state.story.elapsed=0;state.story.duration=nativeRun.duration;state.effects=[];state.bubbles=[];
+  setSprite(state.moving?'stalk':'idle_breathe','approach',3,true);
+  if(wasSleeping){nativeRun.phase='wake';nativeRun.wakeTime=0;stop(state);stop(state.ai);setSprite('wake','perform',.8,false);}
+  else if(!nativeRun.routes.omega.length&&!nativeRun.routes.ai.length)enterNativePerform();
+  updateGaze(0);
+ }
+ function beginNativeBeat(){
+  state.story={id:current.definition.id,label:current.definition.label,family:current.definition.family,step:current.index,total:current.definition.steps.length,
+   phase:'approach',elapsed:0,duration:num(beat.duration,3,.5,12),explicit:current.explicit};
+  state.action=current.definition.id;state.task={action:state.action,explicit:current.explicit};state.effectTime=0;state.effectProgress=0;
+  beginNativeSegment(nativeSegments(),0);
+ }
+ function enterNativePerform(){
+  if(!nativeRun)return;
+  stop(state);stop(state.ai);nativeRun.phase='perform';nativeRun.elapsed=0;
+  state.story.phase='perform';state.story.elapsed=0;state.story.duration=nativeRun.duration;
+  pose(state,poseFor[nativeRun.type]||'idle');pose(state.ai,aiPoseFor[nativeRun.type]||'idle');facePair();
+  setSprite(nativeRun.type,'perform',nativeRun.duration,false);state.sprite.anchorX=nativeRun.anchor.x;state.sprite.anchorY=nativeRun.anchor.y;
+  // Complete new drawings include the physical action and its effects.
+  state.effects=[];
+  const b=obj(beat.bubble);state.bubbles=typeof b.text==='string'&&['ai','omega'].includes(b.who)?[{who:b.who,text:b.text.slice(0,100)}]:[];
+  typesSeen[nativeRun.type]=Math.min(1e6,(typesSeen[nativeRun.type]||0)+1);coverage();updateGaze(0);
+ }
+ function beginNativeRelease(request){
+  if(!nativeRun)return false;
+  if(request)pendingNative=request;
+  if(nativeRun.phase==='release')return true;
+  if(nativeRun.phase!=='perform')return false;
+  const frame=Math.floor(num(state.sprite.frame,0,0,7));
+  nativeRun.phase='release';nativeRun.elapsed=0;nativeRun.releaseFrames=Array.from({length:8-frame},(_,i)=>frame+i);
+  nativeRun.releaseDuration=Math.max(.32,nativeRun.releaseFrames.length*.14);
+  stop(state);stop(state.ai);state.story.phase='release';state.story.elapsed=0;state.story.duration=nativeRun.releaseDuration;
+  state.sprite.phase='release';state.sprite.elapsed=0;state.sprite.progress=0;state.sprite.duration=nativeRun.releaseDuration;state.sprite.loop=false;
+  return true;
+ }
+ function beginDeparture(){
+  cancel();departing=true;state.ai.exiting=true;state.ai.tx=850;state.ai.ty=402;state.ai.moving=true;state.ai.facing=1;pose(state.ai,'walk');
+  state.story={id:'omega-departure',label:'아이 돌려보내기',family:'departure',step:0,total:1,phase:'departure',elapsed:0,duration:5,explicit:true};
+  state.action='omega-departure';state.task={action:state.action,explicit:true};updateGaze(0);
+ }
+ function finishNativeRelease(){
+  const completed=nativeRun;alignNative(7);const request=pendingNative;pendingNative=null;
+  if(request){
+   nativeRun=null;
+   if(request.kind==='dismiss'){beginDeparture();return;}
+   if(request.kind==='cancel'){cancel();return;}
+   if(!start(request.definition,request.explicit,true))cancel();return;
+  }
+  if(completed.index+1<completed.segments.length){beginNativeSegment(completed.segments,completed.index+1);return;}
+  if(!completed.chase&&Array.isArray(beat.path)&&beat.path.length){
+   const last=beat.path[beat.path.length-1];completed.phase='depart';completed.elapsed=0;
+   completed.routes.omega=nativeRoute(state,[point(last.omega,state)],true);completed.routes.ai=nativeRoute(state.ai,[point(last.ai,state.ai,true)]);
+   state.story.phase='approach';state.story.elapsed=0;setSprite(state.moving?'stalk':'idle_breathe','approach',3,true);
+   if(completed.routes.omega.length||completed.routes.ai.length)return;
+  }
+  nativeRun=null;beginBeat(current.index+1);
+ }
+ function tickNative(dt){
+  const n=nativeRun;if(!n)return;
+  n.elapsed+=dt;state.story.elapsed=n.elapsed;
+  if(n.phase==='wake'){
+   n.wakeTime+=dt;state.sprite.frame=Math.min(3,Math.floor(n.wakeTime/.8*4));
+   if(n.wakeTime>=.8){n.phase='approach';n.elapsed=0;for(const [a,key] of [[state,'omega'],[state.ai,'ai']]){const p=n.routes[key][0];if(p){a.tx=p.x;a.ty=p.y;a.moving=true;}}setSprite(state.moving?'stalk':'idle_breathe','approach',3,true);}
+  }else if(n.phase==='approach'||n.phase==='depart'){
+   const o=moveNativeRoute(state,n.routes.omega,dt,true),a=moveNativeRoute(state.ai,n.routes.ai,dt);
+   state.sprite.type=o?'idle_breathe':'stalk';state.sprite.frameCount=frameCount(state.sprite.type);state.sprite.age+=dt;
+   state.sprite.frame=Math.floor(state.sprite.age*state.sprite.frameCount*1.25)%state.sprite.frameCount;state.ai.frame=Math.floor(state.ai.poseTime*6)%4;
+   if(o&&a){if(n.phase==='depart'){nativeRun=null;beginBeat(current.index+1);}else enterNativePerform();}
+  }else if(n.phase==='release'){
+   const progress=clamp(n.elapsed/n.releaseDuration,0,1);state.sprite.elapsed=n.elapsed;state.sprite.progress=progress;
+   state.sprite.frame=n.releaseFrames[Math.min(n.releaseFrames.length-1,Math.floor(progress*n.releaseFrames.length))];
+   if(progress>=1)finishNativeRelease();
+  }else{
+   const progress=clamp(n.elapsed/n.duration,0,1);state.sprite.elapsed=n.elapsed;state.sprite.age+=dt;state.sprite.progress=progress;
+   if(n.chase){
+    state.sprite.frame=n.elapsed<.5?Math.min(1,Math.floor(n.elapsed/.25)):2+Math.floor((n.elapsed-.5)*5)%4;
+    const travel=clamp((n.elapsed-.5)/Math.max(.1,n.duration-.5),0,1);
+    const x=n.start.x+(n.end.x-n.start.x)*travel,y=n.start.y+(n.end.y-n.start.y)*travel;
+    const dx=x-n.anchor.x,dy=y-n.anchor.y;n.anchor={x,y};
+    for(const a of [state,state.ai]){a.x+=dx;a.y+=dy;a.tx=a.x;a.ty=a.y;a.velocityX=dt?dx/dt:0;a.velocityY=dt?dy/dt:0;a.moving=false;}
+    state.sprite.anchorX=x;state.sprite.anchorY=y;state.sprite.travelFacing=n.type==='chase'?-1:1;
+   }else state.sprite.frame=Math.min(6,Math.floor(progress*7));
+   state.effectTime=n.elapsed;state.effectProgress=progress;
+   if(progress>=1){if(n.chase)state.sprite.frame=6;beginNativeRelease();}
+  }
+  state.frame=state.sprite.frame;updateGaze(dt);
+ }
  function beginBeat(index){
   if(!current)return;
   if(index>=current.definition.steps.length){finish();return;}
   beat=current.definition.steps[index];current.index=index;current.elapsed=0;current.approach=0;current.release=0;
+  if(nativePairs&&pairTypes.has(beat.type)){beginNativeBeat();return;}
   const dest=point(beat.omega,state),aiDest=point(beat.ai,state.ai,true);
   state.tx=dest.x;state.ty=dest.y;state.ai.tx=aiDest.x;state.ai.ty=aiDest.y;
   state.moving=Math.hypot(state.tx-state.x,state.ty-state.y)>.01;state.ai.moving=state.ai.present&&Math.hypot(state.ai.tx-state.ai.x,state.ai.ty-state.ai.y)>.01;
@@ -169,8 +312,11 @@ function createOmega(saved){
   apply(state,'omega');if(state.ai.present)apply(state.ai,'ai');
   state.sprite.travelFacing=Math.abs(state.velocityX)>.5?(state.velocityX<0?-1:1):0;
  }
- function start(definition,explicit){
-  if(!definition||definition.paired&&!state.ai.present)return false;
+ function start(definition,explicit,skipNative=false){
+  if(!definition||definition.paired&&!state.ai.present||!available(definition))return false;
+  if(nativePairs&&motion&&!skipNative&&nativeRun&&['perform','release'].includes(nativeRun.phase)){
+   beginNativeRelease({kind:'scene',definition,explicit:explicit===true});return true;
+  }
   cancel();current={definition,index:0,elapsed:0,approach:0,release:0,explicit:explicit===true};
   if(byId.has(definition.id)){
    history.push(definition.id);history=history.slice(-RECENT);families.push(definition.family);families=families.slice(-FAMILIES);
@@ -187,6 +333,15 @@ function createOmega(saved){
   if(!current||!pendingStill||stillSerial===manualSerial)return;
   stillSerial=manualSerial;pendingStill=false;
   const focus=Math.floor(num(current.focus,num(current.definition.focus,0),0,current.definition.steps.length-1));
+  if(nativePairs&&pairTypes.has(current.definition.steps[focus].type)){
+   beginBeat(focus);if(!nativeRun)return;
+   const layout=nativeLayout(nativeRun.type,nativeRun.anchor,4);if(!layout)return;
+   state.x=layout.omega.x;state.y=layout.omega.y;state.ai.x=layout.ai.x;state.ai.y=layout.ai.y;
+   enterNativePerform();nativeRun.start={...nativeRun.anchor};nativeRun.end={...nativeRun.anchor};
+   nativeRun.elapsed=nativeRun.chase?.9:nativeRun.duration*4.1/7;
+   state.story.elapsed=nativeRun.elapsed;state.sprite.elapsed=nativeRun.elapsed;state.sprite.progress=nativeRun.elapsed/nativeRun.duration;state.sprite.frame=4;
+   state.frame=4;state.ai.frame=4;updateGaze(0,true);return;
+  }
   beat=current.definition.steps[focus];current.index=focus;
   const dest=point(beat.omega,state),aiDest=point(beat.ai,state.ai,true);state.x=dest.x;state.y=dest.y;state.ai.x=aiDest.x;state.ai.y=aiDest.y;
   stop(state);stop(state.ai);
@@ -204,6 +359,11 @@ function createOmega(saved){
   state.autoIn=next?1.2:2.2;updateGaze(0,!next||!motion);push({type:'aiPresence',present:next});return true;
  }
  function summonAi(present=true){
+  if(nativePairs&&motion&&present===false&&state.ai.present){
+   if(departing||pendingNative?.kind==='dismiss')return {accepted:true,present:true,changed:false,pending:true};
+   if(!beginNativeRelease({kind:'dismiss'}))beginDeparture();
+   state.lastInput=state.time;manualSerial++;pendingStill=false;return {accepted:true,present:true,changed:true,pending:true};
+  }
   const changed=activateAi(present,true);state.lastInput=state.time;
   if(changed){manualSerial++;pendingStill=!!current;if(!motion)stillFrame();}
   return {accepted:true,present:state.ai.present,changed};
@@ -214,26 +374,33 @@ function createOmega(saved){
   action=aliases[action]||action;
   if(action==='summon'||action==='dismiss')return {...summonAi(action==='summon'),action};
   let selected=byId.get(action)||null;
+  if(selected&&!available(selected))return {accepted:false,action:null};
   const needsAi=selected?.paired||['feed','attack','chase','together'].includes(action)||pairTypes.has(action);
+  if(nativePairs&&needsAi&&!selected&&!scenes.some(s=>s.paired&&available(s)&&(s.primary===action||s.triggers.includes(action))))return {accepted:false,action:null};
   if(needsAi&&!state.ai.present)activateAi(true,false);
   if(!selected)selected=choose(action==='random'?null:action);
   if(!selected)return {accepted:false,action:null};
   if(!start(selected,true))return {accepted:false,action:null};
   const requestedFocus={feed:b=>/^feed_/.test(b.type)||b.type==='ai_float_food',attack:b=>['ai_push','ai_burst','ai_redirect'].includes(b.type),chase:b=>b.type==='chase'||b.type==='chase_reverse'}[action];
-  if(requestedFocus)current.focus=Math.max(0,selected.steps.findIndex(requestedFocus));
-  state.lastInput=state.time;manualSerial++;pendingStill=true;if(!motion)stillFrame();
+  if(requestedFocus&&!pendingNative)current.focus=Math.max(0,selected.steps.findIndex(requestedFocus));
+  state.lastInput=state.time;manualSerial++;pendingStill=!pendingNative;if(!motion)stillFrame();
   return {accepted:true,action:selected.id,requested:action,paired:selected.paired};
  }
  function moveTo(x,y){
   if(!Number.isFinite(x)||!Number.isFinite(y))return false;
   const dest=point([x,y],state),definition={id:'manual_walk',label:'통로를 따라 이동',family:'patrol',primary:'stalk',paired:false,focus:0,steps:[{type:'stalk',omega:[dest.x,dest.y],duration:.55,loop:true}]};
-  start(definition,true);state.lastInput=state.time;manualSerial++;pendingStill=true;if(!motion)stillFrame();return true;
+  start(definition,true);state.lastInput=state.time;manualSerial++;pendingStill=!pendingNative;if(!motion)stillFrame();return true;
  }
  function tick(dt,care,options={}){
   const opts=obj(options);motion=opts.motion!==false;
   if(!motion){if(pendingStill)stillFrame();return state;}
   pendingStill=false;const elapsed=num(dt,0,0,MAX_DT);if(!elapsed)return state;
   state.time=Math.min(1e9,state.time+elapsed);state.poseTime+=elapsed;if(state.ai.present)state.ai.poseTime+=elapsed;
+  if(nativePairs&&departing){
+   state.story.elapsed+=elapsed;const arrived=move(state.ai,elapsed,138);state.ai.frame=Math.floor(state.ai.poseTime*6)%4;
+   if(arrived){cancel();state.ai.present=false;state.autoIn=2.2;push({type:'aiPresence',present:false});}
+   updateGaze(elapsed);return state;
+  }
   if(!current){
    const count=frameCount(state.sprite.type);state.sprite.frameCount=count;state.sprite.elapsed+=elapsed;state.sprite.age+=elapsed;state.sprite.progress=state.sprite.elapsed%3/3;state.sprite.frame=Math.floor(state.sprite.age*count*.5)%count;state.frame=state.sprite.frame;
    if(state.auto){state.autoIn-=elapsed;if(state.autoIn<=0){const next=choose();if(next)start(next,false);else state.autoIn=3;}}
@@ -241,6 +408,7 @@ function createOmega(saved){
    return state;
   }
   if(current.definition.paired&&!state.ai.present){cancel();return state;}
+  if(nativePairs&&nativeRun){tickNative(elapsed);return state;}
   const phase=state.story.phase;
   if(phase==='approach'){
    current.approach+=elapsed;const arrived=move(state,elapsed,145),aiArrived=!state.ai.present||move(state.ai,elapsed,138);
@@ -265,15 +433,20 @@ function createOmega(saved){
  }
  function hit(x,y){
   if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>W||y<0||y>H)return null;
-  const actors=[{a:state,half:165,height:245,type:'actor',id:'omega',action:'random'}];
-  if(state.ai.present)actors.push({a:state.ai,half:30,height:116,type:'npc',id:'ai',action:'together'});
-  actors.sort((a,b)=>b.a.y-a.a.y||(a.id==='ai'?-1:1));
-  for(const item of actors)if(x>=item.a.x-item.half&&x<=item.a.x+item.half&&y>=item.a.y-item.height&&y<=item.a.y+9)return {type:item.type,id:item.id,action:item.action};
+  const drawn=nativePairs&&state.sprite.paired?window.CityOmegaSpritePlayer?.actorBounds?.(state):null;
+  if(drawn?.omega&&drawn?.ai){
+   for(const id of ['ai','omega']){const b=drawn[id];if(x>=b.x&&x<=b.x+b.width&&y>=b.y&&y<=b.y+b.height)return {type:id==='ai'?'npc':'actor',id,action:id==='ai'?'together':'random'};}
+  }else{
+   const actors=[{a:state,half:165,height:245,type:'actor',id:'omega',action:'random'}];
+   if(state.ai.present)actors.push({a:state.ai,half:30,height:116,type:'npc',id:'ai',action:'together'});
+   actors.sort((a,b)=>b.a.y-a.a.y||(a.id==='ai'?-1:1));
+   for(const item of actors)if(x>=item.a.x-item.half&&x<=item.a.x+item.half&&y>=item.a.y-item.height&&y<=item.a.y+9)return {type:item.type,id:item.id,action:item.action};
+  }
   for(const area of hotspots){const r=area.rect;if(x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3])return {type:'hotspot',id:area.id,action:area.id==='feeding'&&!state.ai.present?'eat':area.action};}
   return null;
  }
  function tap(x,y){return hit(x,y);}
- function setAuto(enabled){state.auto=enabled===true;if(!state.auto&&current&&!current.explicit)cancel();state.autoIn=Math.max(1.5,state.autoIn);return state.auto;}
+ function setAuto(enabled){state.auto=enabled===true;if(!state.auto&&current&&!current.explicit&&!pendingNative?.explicit){if(!nativePairs||!motion||!beginNativeRelease({kind:'cancel'}))cancel();}state.autoIn=Math.max(1.5,state.autoIn);return state.auto;}
  function cancelGame(){const had=state.game!==null;state.game=null;return had;}
  function drain(){const batch=events;events=[];return batch;}
  function snapshot(){return {version:VERSION,kind:'omega',x:state.x,y:state.y,facing:state.facing,time:state.time,rng:state.rng,ai:{present:state.ai.present,x:state.ai.x,y:state.ai.y,facing:state.ai.facing},
