@@ -158,8 +158,9 @@ function wardMotion(b,s,t,f){
  });
  const drip=t*.6%1;if(drip<.85)b.r(189,97+Math.floor(drip*20),1,2,'#8eaebc');
 }
-const wardGestures=Object.freeze(['nod','shake','sway','hop','lean','bow','shiver','doze','tap','peek','reach','rock','stretch']);
-const wardEffects=Object.freeze(['steam','cake','crumbs','tea','pour','blanket','pillow','sparkles','stars','paper','crane','plane','chart','pen','book','page','ribbon','comb','pulse','thermometer','stethoscope','flowers','water','music','notes','curtain','sunbeam','moon','zzz','question','exclaim','leaf','bubble','ball','blocks','cards','gift','clock','phone','photo','clean','dust','footsteps','rain']);
+const wardGestures=Object.freeze(['nod','shake','sway','hop','lean','bow','shiver','doze','tap','peek','reach','rock','stretch','nuzzle','cuddle','squeeze','pat','rub','brush','wipe','check','draw','press','wrap','offer','catch','toss','clap','shrug','sigh','giggle','yawn','tiptoe','kick','swing']);
+const wardEffects=Object.freeze(['steam','cake','crumbs','tea','pour','blanket','pillow','sparkles','stars','paper','crane','plane','chart','pen','book','page','ribbon','comb','pulse','thermometer','stethoscope','flowers','water','music','notes','curtain','sunbeam','moon','zzz','question','exclaim','leaf','bubble','ball','blocks','cards','gift','clock','phone','photo','clean','dust','footsteps','rain','syringe','vial','cotton','bandage_strip','tourniquet','medical_tray','gloves','antiseptic','swab','plaster','gauze','sticker','water_glass','napkin','tissue','spoon','fork','strawberry','cookie','soup','toothbrush','towel','slippers','mirror','hairclip','bookmark','puzzle','dice','chess','snowglobe','lantern','umbrella']);
+const wardContacts=Object.freeze(['hug','side_hug','back_hug','hand_hold','pinky','wrist','support','head_pat','hair_tuck','cheek_touch','shoulder_lean','arm_link','high_five','hand_warm','blood_draw','bandage','forehead_check','stethoscope','dance_pair','thumb_rub','palm_trace','two_hand_hold','shoulder_pat','coat_tug','sleeve_tug','blanket_tuck','pillow_adjust','hair_brush','face_wipe','button_fix','stretch_together','balance_support']);
 const wardAliases={
  one:{listen:'idle',write:'paper',offer:'cake',check:'wave',reach:'stretch',adjust:'wave',carry:'paper',turn:'idle',peek:'blink',doze:'sit',lean:'sit',comb:'wave'},
  eddie:{stretch:'adjust',drink:'carry',sleep:'listen',wave:'offer',paper:'write',cake:'offer',float:'reach',dance:'turn',doze:'listen',lean:'sit'}
@@ -182,6 +183,27 @@ function gestureOffset(w,t){
   case 'reach':angle=dir*.018*envelope;x=dir*(2+Math.sin(phase*2));break;
   case 'rock':x=slow*2.5;angle=slow*.013;break;
   case 'stretch':y=-3*(.5+.5*slow);headY=-2*(.5+.5*slow);break;
+  case 'nuzzle':headX=dir*(3+slow*2);headY=2+beat;angle=dir*.016;break;
+  case 'cuddle':angle=dir*.02;headX=dir*2;headY=2;break;
+  case 'squeeze':x=dir*Math.max(0,beat)*2;headY=Math.max(0,beat);break;
+  case 'pat':headY=Math.max(0,Math.sin(phase*5))*2;break;
+  case 'rub':x=Math.sin(phase*3)*1.2;break;
+  case 'brush':angle=dir*.014;headY=Math.sin(phase*2)*1.3;break;
+  case 'wipe':headX=Math.sin(phase*3)*1.5;break;
+  case 'check':angle=dir*.012;headY=2;break;
+  case 'draw':case 'press':headY=2;angle=dir*.009;break;
+  case 'wrap':x=Math.sin(phase*2)*.7;headY=1;break;
+  case 'offer':angle=dir*.014*envelope;headX=dir*1;break;
+  case 'catch':y=-Math.max(0,Math.sin(phase*3))*2;headY=-2;break;
+  case 'toss':y=-Math.max(0,Math.sin(phase*2.5))*3;angle=-dir*.01*slow;break;
+  case 'clap':y=-Math.abs(Math.sin(phase*4))*1.5;headY=Math.sin(phase*4);break;
+  case 'shrug':y=-2*(.5+.5*slow);headX=-dir*2;break;
+  case 'sigh':headY=3*smooth((phase%3)/3);angle=dir*.008;break;
+  case 'giggle':headY=Math.abs(Math.sin(phase*8))*2;headX=Math.sin(phase*7);break;
+  case 'yawn':headY=-3*Math.sin(Math.min(1,phase/2)*Math.PI);angle=-dir*.012;break;
+  case 'tiptoe':y=-5*(.5+.5*slow);headY=-1;break;
+  case 'kick':angle=-dir*.018*Math.sin(phase*3);break;
+  case 'swing':x=slow*3;angle=slow*.018;break;
  }
  return {x:Math.round(x),y:Math.round(y),angle,headX:Math.round(headX),headY:Math.round(headY)};
 }
@@ -215,6 +237,12 @@ function wardDaylight(ctx,w,t){
  b.r(323,101,11,9,'#c8b6ae');b.r(321,100,15,3,'#decfc6');b.line(328,100,328,88,'#829689');
  b.p([[328,94],[321,86],[319,87],[320,93],[328,97]],'#a2b5a5');b.p([[328,91],[333,84],[336,85],[335,90],[328,95]],'#88a394');
  b.frame(349,99,19,11,'#e4e9ef','#9cabb9','#ffffff');b.r(352,102,5,5,'#8396a6');b.r(359,102,6,2,'#f8fafc');b.r(359,105,2,2,'#8495a5');b.line(362,99,366,91,'#9aabba');
+ // A small rolling supply cart leaves the clinical interaction reachable beside both companions.
+ // Its tray hotspot is native [686,344,70,40].
+ b.frame(343,178,35,5,'#f7fafb','#a6b6c1','#ffffff');b.r(346,183,2,20,'#a5b5c0');b.r(373,183,2,20,'#a5b5c0');
+ b.frame(343,194,35,4,'#edf1f4','#a6b6c1');b.r(344,203,6,3,'#8193a2');b.r(371,203,6,3,'#8193a2');
+ for(let i=0;i<3;i++){b.frame(347+i*5,171,4,8,'#eaf3f6','#b4c4cd');b.r(347+i*5,169,4,3,i===1?'#b69aae':'#a6bdc9');}
+ b.r(364,175,9,3,'#fbfbf7');b.r(366,172,4,4,'#e4ebec');b.r(350,189,18,3,'#e5eaf0');
 }
 function sparkle(b,x,y,color,size=3){b.r(x,y-size,1,size*2+1,color);b.r(x-size,y,size*2+1,1,color);}
 function cake(b,x,y,amount=1){
@@ -508,6 +536,251 @@ function drawWardActor(ctx,kind,s,t,w){
   }
  }
 }
+function contactRig(w,t){
+ const c=w.contact;if(!c||!wardContacts.includes(c.type))return null;
+ const p=clamp(finite(c.progress,w.effectProgress),0,1),age=finite(c.age,finite(c.elapsed,w.effectTime)),phase=c.phase||'hold';
+ const envelope=clamp(finite(c.envelope,phase==='release'?1-smooth(p):phase==='reach'?smooth(p):1),0,1),strength=clamp(finite(c.strength,1),0,1);
+ const d=finite(w.eddie?.x,490)>=finite(w.x,350)?1:-1,sway=Math.sin(age*1.7)*strength,beat=Math.sin(age*4)*strength,variant=Math.floor(clamp(finite(c.variant,0),0,3)),variation=[0,-7,6,-12][variant];
+ const medical=['blood_draw','bandage','wrist','support','forehead_check','stethoscope'].includes(c.type);
+ const actors={};
+ for(const [id,kind,a] of [['ai','one',w],['eddie','eddie',w.eddie||{}]]){
+  const q=wardPlacement(kind,{resting:false},{...a,pose:'idle'},t),g=gestureOffset(a,t);
+  const r={id,kind,x:q.x+g.x,y:q.groundY+g.y,facing:a.facing===-1?-1:1,sit:a.pose==='sit',walking:a.moving===true||a.pose==='walk',poseTime:finite(a.poseTime,t),headX:g.headX,headY:g.headY,headAngle:0,bodyAngle:g.angle,pose:a.pose,gesture:a.gesture,eyeClosed:a.pose==='blink'||a.gesture==='doze',q};
+  if(medical&&id==='ai'){r.headY+=2;r.bodyAngle=0;}
+  if(r.sit)r.y+=8;
+  actors[id]=r;
+ }
+ const a=actors.ai,e=actors.eddie;
+ if(['hug','side_hug','back_hug','shoulder_lean'].includes(c.type)){
+  a.headX-=d*(variant===2?5:8)*envelope;a.headY+=envelope*(c.type==='shoulder_lean'?24:10+variant*2);a.headAngle=-d*(.035+variant*.006)*envelope;
+  e.headX+=d*4*envelope;e.headAngle=d*.018*envelope;
+  if(phase==='sway'||c.type==='side_hug'){a.x+=sway*2*envelope;e.x+=sway*2*envelope;a.bodyAngle+=sway*.008;e.bodyAngle+=sway*.008;}
+  if(phase==='squeeze'){a.x+=d*(1+beat)*1.5*envelope;e.x-=d*(1+beat)*1.5*envelope;}
+  if(phase==='hold'||phase==='sway')a.eyeClosed=age%8>5.2;
+ }
+ if(c.type==='dance_pair'){a.y-=Math.max(0,beat)*3;e.y-=Math.max(0,-beat)*3;a.bodyAngle+=sway*.02;e.bodyAngle+=sway*.018;}
+ if(c.type==='balance_support'){a.bodyAngle=-d*.045*Math.sin(age*2)*envelope;a.headX-=d*3;}
+ const limbs=[];
+ for(const r of [a,e])for(const side of ['near','far']){
+  const direction=(r.id==='ai'?d:-d)*(side==='near'?1:-1),shoulder={x:r.x+direction*25,y:r.y-(r.id==='ai'?113:131)};
+  const hand={x:shoulder.x+direction*10,y:shoulder.y+66};
+  limbs.push({id:r.id,side,shoulder,hand,elbow:{x:shoulder.x+direction*9,y:shoulder.y+35},front:true,exposed:12,skin:r.id==='ai'?'#f6decc':'#eed6c7',sleeve:r.id==='ai'?'#e9ddd5':'#e8e5e3'});
+ }
+ const arm=(id,side='near')=>limbs.find(l=>l.id===id&&l.side===side);
+ const target=(id,side,x,y,{bend=14,front=true,exposed=12}={})=>{
+  const l=arm(id,side),end={x:l.hand.x+(x-l.hand.x)*envelope,y:l.hand.y+(y-l.hand.y)*envelope};
+  l.hand=end;l.front=front;l.exposed=exposed;l.elbow={x:(l.shoulder.x+end.x)/2,y:(l.shoulder.y+end.y)/2+bend*envelope};return end;
+ };
+ const hx=(a.x+e.x)/2,hy=Math.max(a.y,e.y)-66+variation;
+ let hands={x:hx,y:hy},patient={x:a.x+d*57,y:a.y-87},medicalHand=null;
+ const lead=c.lead==='ai'?a:e,other=c.lead==='ai'?e:a,leadId=lead.id,otherId=other.id,ld=other.x>=lead.x?1:-1;
+ switch(c.type){
+  case 'hug':case 'back_hug':case 'side_hug':{
+   const side=c.type==='side_hug',back=c.type==='back_hug';
+   target('ai','near',e.x+d*(side?7:25),e.y-(side?103:79)+variation*.7,{front:!back,bend:16});
+   target('ai','far',e.x-d*23,e.y-108,{front:false,bend:9});
+   target('eddie','near',a.x-d*30,a.y-(back?77:82)+variation*.7,{front:true,bend:14});
+   target('eddie','far',a.x+d*26,a.y-109,{front:back,bend:5});
+   hands={x:a.x-d*30,y:a.y-82};break;
+  }
+  case 'hand_hold':case 'pinky':case 'thumb_rub':case 'palm_trace':case 'two_hand_hold':case 'hand_warm':{
+   const lift=c.type==='palm_trace'?20:c.type==='two_hand_hold'?12:0,wiggle=c.type==='thumb_rub'?Math.sin(age*4)*2:0;
+   hands={x:hx,y:hy-lift+(c.type==='hand_hold'?sway*2:0)};
+   target('ai','near',hands.x-d*5,hands.y,{bend:12});target('eddie','near',hands.x+d*5,hands.y+wiggle,{bend:15});
+   if(['two_hand_hold','hand_warm','palm_trace'].includes(c.type))target(leadId,'far',hands.x-ld*3,hands.y-10+(c.type==='hand_warm'?Math.sin(age*3)*3:0),{bend:30,exposed:15});
+   break;
+  }
+  case 'wrist':case 'support':case 'blood_draw':case 'bandage':{
+   patient={x:a.x+d*(58+variant*2),y:a.y-91+variation*.35};hands=patient;
+   target('ai','near',patient.x,patient.y,{bend:21,exposed:medical?28:15});
+   target('eddie','near',patient.x-d*5,patient.y+8,{bend:22,exposed:16});
+   const clean=phase==='clean',draw=phase==='draw',wrap=phase==='wrap';
+   const progress=phase==='reach'||phase==='prepare'?smooth(p):1;
+   const mx=patient.x+d*(phase==='insert'?27-12*smooth(p):draw?15:phase==='withdraw'?15+20*smooth(p):20)+(clean?Math.sin(age*6)*7:wrap?Math.cos(age*5)*13:0);
+   const my=patient.y-(phase==='press'?3:phase==='tourniquet'?6:phase==='wrap'?0:13)+(clean?Math.cos(age*6)*2:wrap?Math.sin(age*5)*5:0);
+   medicalHand=target('eddie','far',e.x+(mx-e.x)*progress,my,{bend:23,exposed:13});
+   break;
+  }
+  case 'head_pat':case 'hair_tuck':case 'hair_brush':case 'cheek_touch':case 'face_wipe':case 'forehead_check':{
+   const y=other.y-(c.type==='head_pat'?215:c.type==='forehead_check'?199:c.type==='hair_tuck'?184:c.type==='hair_brush'?170:177),x=other.x-ld*(c.type==='cheek_touch'?17:25);
+   if(c.type==='head_pat'){other.headY+=8*envelope;other.headAngle=-ld*.022;}
+   const yy=y+(c.type==='head_pat'?Math.max(0,Math.sin(age*4))*5:c.type==='hair_brush'?Math.sin(age*2)*23:c.type==='face_wipe'?Math.sin(age*5)*5:0);
+   const xx=x+(c.type==='hair_tuck'?Math.sin(age*2)*4:0);hands=target(leadId,'near',xx,yy,{bend:-10,exposed:16});
+   if(c.type==='forehead_check')target(leadId,'far',other.x+ld*15,other.y-139,{bend:7});
+   break;
+  }
+  case 'shoulder_lean':case 'shoulder_pat':{
+   hands=target(leadId,'near',other.x-ld*24,other.y-112+(c.type==='shoulder_pat'?Math.sin(age*4)*3:0),{bend:3});
+   if(c.type==='shoulder_lean'){target(otherId,'near',lead.x+ld*8,lead.y-76,{bend:18});other.headY+=12;other.eyeClosed=age%7>3;}
+   break;
+  }
+  case 'arm_link':{
+   hands={x:hx,y:hy-12};target('ai','near',hx+d*13,hy-21,{bend:23});target('eddie','near',hx-d*8,hy-7,{bend:8});break;
+  }
+  case 'high_five':{
+   const yy=Math.min(a.y,e.y)-175+Math.sin(p*Math.PI)*5;hands={x:hx,y:yy};target('ai','near',hx-d*4,yy,{bend:-7,exposed:16});target('eddie','near',hx+d*4,yy,{bend:-8,exposed:16});break;
+  }
+  case 'coat_tug':case 'sleeve_tug':case 'button_fix':{
+   const x=other.x-ld*(c.type==='button_fix'?0:33),y=other.y-(c.type==='coat_tug'?60:c.type==='sleeve_tug'?87:114);
+   hands=target(leadId,'near',x-ld*(phase==='hold'?Math.sin(age*4)*3:0),y,{bend:14});
+   if(c.type==='button_fix')target(leadId,'far',x+ld*12,y+4,{bend:24});break;
+  }
+  case 'blanket_tuck':case 'pillow_adjust':{
+   const yy=other.y-(c.type==='pillow_adjust'?110:53),spread=c.type==='pillow_adjust'?25:38;
+   hands=target(leadId,'near',other.x-ld*spread,yy+Math.sin(age*3)*3,{bend:15});target(leadId,'far',other.x+ld*spread,yy-2,{bend:22});break;
+  }
+  case 'stethoscope':{
+   hands=target('eddie','near',a.x+d*8,a.y-111,{bend:4,exposed:16});target('ai','near',a.x+d*37,a.y-73,{bend:3});target('eddie','far',e.x-d*12,e.y-173,{bend:-4});break;
+  }
+  case 'dance_pair':{
+   hands={x:hx,y:Math.min(a.y,e.y)-125+sway*12};target('ai','near',hands.x-d*4,hands.y,{bend:-5});target('eddie','near',hands.x+d*4,hands.y,{bend:-7});target('eddie','far',a.x-d*28,a.y-73,{front:false,bend:15});break;
+  }
+  case 'stretch_together':{
+   hands={x:hx,y:Math.min(a.y,e.y)-202+Math.sin(age*1.4)*9};target('ai','near',hx-d*5,hands.y,{bend:-10});target('eddie','near',hx+d*5,hands.y,{bend:-10});
+   target('ai','far',a.x-d*68,a.y-166,{bend:-7});target('eddie','far',e.x+d*70,e.y-181,{bend:-7});break;
+  }
+  case 'balance_support':{
+   hands=target('eddie','near',a.x+d*29,a.y-111,{bend:5});target('eddie','far',a.x+d*8,a.y-68,{bend:25});target('ai','near',e.x-d*24,e.y-120,{bend:-5});break;
+  }
+ }
+ const joining=['hand_hold','pinky','thumb_rub','palm_trace','two_hand_hold','hand_warm','dance_pair','high_five','stretch_together'].includes(c.type);
+ const ah=arm('ai').hand,eh=arm('eddie').hand,handGap=Math.hypot(ah.x-eh.x,ah.y-eh.y);
+ if(joining)hands={x:(ah.x+eh.x)/2,y:(ah.y+eh.y)/2};
+ if(['blood_draw','bandage','wrist','support'].includes(c.type)){patient={...ah};hands={...ah};}
+ return {contact:c,type:c.type,phase,p,age,envelope,variant,actors,limbs,hands,handGap,patient,medicalHand,medical};
+}
+function rigSegment(b,from,to,size,color,outline='#504946'){
+ const dx=to.x-from.x,dy=to.y-from.y,len=Math.max(1,Math.hypot(dx,dy)),px=-dy/len,py=dx/len;
+ const polygon=thick=>[[from.x+px*thick,from.y+py*thick],[to.x+px*thick,to.y+py*thick],[to.x-px*thick,to.y-py*thick],[from.x-px*thick,from.y-py*thick]];
+ b.p(polygon(size/2+2),outline);b.p(polygon(size/2),color);
+}
+function drawRigLimb(ctx,l){
+ const b=brush(ctx),s=l.shoulder,e=l.elbow,h=l.hand,ai=l.id==='ai',width=ai?23:19;
+ const dx=h.x-e.x,dy=h.y-e.y,len=Math.max(1,Math.hypot(dx,dy)),cuff={x:h.x-dx/len*l.exposed,y:h.y-dy/len*l.exposed};
+ rigSegment(b,s,e,width,l.sleeve);b.r(e.x-width/2,e.y-width/2,width,width,l.sleeve);
+ rigSegment(b,e,cuff,width-2,l.sleeve);rigSegment(b,cuff,h,9,l.skin);
+ const px=-dy/len,py=dx/len;b.line(cuff.x-px*(width/2-1),cuff.y-py*(width/2-1),cuff.x+px*(width/2-1),cuff.y+py*(width/2-1),'#a89d98',2);
+ b.p([[h.x-6,h.y-5],[h.x+4,h.y-5],[h.x+7,h.y-1],[h.x+6,h.y+5],[h.x-3,h.y+6],[h.x-7,h.y+2]],'#66534b');
+ b.p([[h.x-4,h.y-3],[h.x+3,h.y-3],[h.x+5,h.y],[h.x+4,h.y+3],[h.x-3,h.y+4],[h.x-5,h.y+1]],l.skin);
+ b.line(e.x-2,e.y-4,cuff.x-2,cuff.y-4,ai?'#f3e9e0':'#f7f5f1',2);
+}
+function drawRigActor(ctx,r,rig,t){
+ const a=atlases[r.kind];if(a.status!=='ready')return;
+ const index=r.eyeClosed?(r.kind==='one'?15:10):0,frame=a.frames[index],sc=frame.scale,flip=r.facing===(layouts[r.kind].facings?.[index]||1)?1:-1;
+ const b=brush(ctx).child(r.x,r.y,flip,1,r.bodyAngle),ai=r.kind==='one',ink='#4f4946',white=ai?'#e8dbd2':'#e9e6e3',shadow=ai?'#bcada4':'#b8b1ad';
+ drawShadow(ctx,r.kind,r.x,r.y,r.sit?'sit':'idle',0);
+ if(r.sit&&!(r.x>=65&&r.x<=320&&r.y<370)){const q=brush(ctx);q.frame(r.x-41,r.y-38,82,8,'#eef1f3','#aab7c1');q.r(r.x-33,r.y-30,5,31,'#a9b7c2');q.r(r.x+28,r.y-30,5,31,'#a9b7c2');}
+ if(ai){
+  // Preserve the flowing hair behind the moving shoulders instead of cutting it away with the old sleeves.
+  b.p([[-56,-163],[-25,-143],[-19,-116],[-29,-85],[-23,-43],[-32,-25],[-53,-25],[-64,-39],[-65,-77],[-70,-102],[-65,-139]],ink);
+  b.p([[-54,-160],[-28,-140],[-24,-116],[-35,-85],[-29,-43],[-35,-29],[-51,-29],[-60,-41],[-61,-78],[-65,-102],[-60,-138]],'#e5d7c9');
+  b.p([[-52,-145],[-43,-131],[-48,-104],[-44,-80],[-48,-53],[-40,-30],[-50,-30],[-57,-44],[-56,-82],[-60,-106]],'#bdae9f');
+  b.line(-37,-117,-43,-84,'#f1e7dc',4);b.line(-43,-82,-39,-46,'#f1e7dc',4);
+  b.p(r.sit?[[-25,-121],[24,-121],[29,-95],[25,-77],[42,-57],[37,-39],[-35,-39],[-45,-51],[-30,-78],[-31,-95]]:[[-25,-121],[24,-121],[29,-95],[25,-77],[42,-24],[37,-15],[-40,-15],[-46,-24],[-30,-78],[-31,-95]],ink);
+  b.p(r.sit?[[-22,-118],[21,-118],[25,-95],[21,-77],[37,-56],[33,-43],[-32,-43],[-40,-51],[-26,-78],[-27,-94]]:[[-22,-118],[21,-118],[25,-95],[21,-77],[37,-24],[34,-19],[-37,-19],[-41,-24],[-26,-78],[-27,-94]],white);
+  b.r(-17,-130,32,12,ink);b.r(-13,-129,25,9,'#c3bab7');b.r(-3,-129,5,9,'#f8f1ea');
+  b.p([[-24,-116],[23,-116],[29,-103],[26,-91],[-26,-91],[-30,-102]],shadow);b.p([[-22,-114],[20,-114],[25,-103],[22,-95],[-22,-95],[-26,-102]],'#f2e8e0');
+  b.r(-23,-88,45,5,'#aaa19d');b.r(-3,-82,5,31,'#aca39e');b.r(-10,-73,19,3,'#b8ada7');b.r(-10,-61,19,3,'#b8ada7');
+  if(r.sit){
+   b.line(-32,-52,-5,-46,'#cbbdb4',3);b.line(6,-47,31,-51,'#cbbdb4',3);
+   b.frame(-28,-40,22,37,'#f2d9c6',ink);b.frame(5,-40,22,37,'#f2d9c6',ink);b.r(-25,-35,15,13,'#f7e3d2');b.r(8,-35,15,13,'#f7e3d2');
+   b.frame(-30,-9,25,12,'#f7f0e7',ink);b.frame(5,-9,25,12,'#f7f0e7',ink);b.r(-26,-7,17,4,'#ffffff');b.r(9,-7,17,4,'#ffffff');
+  }else{
+   for(const x of [-27,25])b.r(x,-43,3,22,'#d0c2ba');
+   for(const [i,x] of [-29,2].entries()){const step=r.walking?Math.sin(r.poseTime*9+i*Math.PI):0,lift=Math.max(0,step)*5,dx=step*4;b.frame(x+dx,-16-lift,25,16,'#f2d9c6',ink);b.r(x+dx+1,-3-lift,24,5,'#f5eee6');}
+  }
+ }else{
+  for(const [i,x] of [-31,3].entries()){const step=r.walking?Math.sin(r.poseTime*9+i*Math.PI):0,lift=Math.max(0,step)*6,dx=step*4;b.p([[x,-43],[x+27,-43],[x+27+dx,-lift],[x+dx,-lift]],'#343136');b.r(x+dx-(i?0:3),-5-lift,31,9,'#29282c');}
+  b.p([[-24,-135],[21,-135],[30,-113],[35,-37],[8,-32],[3,-80],[-3,-34],[-36,-38],[-32,-112]],ink);
+  b.p([[-22,-132],[18,-132],[26,-112],[30,-40],[12,-37],[8,-93],[-6,-91],[-8,-37],[-31,-42],[-28,-112]],white);
+  b.p([[-12,-132],[7,-132],[12,-93],[6,-44],[-6,-44],[-13,-92]],'#444147');b.p([[-11,-130],[-1,-125],[-5,-118],[-15,-102],[-22,-127]],'#faf7f2');b.p([[5,-130],[15,-123],[10,-102],[2,-117],[7,-123]],'#c8c1bd');
+  b.line(-16,-103,-19,-48,shadow,2);b.frame(-29,-70,20,16,white,'#a9a09c');b.frame(12,-68,16,14,white,'#a9a09c');
+ }
+ // The source supplies the entire original head. Only its old arm/torso rows are replaced by the articulated rig.
+ ctx.save();ctx.translate(r.x+r.headX,r.y+r.headY);ctx.rotate(r.headAngle);ctx.scale(flip,1);ctx.imageSmoothingEnabled=false;
+ const h=Math.round(frame.h*.50);ctx.drawImage(a.image,frame.x,frame.y,frame.w,h,Math.round(-frame.anchorX*sc),Math.round(-frame.anchorY*sc),Math.round(frame.w*sc),Math.round(h*sc));
+ ctx.restore();
+}
+function drawRigContactDetails(ctx,rig){
+ const b=brush(ctx),h=rig.hands,p=rig.p,age=rig.age,phase=rig.phase,skin='#f4d9c6',ink='#6d5b52',type=rig.type;
+ if(rig.handGap<=18&&['hand_hold','two_hand_hold','hand_warm','thumb_rub','palm_trace','pinky','dance_pair','high_five','stretch_together'].includes(type)){
+  if(type==='pinky'){b.line(h.x-7,h.y+3,h.x-1,h.y+9,ink,3);b.line(h.x-1,h.y+9,h.x+7,h.y+2,skin,3);}
+  else{b.r(h.x-5,h.y-4,10,10,skin);for(let i=0;i<3;i++)b.line(h.x-4+i*3,h.y+2,h.x-2+i*3,h.y+5,'#c29d88');}
+  if(type==='thumb_rub'||type==='hand_warm')b.r(h.x-3+Math.sin(age*4)*3,h.y-5,7,4,'#e9c5ae');
+  if(type==='high_five'&&p<.25)for(let i=0;i<3;i++)b.line(h.x-15+i*15,h.y-16,h.x-20+i*20,h.y-24,'#c5b08e',2);
+ }
+ if(['blood_draw','bandage'].includes(type))drawWardMedical(ctx,rig);
+ if(type==='face_wipe'){b.p([[h.x-10,h.y-7],[h.x+9,h.y-8],[h.x+10,h.y+7],[h.x-8,h.y+9]],'#f8f7f2');b.line(h.x-6,h.y+5,h.x+7,h.y+5,'#d7d7d1');}
+ if(type==='hair_brush'){b.r(h.x-3,h.y-11,7,23,'#b29588');for(let i=0;i<5;i++)b.r(h.x-9,h.y-8+i*4,7,2,'#9a8176');}
+ if(type==='stethoscope'){
+  const e=rig.actors.eddie;b.line(e.x-9,e.y-169,e.x-17,e.y-125,'#687782',3);b.line(e.x-17,e.y-125,h.x,h.y,'#687782',3);ripple(b,h.x,h.y,8,6,'#657a86');b.r(h.x-5,h.y-4,10,8,'#b4c4cc');
+ }
+ if(type==='forehead_check')b.r(h.x-8,h.y-3,16,6,skin);
+}
+function drawWardMedical(ctx,rig){
+ const b=brush(ctx),w=rig.patient,h=rig.medicalHand||{x:w.x+20,y:w.y-13},p=rig.p,phase=rig.phase,ink='#7f919e',blood='#a86170';
+ const covered=['tourniquet','clean','insert','draw','withdraw','press','wrap'].includes(phase);
+ if(covered){b.line(w.x-21,w.y-9,w.x-18,w.y+7,'#b6a2bd',4);b.r(w.x-24,w.y+5,10,4,'#b6a2bd');}
+ if(phase==='prepare'){drawMedicalProp(b,'medical_tray',h.x,h.y+12,p);drawMedicalProp(b,'gloves',h.x-12,h.y-6,p);}
+ if(phase==='clean'){b.r(h.x-7,h.y-4,13,8,'#fbfaf5');b.r(h.x-4,h.y-5,7,10,'#ffffff');}
+ if(['insert','draw','withdraw'].includes(phase)&&Math.hypot(w.x-h.x,w.y-h.y)<48){
+  const angle=Math.atan2(w.y-h.y,w.x-h.x),q=b.child(h.x,h.y,1,1,angle);
+  q.line(0,0,20,0,'#99abb5',2);q.frame(-20,-5,22,10,'#edf4f6',ink);q.r(-18,-3,phase==='draw'?Math.max(1,Math.round(p*17)):phase==='withdraw'?17:1,6,blood);q.r(-23,-8,3,16,'#bdcbd2');q.line(-34+8*p,0,-21,0,ink,3);q.r(-36+8*p,-5,3,10,ink);
+  if(phase==='draw'||phase==='withdraw')drawMedicalProp(b,'vial',h.x+8,h.y+19,phase==='draw'?p:1);
+ }
+ if(phase==='press'){b.r(w.x-6,w.y-5,13,11,'#f8faf7');b.r(w.x-4,w.y-3,9,7,'#ffffff');b.r(h.x-5,h.y-4,11,7,'#efd4c1');}
+ if(phase==='wrap'){
+  const length=10+Math.round(p*22);b.r(w.x-length/2,w.y-6,length,13,'#e1c7b4');b.r(w.x-6,w.y-5,12,11,'#f5eee5');for(let i=0;i<3;i++)b.r(w.x-4+i*4,w.y-1,2,2,'#ded6cc');
+  const tail=Math.max(0,1-p)*18;b.r(w.x+length/2,w.y+5,tail,3,'#f3e8d8');
+ }
+}
+function drawMedicalProp(b,type,x,y,u=0){
+ const ink='#8ea0ad',white='#fbfcfc',blue='#bfced6',skin='#e4ccb9',blood='#a86170';
+ switch(type){
+  case 'syringe':b.line(x+13,y,x+27,y,ink,1);b.frame(x-15,y-5,28,10,'#edf5f7',ink);b.r(x-12,y-3,Math.max(2,Math.round(u*21)),6,blood);b.r(x-18,y-9,3,18,ink);b.line(x-30,y,x-17,y,ink,3);b.r(x-32,y-6,3,12,ink);break;
+  case 'vial':b.frame(x-6,y-16,12,29,'#edf4f6',ink);b.r(x-4,y+9-Math.round(u*19),8,Math.round(u*19)+2,blood);b.r(x-7,y-20,14,6,'#b39caf');b.r(x-5,y-8,10,7,'#fafbfa');b.r(x-2,y-6,4,2,blue);break;
+  case 'cotton':case 'swab':case 'gauze':b.p([[x-10,y-6],[x-4,y-10],[x+8,y-7],[x+12,y+4],[x+6,y+9],[x-8,y+7]],'#d4dfdf');b.p([[x-8,y-5],[x-2,y-8],[x+7,y-5],[x+9,y+3],[x+5,y+7],[x-6,y+5]],white);if(type==='swab')b.line(x+6,y+3,x+28,y+13,blue,3);if(type==='gauze')for(let i=0;i<3;i++)b.line(x-6,y-3+i*4,x+6,y-3+i*4,'#e4e9e6');break;
+  case 'bandage_strip':case 'plaster':b.frame(x-20,y-7,40,14,skin,'#c7a890');b.r(x-7,y-6,14,12,'#f7eee3');for(let i=0;i<3;i++)b.r(x-4+i*4,y-1,2,2,'#d1c9bc');break;
+  case 'tourniquet':b.line(x-24,y-3,x+17,y+3,'#b29cbd',6);b.r(x+10,y-5,9,13,'#917b9e');b.line(x+14,y+5,x+24,y+18,'#b29cbd',4);break;
+  case 'medical_tray':b.frame(x-34,y-6,68,19,'#edf2f4',ink);b.r(x-29,y-3,58,13,'#ffffff');b.r(x-26,y+2,19,5,'#dbe6e8');b.frame(x+8,y-1,15,9,'#ede3ef','#bdabbf');break;
+  case 'gloves':for(const dx of [-10,9]){b.p([[x+dx-7,y-3],[x+dx-7,y-12],[x+dx-4,y-13],[x+dx-2,y-17],[x+dx+2,y-17],[x+dx+6,y-12],[x+dx+7,y+3],[x+dx+3,y+12],[x+dx-5,y+12],[x+dx-10,y+3]],'#d9e6ec');b.line(x+dx-4,y-9,x+dx-3,y+5,'#b0c7d2');}break;
+  case 'antiseptic':b.frame(x-10,y-15,20,29,'#d8e2e7',ink);b.r(x-7,y-21,14,7,'#c0cdd5');b.r(x-5,y-24,15,4,ink);b.r(x-8,y-2,16,11,white);b.r(x-2,y,4,7,'#b1c4cd');break;
+  default:return false;
+ }
+ return true;
+}
+function wardExtraEffect(ctx,w,type,phase,u){
+ const b=brush(ctx),e=w.eddie||{},rig=contactRig(w,finite(w.time)),hand=rig?.hands||{x:(finite(w.x,350)+finite(e.x,490))/2,y:Math.max(finite(w.y,395),finite(e.y,400))-110};
+ const x=hand.x,y=hand.y,ink='#899aa8',white='#f8fafb',blue='#b7cad6',rose='#cda4ae',gold='#d9c18f';
+ // Medical contact phases own these props so that needles, cotton and tape stay attached to the hands.
+ if(rig&&['blood_draw','bandage'].includes(rig.type)&&['syringe','vial','cotton','bandage_strip','tourniquet','medical_tray','gloves','antiseptic','swab','plaster','gauze'].includes(type))return;
+ if(drawMedicalProp(b,type,x,y,u))return;
+ switch(type){
+  case 'sticker':b.frame(x-11,y-11,22,22,'#f6e6b7','#c8b480');sparkle(b,x,y,'#bb9a58',5);break;
+  case 'water_glass':b.frame(x-11,y-15,22,31,'#e9f1f4',ink);b.r(x-8,y+2,16,12,'#b9d6e1');b.r(x-7,y-11,2,22,'#ffffff');break;
+  case 'napkin':case 'tissue':b.p([[x-20,y-12],[x+19,y-15],[x+22,y+13],[x-17,y+16]],white);b.line(x-14,y+9,x+15,y+8,'#d5dfe5');if(type==='napkin')b.line(x-15,y-7,x+15,y-8,'#d5dfe5');break;
+  case 'spoon':case 'fork':b.line(x-9,y+18,x+4,y-5,ink,3);if(type==='spoon'){b.p([[x+1,y-14],[x+8,y-17],[x+13,y-13],[x+10,y-6],[x+3,y-4]],'#bbc8d0');}else{b.line(x+1,y-6,x+12,y-15,ink,3);for(let i=0;i<3;i++)b.line(x+2+i*4,y-10,x+1+i*4,y-19,ink,2);}break;
+  case 'strawberry':b.p([[x-11,y-6],[x-6,y-14],[x+8,y-13],[x+13,y-4],[x+8,y+9],[x,y+15],[x-9,y+5]],'#c88d98');b.p([[x-10,y-13],[x-2,y-9],[x+1,y-17],[x+5,y-10],[x+12,y-13],[x+5,y-5],[x-4,y-5]],'#8fa48f');for(const [dx,dy] of [[-5,-3],[5,1],[-1,7]])b.r(x+dx,y+dy,2,3,'#ead1ae');break;
+  case 'cookie':b.p([[x-12,y-8],[x-5,y-14],[x+8,y-12],[x+14,y-3],[x+10,y+10],[x-1,y+14],[x-12,y+6]],'#d9bb8c');for(const [dx,dy] of [[-5,-5],[5,-3],[-3,6],[6,7]])b.r(x+dx,y+dy,4,3,'#a2836e');break;
+  case 'soup':b.p([[x-24,y-4],[x+24,y-4],[x+17,y+15],[x-17,y+15]],'#e8ecee');b.r(x-22,y-7,44,7,'#d1bca0');b.r(x-28,y-4,56,3,'#c5cfd6');for(let i=0;i<4;i++)b.r(x-12+i*8,y-6,4,2,i%2?'#a8b69a':'#c9a58b');break;
+  case 'toothbrush':b.line(x-18,y+16,x+9,y-11,blue,5);b.r(x+8,y-16,15,7,white);for(let i=0;i<4;i++)b.r(x+10+i*3,y-20,2,5,'#d1dce2');break;
+  case 'towel':b.frame(x-28,y-14,56,29,'#edf1f2','#c2ced6');b.r(x-22,y+6,44,3,blue);for(let i=0;i<6;i++)b.r(x-23+i*9,y+14,3,4,'#d1dbe1');break;
+  case 'slippers':for(const dx of [-16,14]){b.p([[x+dx-10,y-10],[x+dx+7,y-10],[x+dx+11,y+7],[x+dx+7,y+12],[x+dx-9,y+12],[x+dx-12,y+5]],'#bccbd5');b.r(x+dx-7,y-6,13,11,white);}break;
+  case 'mirror':b.frame(x-18,y-22,36,34,'#d9e8ed','#baadbc');b.line(x-13,y+5,x+10,y-15,'#f6fafb',3);b.r(x-4,y+12,8,19,'#baadbc');break;
+  case 'hairclip':b.line(x-16,y+3,x+15,y-4,rose,5);b.line(x-13,y+5,x+14,y-2,'#e5c5ce',2);b.r(x-3,y-8,7,9,gold);break;
+  case 'bookmark':b.p([[x-8,y-23],[x+8,y-23],[x+8,y+22],[x,y+14],[x-8,y+22]],'#b3c9b8');b.line(x-4,y-14,x+4,y-14,'#e7eee5',2);break;
+  case 'puzzle':for(let i=0;i<4;i++){const dx=x-22+(i%2)*23,dy=y-20+Math.floor(i/2)*22;b.frame(dx,dy,21,21,[blue,rose,gold,'#adc3b2'][i],ink);b.r(dx+8,dy-3,7,5,[blue,rose,gold,'#adc3b2'][i]);}break;
+  case 'dice':{const q=b.child(x,y,1,1,Math.sin(phase*2)*.08);q.frame(-14,-14,28,28,white,ink);for(const [dx,dy] of [[-7,-7],[5,-7],[-1,-1],[-7,5],[5,5]])q.r(dx,dy,4,4,'#9eacc0');break;}
+  case 'chess':b.r(x-13,y+10,27,5,'#a8b8c6');b.p([[x-8,y+9],[x-6,y-1],[x-11,y-10],[x-4,y-20],[x+7,y-17],[x+10,y-10],[x+5,y-3],[x+9,y+9]],'#ced9e2');b.r(x+3,y-14,3,3,'#8195a5');break;
+  case 'snowglobe':ripple(b,x,y-5,22,23,blue);b.r(x-19,y+15,38,8,'#b7a7a9');b.p([[x-12,y+11],[x,y-8],[x+12,y+11]],'#b5c5bb');for(let i=0;i<7;i++)b.r(x-14+(i*7)%29,y-21+(phase*9+i*7)%35,2,2,white);break;
+  case 'lantern':b.frame(x-14,y-16,28,34,'#f3e8ca','#b9b19f');b.r(x-3,y-10,6,21,'#dcc68f');b.r(x-17,y-20,34,5,'#a6b3bf');b.r(x-17,y+18,34,5,'#a6b3bf');b.line(x-6,y-20,x-6,y-29,'#a6b3bf',2);b.line(x-6,y-29,x+6,y-29,'#a6b3bf',2);b.line(x+6,y-29,x+6,y-20,'#a6b3bf',2);break;
+  case 'umbrella':b.line(x,y-18,x,y+26,ink,3);b.line(x,y+26,x+8,y+31,ink,3);b.p([[x-33,y-12],[x-20,y-30],[x,y-39],[x+20,y-30],[x+33,y-12]],'#bbcad8');b.line(x,y-39,x-13,y-12,'#90a6ba');b.line(x,y-39,x+13,y-12,'#90a6ba');break;
+ }
+}
+function wardInteractionPoints(w,t=0){
+ const rig=contactRig(w,t);if(rig)return {hug:{x:rig.actors.eddie.x,y:rig.actors.eddie.y-108},hand:{x:rig.hands.x,y:rig.hands.y}};
+ return {hug:{x:finite(w.eddie?.x,535),y:finite(w.eddie?.y,400)-110},hand:{x:finite(w.x,350)+(w.facing===-1?-42:42),y:finite(w.y,395)-105}};
+}
 function wardPairEffects(ctx,w,t){
  const pair=w.pair,e=w.eddie;if(!pair||pair.phase!=='interact'||!e)return;
  if(pair.action==='eddiePaper'){
@@ -657,6 +930,7 @@ function wardStoryEffects(ctx,w,t,foreground=true){
     alpha(ctx,.10+.03*Math.sin(phase),()=>b.p([[85,222],[186,222],[405,464],[260,464]],'#ffedba'));break;
    // Curtains are animated behind the actors using their actual room geometry.
    case 'curtain':break;
+   default:wardExtraEffect(ctx,w,type,phase,u);break;
   }
  }
 }
@@ -667,6 +941,13 @@ function qBook(b,x,y,tilt){
 }
 function actorBounds(kind,worldState,time=0){
  if(kind!=='one')return null;const w=worldState||{},s={resting:w.resting===true},t=Math.max(0,finite(time));
+ const rig=contactRig(w,t);
+ if(rig){
+  const rigBounds=id=>{const a=rig.actors[id],pts=[[a.x-83+a.headX,a.y-(id==='ai'?238:263)+a.headY],[a.x+83+a.headX,a.y+8]];
+   for(const l of rig.limbs.filter(l=>l.id===id))for(const p of [l.shoulder,l.elbow,l.hand]){pts.push([p.x-16,p.y-16],[p.x+16,p.y+16]);}
+   const x=Math.floor(Math.min(...pts.map(p=>p[0]))),y=Math.floor(Math.min(...pts.map(p=>p[1])));return {x,y,width:Math.ceil(Math.max(...pts.map(p=>p[0]))-x),height:Math.ceil(Math.max(...pts.map(p=>p[1]))-y)};
+  };return {one:rigBounds('ai'),eddie:rigBounds('eddie')};
+ }
  const bounds=(q,actor)=>{
   const g=gestureOffset(actor,t),c=Math.cos(g.angle),sn=Math.sin(g.angle);
   const points=[[q.localLeft,q.top],[q.localLeft+q.width,q.top],[q.localLeft,q.top+q.height],[q.localLeft+q.width,q.top+q.height]].map(([x,y])=>[q.x+g.x+x*c-y*sn,q.y+g.y+x*sn+y*c]);
@@ -726,13 +1007,21 @@ function draw(ctx,kind,state,time,feedback,worldState){
  const b=brush(ctx,[2,0,0,2,0,0]);(kind==='omega'?sewerMotion:wardMotion)(b,s,t,f);
  if(kind==='one'){
   const eddie=w.eddie&&typeof w.eddie==='object'?w.eddie:{x:535,y:400,facing:-1,pose:'idle'};
-  const actors=[{kind:'eddie',world:eddie,state:{resting:false}},{kind:'one',world:w,state:s}].sort((a,b)=>finite(a.world.y,400)-finite(b.world.y,400));
-  for(const actor of actors)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);
+  const rig=contactRig(w,t);
+  if(rig){
+   for(const limb of rig.limbs)if(!limb.front)drawRigLimb(ctx,limb);
+   for(const actor of Object.values(rig.actors).sort((a,b)=>a.y-b.y))drawRigActor(ctx,actor,rig,t);
+   for(const limb of rig.limbs)if(limb.front)drawRigLimb(ctx,limb);
+   drawRigContactDetails(ctx,rig);
+  }else{
+   const actors=[{kind:'eddie',world:eddie,state:{resting:false}},{kind:'one',world:w,state:s}].sort((a,b)=>finite(a.world.y,400)-finite(b.world.y,400));
+   for(const actor of actors)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);
+  }
   // Interactive stars and collectibles stay visible in front of both enlarged characters.
   worldObjects(ctx,kind,w,t,false);wardPairEffects(ctx,w,t);wardStoryEffects(ctx,w,t);worldObjects(ctx,kind,w,t,true);
  }else{worldObjects(ctx,kind,w,t,false);drawAtlasActor(ctx,kind,s,t,f,w);worldObjects(ctx,kind,w,t,true);}
  if(kind==='one'&&(s.curtainClosed||s.resting))alpha(ctx,s.resting?.035:.02,()=>{ctx.fillStyle='#738294';ctx.fillRect(0,0,width,height);});
  ctx.restore();
 }
-window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,revision:4};
+window.CityCompanionArt={width,height,draw,load,ready,setAtlasSource,status:atlasStatus,poseNames,actorBounds,wardEffects,wardGestures,wardContacts,wardInteractionPoints,revision:5};
 })();

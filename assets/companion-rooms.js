@@ -1,4 +1,4 @@
-/* CITYNET companion rooms v4: an autonomous ward, with the original sewer and AGI rooms. */
+/* CITYNET companion rooms v5: direct touch interactions in an autonomous ward. */
 (function(){
 'use strict';
 const host=document.getElementById('mewbot-agent'),Care=window.CityCompanionCare,World=window.CityCompanionWorld,Art=window.CityCompanionArt;
@@ -46,12 +46,14 @@ const wardHotspots=[
  ['bed','침대에서 함께 쉬기',60,260,260,100],['window','창가에서 함께 시간 보내기',70,50,280,170],
  ['books','책을 함께 읽기',640,230,110,80],['tea','차와 케이크 나누기',550,265,80,80],
  ['clock','일과에 맞춰 함께하기',410,40,44,44],['plant','화분 돌보기',638,174,40,44],
- ['radio','함께 음악 듣기',690,186,52,40],['desk','에디의 차트를 함께 보기',478,216,80,58]
+ ['radio','함께 음악 듣기',690,186,52,40],['desk','에디의 차트를 함께 보기',478,216,80,58],
+ ['blooddraw','의료용 트레이: 채혈받기',686,344,70,40]
 ];
 function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><h3 class="companion-room-title">아이와 에디의 병실</h3><div class="companion-ward-toolbar"><span class="companion-ward-clock" data-ward-clock></span><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
- '<div class="companion-scene companion-ward-scene" tabindex="0" role="group" aria-label="아이와 에디가 함께 지내는 병실. 두 사람과 가구를 누르면 상호작용합니다. 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
+ '<div class="companion-scene companion-ward-scene" tabindex="0" role="group" aria-label="아이와 에디가 함께 지내는 병실. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다. 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다."><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
  '<div class="companion-ward-objects">'+wardHotspots.map(([id,label,x,y,w,h])=>'<button type="button" class="companion-ward-hotspot" data-ward-trigger="'+id+'" aria-label="'+label+'" style="left:'+x/8+'%;top:'+y/4.64+'%;width:'+w/8+'%;height:'+h/4.64+'%"></button>').join('')+'</div>'+
  '<button type="button" class="companion-ward-actor" data-ward-trigger="ai" aria-label="아이에게 말 걸기"></button><button type="button" class="companion-ward-actor" data-ward-trigger="eddie" aria-label="에디 부르기"></button>'+
+ '<button type="button" class="companion-ward-contact" data-ward-trigger="hug" aria-label="에디와 포옹하기" title="포옹하기"></button><button type="button" class="companion-ward-contact" data-ward-trigger="hand" aria-label="아이와 에디 손잡기" title="손잡기"></button>'+
  '<div class="companion-ward-bubbles" aria-hidden="true"><div class="companion-ward-bubble" data-ward-bubble="ai" hidden></div><div class="companion-ward-bubble" data-ward-bubble="eddie" hidden></div></div>'+
  '<div class="companion-loading" data-room-loading><span>도트를 불러오는 중</span><button type="button" data-room-reload hidden>다시 불러오기</button></div></div>';}
 for(const k of roomKinds){
@@ -71,7 +73,7 @@ for(const k of roomKinds){
  '<details class="companion-collection"><summary>발견한 물건 <span data-room-collection-count>0 / 8</span></summary><div class="companion-collection-grid" data-room-collection></div></details><details class="companion-notes"><summary>최근에 있었던 일</summary><ol></ol></details></div></div>';
  const canvas=p.querySelector('canvas');
  views[k]={canvas,ctx:canvas.getContext('2d',{alpha:false}),scene:p.querySelector('.companion-scene'),caption:p.querySelector('[data-room-caption]'),mood:p.querySelector('[data-room-mood]'),pose:p.querySelector('[data-room-pose]'),npc:p.querySelector('[data-room-npc-status]'),log:p.querySelector('.companion-notes ol'),rest:p.querySelector('.companion-actions [data-room-action="rest"]'),stats:[...p.querySelectorAll('[data-stat]')],auto:p.querySelector('[data-room-auto]'),toast:p.querySelector('[data-room-toast]'),toastUntil:0,loading:p.querySelector('[data-room-loading]'),game:p.querySelector('[data-room-game]'),gameCount:p.querySelector('[data-room-game-count]'),targets:p.querySelector('[data-room-targets]'),targetKey:'',collection:p.querySelector('[data-room-collection]'),collectionKey:'',progressKey:''};
- if(k==='one')Object.assign(views[k],{clock:p.querySelector('[data-ward-clock]'),actors:{ai:p.querySelector('[data-ward-trigger="ai"]'),eddie:p.querySelector('[data-ward-trigger="eddie"]')},bubbles:{ai:p.querySelector('[data-ward-bubble="ai"]'),eddie:p.querySelector('[data-ward-bubble="eddie"]')},bubbleKey:'',clockKey:''});
+ if(k==='one')Object.assign(views[k],{clock:p.querySelector('[data-ward-clock]'),actors:{ai:p.querySelector('[data-ward-trigger="ai"]'),eddie:p.querySelector('[data-ward-trigger="eddie"]')},contacts:{hug:p.querySelector('[data-ward-trigger="hug"]'),hand:p.querySelector('[data-ward-trigger="hand"]')},bubbles:{ai:p.querySelector('[data-ward-bubble="ai"]'),eddie:p.querySelector('[data-ward-bubble="eddie"]')},bubbleKey:'',clockKey:''});
  setLog(k);update(k);
  p.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||!p.contains(button))return;
@@ -157,7 +159,7 @@ function updateWard(){
  const w=worlds.one.state,v=views.one;if(!v)return;
  const routine=w.routine||{},clock=(Number.isFinite(routine.hour)?String(routine.hour).padStart(2,'0')+':'+String(routine.minute||0).padStart(2,'0'):timeLabel(Date.now()))+' · '+(routine.label||'병실의 하루');
  if(v.clockKey!==clock){v.clockKey=clock;v.clock.textContent=clock;v.clock.title='한국 시간 · Asia/Seoul';}
- panels.one.dataset.routine=routine.id||'';panels.one.dataset.story=w.story?.id||'';
+ panels.one.dataset.routine=routine.id||'';panels.one.dataset.story=w.story?.id||'';panels.one.dataset.contact=w.contact?.type||'';panels.one.dataset.contactPhase=w.contact?.phase||'';
  const bounds=Art.actorBounds?.('one',w,w.time)||{},fallback={one:{x:w.x-65,y:w.y-232,width:130,height:232},eddie:{x:(w.eddie?.x||535)-65,y:(w.eddie?.y||400)-256,width:130,height:256}};
  for(const who of ['ai','eddie']){
   const box=bounds[who==='ai'?'one':'eddie']||fallback[who==='ai'?'one':'eddie'],button=v.actors[who];
@@ -165,6 +167,11 @@ function updateWard(){
   const message=(w.bubbles||[]).find(b=>b.who===who),bubble=v.bubbles[who];
   bubble.hidden=!message?.text;
   if(message?.text){if(bubble.textContent!==message.text)bubble.textContent=message.text;bubble.style.left=Math.max(24,Math.min(76,(box.x+box.width/2)/World.width*100))+'%';bubble.style.top=Math.max(23,(box.y-8)/World.height*100)+'%';}
+ }
+ const points=Art.wardInteractionPoints?.(w,w.time)||{hug:{x:w.eddie?.x||535,y:(w.eddie?.y||400)-115},hand:{x:w.x+(w.facing||1)*42,y:w.y-105}};
+ for(const [id,size] of [['hug',[84,72]],['hand',[68,58]]]){
+  const point=points[id],button=v.contacts[id];if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){button.hidden=true;continue;}
+  button.hidden=false;button.style.left=Math.max(0,Math.min(World.width-size[0],point.x-size[0]/2))/World.width*100+'%';button.style.top=Math.max(0,Math.min(World.height-size[1],point.y-size[1]/2))/World.height*100+'%';button.style.width=size[0]/World.width*100+'%';button.style.height=size[1]/World.height*100+'%';
  }
  const text=(w.bubbles||[]).map(b=>(b.who==='eddie'?'에디: ':'아이: ')+b.text).join(' ');
  if(text!==v.bubbleKey){v.bubbleKey=text;if(text&&active==='one')speak(text);}

@@ -187,11 +187,13 @@
 .companion-ward-scene canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .companion-ward-objects,.companion-ward-bubbles{position:absolute;inset:0;pointer-events:none}
 .companion-ward-objects{z-index:1}
-.companion-ward-hotspot,.companion-ward-actor{position:absolute;display:block;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.companion-ward-hotspot,.companion-ward-actor,.companion-ward-contact{position:absolute;display:block;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .companion-ward-hotspot{min-width:24px;min-height:24px}
 .companion-ward-hotspot:hover{background:#c1d0dd12}
 .companion-ward-actor{z-index:3}
-.companion-ward-hotspot:focus-visible,.companion-ward-actor:focus-visible{outline:2px dashed #778c9e!important;outline-offset:1px!important;background:#d7e1ea22}
+.companion-ward-contact{z-index:5;min-width:26px;min-height:26px}
+.companion-ward-hotspot[data-ward-trigger=blooddraw]{z-index:2}
+.companion-ward-hotspot:focus-visible,.companion-ward-actor:focus-visible,.companion-ward-contact:focus-visible{outline:2px dashed #778c9e!important;outline-offset:1px!important;background:#d7e1ea22}
 .companion-ward-bubbles{z-index:5}
 .companion-ward-bubble{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:46%;box-sizing:border-box;padding:9px 12px;border:1px solid #b7c1ca;background:#fffffff5;box-shadow:2px 3px 0 #bcc6ce38;color:#3d4955;font:13px/1.6 system-ui,-apple-system,"Malgun Gothic",sans-serif;text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
 .companion-ward-bubble:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:7px;height:7px;transform:rotate(45deg);border-right:1px solid #b7c1ca;border-bottom:1px solid #b7c1ca;background:#fff}

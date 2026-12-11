@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 function setup(){
  const sandbox={window:{},Date,Math,console};vm.createContext(sandbox);
- for(const name of ['companion-world-core.js','companion-ward-stories.js','companion-ward-world.js'])vm.runInContext(fs.readFileSync(path.join(root,'assets',name),'utf8'),sandbox,{filename:name});
+ for(const name of ['companion-world-core.js','companion-ward-stories.js','companion-ward-scenes-extra.js','companion-ward-world.js'])vm.runInContext(fs.readFileSync(path.join(root,'assets',name),'utf8'),sandbox,{filename:name});
  return sandbox.window.CityCompanionWorld;
 }
 const World=setup(),morning=Date.parse('2026-12-11T01:00:00Z'),night=Date.parse('2026-12-11T15:10:00Z');
@@ -21,7 +21,7 @@ test('Seoul routines cover all hours and roll over dates independently of the ma
  const midnight=World.routineAt(Date.parse('2026-12-11T15:00:00Z'));assert.equal(midnight.hour,0);assert.equal(midnight.dateKey,'2026-12-12');
 });
 test('every authored story reaches its last beat and finishes with finite, bounded actors',()=>{
- assert.ok(World.wardStories.length>=72,'expanded catalogue is loaded');
+ assert.ok(World.wardStories.length>=336,'expanded choreography catalogue is loaded');
  for(const story of World.wardStories){
   const w=world();w.setAuto(false);assert.equal(w.command(story.id).accepted,true,story.id);
   let turns=0,seen=new Set();
@@ -92,5 +92,60 @@ test('Omega still uses the original world and hotspot actions remain reachable',
  const omega=World.create('omega');assert.equal(omega.state.kind,'omega');assert.equal(omega.command('feed',{resting:false}).accepted,true);assert.equal(omega.state.story,undefined);
  const w=world();w.state.x=100;w.state.eddie.x=200;
  assert.equal(w.hit(432,62).action,'clock');assert.equal(w.hit(658,198).action,'plant');assert.equal(w.hit(716,208).action,'radio');
+ assert.equal(w.hit(721,364).action,'blooddraw','the medical trolley has its own reachable floor target');
  assert.equal(w.hit(-1,30),null);assert.equal(w.hit(NaN,30),null);
+});
+test('hug beats expose stable contact phases with a gradual envelope and continuous contact age',()=>{
+ const w=world();w.setAuto(false);w.command('aff_front_hug');let samples=[],frames=0;
+ while(w.state.story&&frames++<1000){w.tick(.1,null,{now:morning});const c=w.state.contact;if(c)samples.push({...c,step:w.state.story?.step});}
+ for(const phase of ['reach','touch','squeeze','release'])assert.ok(samples.some(c=>c.phase===phase),phase+' appears');
+ assert.ok(samples.some(c=>c.envelope>0&&c.envelope<.9),'arms actually transition');
+ assert.ok(samples.some(c=>c.envelope>.99),'contact reaches a firm hold');
+ for(let i=1;i<samples.length;i++)assert.ok(samples[i].age>=samples[i-1].age,'contact age never restarts between beats');
+ for(const c of samples){assert.ok(Number.isFinite(c.progress)&&c.progress>=0&&c.progress<=1);assert.ok(c.envelope>=0&&c.envelope<=1);}
+ const release=samples.filter(c=>c.phase==='release'&&!c.transient);assert.ok(release.at(-1).envelope<release[0].envelope);
+});
+test('the blood draw command reaches all seven clinical beats with a stable seated patient',()=>{
+ const w=world();w.setAuto(false);assert.equal(w.command('blooddraw').accepted,true);
+ const definition=World.wardStories.find(s=>s.id===w.state.story.id);assert.ok(definition.steps.length>=7);assert.ok(definition.steps.some(b=>b.contact?.type==='blood_draw'));
+ let phaseOrder=[],frames=0,station=null;
+ while(w.state.story&&frames++<1600){
+  w.tick(.1,null,{now:morning});const c=w.state.contact;
+  if(w.state.story?.phase==='perform'&&c?.type==='blood_draw'){
+   if(phaseOrder.at(-1)!==c.phase)phaseOrder.push(c.phase);
+   if(['insert','draw','withdraw','press','wrap'].includes(c.phase)){
+    if(!station)station={x:w.state.x,y:w.state.y};assert.equal(w.state.x,station.x);assert.equal(w.state.y,station.y);assert.equal(w.state.pose,'sit');assert.equal(w.state.moving,false);
+   }
+  }
+ }
+ assert.equal(w.state.story,null);for(const phase of ['prepare','clean','insert','draw','withdraw','press','wrap'])assert.ok(phaseOrder.includes(phase),phase+' performed');
+});
+test('local hug and hand triggers choose matching contact families and paused poses show physical contact',()=>{
+ const w=world();w.setAuto(false);
+ for(const trigger of ['hug','hand','medical','blood_draw']){
+  assert.equal(w.command(trigger).accepted,true);const s=World.wardStories.find(s=>s.id===w.state.story.id),types=s.steps.map(b=>b.contact?.type);
+  if(trigger==='hug')assert.ok(types.some(t=>['hug','side_hug','back_hug'].includes(t)));
+  if(trigger==='hand')assert.ok(types.some(t=>['hand_hold','pinky','hand_warm','thumb_rub','palm_trace','two_hand_hold'].includes(t)));
+  if(trigger==='blood_draw')assert.ok(types.includes('blood_draw'));
+ }
+ w.tick(0,null,{now:morning,motion:false});w.command('hug');assert.ok(w.state.contact);assert.equal(w.state.contact.envelope,1);
+ const snapshot=JSON.stringify(w.state);for(let i=0;i<20;i++)w.tick(.1,null,{now:morning,motion:false});assert.equal(JSON.stringify(w.state),snapshot);
+});
+test('the handhold target never substitutes clinical wrist handling and hug target always embraces',()=>{
+ const w=world();w.setAuto(false);
+ for(let i=0;i<40;i++){
+  w.command('hand');let scene=World.wardStories.find(s=>s.id===w.state.story.id),types=scene.steps.map(b=>b.contact?.type);
+  assert.ok(!/^clinical/.test(scene.family));assert.ok(!types.some(t=>['blood_draw','bandage','forehead_check','stethoscope'].includes(t)));
+  assert.ok(types.some(t=>['hand_hold','pinky','hand_warm','thumb_rub','palm_trace','two_hand_hold'].includes(t)));
+  w.command('hug');scene=World.wardStories.find(s=>s.id===w.state.story.id);assert.ok(scene.steps.some(b=>['hug','side_hug','back_hug'].includes(b.contact?.type)));
+ }
+});
+test('new primary physical interactions surface early and coverage survives reloads',()=>{
+ const w=world(),types=new Set(),first=[];
+ for(let i=0;i<2400;i++){w.tick(.1,null,{now:morning});if(w.state.contact&&!w.state.contact.transient)types.add(w.state.contact.type);for(const e of w.drain())if(e.type==='storyStart')first.push(e.id);}
+ for(const type of ['hug','hand_hold','blood_draw'])assert.ok(types.has(type),type+' is not buried in the catalogue');
+ assert.ok(new Set(first).size>=5);assert.ok(w.state.coverage.contactTypes>=3);
+ const saved=w.snapshot(),restored=World.create('one',saved);assert.deepEqual(JSON.parse(JSON.stringify(restored.snapshot().contactVisits)),JSON.parse(JSON.stringify(saved.contactVisits)));
+ assert.equal(restored.state.story,null);assert.equal(restored.state.contact,null);assert.equal(restored.state.coverage.seen,w.state.coverage.seen);
+ assert.equal(World.wardMotionStats.stories,World.wardStories.length);assert.ok(World.wardMotionStats.phases>World.wardStories.length*3);assert.equal(World.wardMotionStats.recentStories,24);
 });
