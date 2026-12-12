@@ -1,6 +1,6 @@
-# PSYCHIC AGE · 세계관 용어
+# PSYCHIC AGE · 세계관 문서
 
-사이킥 인자에서 사회적 역할과 인공 신체까지, 세계관의 기본 용어를 주제별로 정리한 문서입니다.
+사이킥 인자에서 사회적 역할과 인공 신체까지, 세계관의 기본 용어와 기관·세력 설정을 주제별로 정리한 문서입니다.
 
 [사이트 용어집](https://psychic-age.github.io/#psychic) · [용어 구분 한눈에](glossary/classification.md) · [세계연방정부](government.md)
 
@@ -33,6 +33,10 @@
 | [사이보그](glossary/synthetic-bodies.md#사이보그) | CYBORG | 인공 생명과 의체 |
 | [세계연방정부](government.md) | WORLD FEDERATION | 정부 |
 
+## 기관 및 세력
+
+- [네메시스 · NEMESIS](organizations/nemesis.md): 조직 소개, 집행자 8인의 선점 조건과 위명, 인물 지향, 독립 활동 및 익명 후원자.
+
 ## 함께 읽기
 
 - [사이킥 능력 계열](glossary/factors.md#사이킥-능력-계열): 다섯 가지 능력 계열.
@@ -40,3 +44,4 @@
 - [용어 구분 한눈에](glossary/classification.md): 광포화와 괴이화, 빌런과 뮤턴트, 안드로이드와 사이보그, 히어로의 자격과 소속.
 
 감염·각성·괴이화는 서로 구분되는 현상입니다. 범죄행위에 따른 분류, 신체의 상태, 공인 자격과 소속도 각각의 기준으로 살펴봅니다.
+
