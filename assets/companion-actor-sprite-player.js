@@ -8,7 +8,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const baseNames=['idle_forward','idle_left','idle_right','idle_blink','walk1','walk2','walk3','walk4','sit_forward','sit_left','sit_right','sit_blink','idle_up','idle_down','sit_down','sleep'];
 const defaultAliases={one:{read:'ai_book_turn',drink:'ai_drink',cake:'ai_cake_bite',paper:'ai_paper_fold',float:'ai_float_object',stretch:'ai_stretch'},eddie:{read:'ed_book_turn',write:'ed_chart_write',carry:'ed_tray_carry',adjust:'ed_coat_adjust'}};
 const defaultProps={ai_book_turn:['book','page','bookmark'],ai_drink:['tea','water','water_glass','spoon','steam'],ai_cake_bite:['cake','crumbs','strawberry','fork','spoon'],ai_paper_fold:['paper','crane','plane'],ai_brush_hair:['comb','ribbon','hairclip','mirror'],ai_stretch:[],ai_water_plant:['water','flowers','leaf'],ai_float_object:['paper','crane','plane','ball','blocks'],ed_chart_write:['chart','pen'],ed_book_turn:['book','page','bookmark'],ed_make_tea:['tea','pour','steam','spoon','water_glass'],ed_coat_adjust:['button','ribbon'],ed_tray_carry:['medical_tray','tea','water_glass','cake'],ed_tidy_bed:['blanket','pillow','clean','dust'],ed_wash_hands:['water','bubble','towel'],ed_seated_rest:['pillow','blanket'],ai_draw_sketch:['paper','pen','chart'],ai_hug_pillow:['pillow'],ai_tidy_books:['book','page','bookmark'],ai_roll_ball:['ball'],ed_check_watch:['clock'],ed_pick_up_pen:['pen','chart'],ed_polish_stethoscope:['stethoscope','tissue','clean'],ed_adjust_lamp:['lantern']};
-let manifestSeen=null,wardManifestSeen=null,nativeManifestSeen=null,nativeModeSeen=null,omegaModeSeen=null,manifestError=null,wardError=null,omegaError=null,scriptURL='';
+let manifestSeen=null,wardManifestSeen=null,nativeManifestSeen=null,nativeModeSeen=null,omegaModeSeen=null,omegaProfileSeen=null,manifestError=null,wardError=null,omegaError=null,scriptURL='';
 try{scriptURL=document.currentScript?.src||'';}catch(e){}
 function sourceURL(src){
  if(typeof src!=='string'||!src.trim())throw new Error('A complete actor sprite source is missing.');
@@ -48,8 +48,9 @@ function readProfiles(source,target){
 }
 function refresh(){
  const manifest=window.CityActorSpriteFrames,wardManifest=window.CityWardOriginalFrames,nativeManifest=window.CityWardNativeSoloFrames,native=nativeWard(),omega=nativeOmega();
- if(manifest===manifestSeen&&wardManifest===wardManifestSeen&&nativeManifest===nativeManifestSeen&&native===nativeModeSeen&&omega===omegaModeSeen&&(actors.size||wardActors.size||omegaActors.size||manifestError||wardError||omegaError))return;
- manifestSeen=manifest;wardManifestSeen=wardManifest;nativeManifestSeen=nativeManifest;nativeModeSeen=native;omegaModeSeen=omega;actors.clear();wardActors.clear();omegaActors.clear();manifestError=null;wardError=null;omegaError=null;
+ const omegaProfile=window.CityWardArtRestoration?.status==='ready'?window.CityWardArtRestoration.originalAiProfile:wardManifest?.one;
+ if(manifest===manifestSeen&&wardManifest===wardManifestSeen&&nativeManifest===nativeManifestSeen&&native===nativeModeSeen&&omega===omegaModeSeen&&omegaProfile===omegaProfileSeen&&(actors.size||wardActors.size||omegaActors.size||manifestError||wardError||omegaError))return;
+ manifestSeen=manifest;wardManifestSeen=wardManifest;nativeManifestSeen=nativeManifest;nativeModeSeen=native;omegaModeSeen=omega;omegaProfileSeen=omegaProfile;actors.clear();wardActors.clear();omegaActors.clear();manifestError=null;wardError=null;omegaError=null;
  if(!manifest||typeof manifest!=='object')manifestError=new Error('Actor pixel sprite metadata is not loaded.');
  else try{readProfiles(manifest,actors);}catch(e){manifestError=e;actors.clear();}
  if(!actors.size&&!manifestError)manifestError=new Error('The actor pixel sprite catalogue is empty.');
@@ -73,7 +74,7 @@ function refresh(){
  // The sewer uses the identical original Ai cells at half the ward scale.
  // Keep this profile separate so neither room's size nor error state can leak.
  if(omega)try{
-  const raw=wardManifest?.one;if(!raw?.base||!(Number.isFinite(raw.base.sourceScale)&&raw.base.sourceScale>0))throw new Error('The original Ai source is required for native Omega pairs.');
+  const raw=omegaProfile;if(!raw?.base||!(Number.isFinite(raw.base.sourceScale)&&raw.base.sourceScale>0))throw new Error('The original Ai source is required for native Omega pairs.');
   const smaller=value=>({...value,sourceScale:value.sourceScale*.5,pixelGrid:1});
   const base=normalizeClip('one:base',smaller(raw.base),true),transitions=new Map();
   for(const [key,value]of Object.entries(raw.transitions||{}))transitions.set(key,normalizeClip(key,smaller(value),false));
