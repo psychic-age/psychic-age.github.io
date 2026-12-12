@@ -79,3 +79,6 @@
 - [안드로이드](https://psychic-age.github.io/#android)
 - [사이보그](https://psychic-age.github.io/#cyborg)
 - [히어로 자격과 활동](https://psychic-age.github.io/#hero)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

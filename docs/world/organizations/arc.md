@@ -84,3 +84,6 @@
 - [2081년 언더시티 상권 변화](https://psychic-age.github.io/#timeline-news-under)
 - [빌런의 정의](https://psychic-age.github.io/#villain)
 - [뮤턴트와 범죄행위의 구분](https://psychic-age.github.io/#mutant)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

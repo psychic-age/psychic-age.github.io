@@ -36,9 +36,12 @@
 | [네메시스 · NEMESIS](world/organizations/nemesis.md) | 독립적인 집행자들의 자경결사 |
 | [벨벳 · VELVET](world/organizations/velvet.md) | 환락가·개별 업소·지하 상권 |
 
+[조직 간 이해관계 및 권위·무력](world/organizations/relations.md) — 통치 구조와 조직 단위의 비교.
+
 ## 선점과 참가
 
 - [선점 안내와 전체 직위표](guide/reservations.md)
+- [전투 관련 선점직 티어표](guide/combat-tier.md)
 - [운영 규칙](guide/rules.md)
 - [신청 준비 안내](guide/application.md)
 - [캐릭터 제작 가이드](guide/creation.md)

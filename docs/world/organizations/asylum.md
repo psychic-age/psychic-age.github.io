@@ -114,3 +114,6 @@
 - [사이킥 인자](https://psychic-age.github.io/#factor)
 - [원형 인자](https://psychic-age.github.io/#original-factor)
 - [괴이화](https://psychic-age.github.io/#mutation)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

@@ -104,3 +104,6 @@
 - [2079년 슬레이어 정식 편성](https://psychic-age.github.io/#timeline-news-slayer)
 - [배틀 엔젤](https://psychic-age.github.io/#battle-angel)
 - [슬레이어](https://psychic-age.github.io/#slayer)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

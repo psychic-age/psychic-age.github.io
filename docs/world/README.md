@@ -36,7 +36,7 @@
 
 ## 기관 및 세력
 
-[기관 비교 목차](organizations/README.md) · [선점 안내 및 전체 직위표](../guide/reservations.md)
+[기관 비교 목차](organizations/README.md) · [조직 간 이해관계 및 권위·무력](organizations/relations.md) · [선점 안내 및 전체 직위표](../guide/reservations.md) · [전투 관련 선점직 티어표](../guide/combat-tier.md)
 
 | 기관·세력 | 주요 분야 |
 | --- | --- |

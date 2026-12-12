@@ -72,3 +72,6 @@
 - [포스 · 아이콘 파이브](https://psychic-age.github.io/#force)
 - [아크 · 블랙리스트 식스](https://psychic-age.github.io/#arc)
 - [빌런과 뮤턴트의 구분](https://psychic-age.github.io/#villain)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

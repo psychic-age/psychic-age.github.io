@@ -74,3 +74,6 @@ Leading Figures는 지하 유통망과 상권의 거물들을 위한 분류다. 
 - [선점 안내와 직위 비교](https://psychic-age.github.io/#reservations)
 - [크로스 시티 주요 장소](https://psychic-age.github.io/#locations)
 - [2082년 안드로이드 산업 확대](https://psychic-age.github.io/#timeline-news-android)
+
+- [조직 간 이해관계 및 권위·무력](relations.md)
+- [전투 관련 선점직 티어표](../../guide/combat-tier.md)

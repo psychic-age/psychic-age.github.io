@@ -53,9 +53,11 @@
   const summary = id => page(id)?.summary || descriptions[id] || window.WorldLoreData?.terms.find(item => item.id === id)?.lead || organizations()[id]?.type || '';
 
   function applyNavigation(groups) {
+    const orgs = groups.find(item => item.id === 'organizations');
+    if (orgs) orgs.items.push(['organization-relations', '조직 간 이해관계 및 권위·무력', 'ORGANIZATIONAL RELATIONS']);
     const guide = groups.find(item => item.id === 'guide');
     if (guide) {
-      guide.items.unshift(['start', '처음 읽는 분께', 'READING GUIDE'], ['reservations', '선점 안내', 'ROLE REGISTRY']);
+      guide.items.unshift(['start', '처음 읽는 분께', 'READING GUIDE'], ['reservations', '선점 안내', 'ROLE REGISTRY'], ['combat-tier', '전투 관련 선점직 티어표', 'COMBAT POWER HIERARCHY']);
       const application = guide.items.find(item => item[0] === 'application');
       if (application) application[1] = '신청 준비 안내';
     }
@@ -140,7 +142,7 @@
       ['비인가 자경결사', A('nemesis', '네메시스'), '동등한 집행자 여덟 명의 독립 활동과 공조'],
       ['환락가·개별 업소', A('velvet', '벨벳'), '단일 조직이 아닌 업소·하위 세력의 집합']
     ]));
-    root.append(comparison, related([{ id: 'reservations', title: '기관별 선점표' }, { id: 'classification', title: '히어로·빌런·뮤턴트의 구분' }, { id: 'creation', title: '캐릭터 제작 가이드' }]));
+    root.append(comparison, row('organization-relations', '조직 간 이해관계 및 권위·무력', '연방의 통치 구조, 주요 세력의 협력과 대립, 조직 무력 및 권위 비교'), related([{ id: 'reservations', title: '기관별 선점표' }, { id: 'combat-tier', title: '전투 관련 선점직 티어표' }, { id: 'classification', title: '히어로·빌런·뮤턴트의 구분' }, { id: 'creation', title: '캐릭터 제작 가이드' }]));
     container.append(root);
   }
 
@@ -220,7 +222,7 @@
     root.append(label('변경 이력', 'ARCHIVE UPDATES', '문서와 열람 구조의 변경을 안내합니다.'));
     const section = E('section', 'wiki-content-section'); section.append(E('h2', '', '위키 문서 정리'));
     const list = E('ul');
-    ['기관·선점·참가 안내 문서를 위키 형식으로 정리했습니다.', '기존 문서창에 목차와 관련 문서 연결을 추가하고 본문 검색을 보충했습니다.', '일곱 기관의 설명을 보충하고 직책·정원·조건을 선점표로 모았습니다.', '크로스 시티 인생 시뮬레이터를 잠금 처리했습니다.', '더 원의 병실과 언더시티 하수도는 계속 잠금 상태입니다.'].forEach(text => list.append(E('li', '', text)));
+    ['기관·선점·참가 안내 문서를 위키 형식으로 정리했습니다.', '기존 문서창에 목차와 관련 문서 연결을 추가하고 본문 검색을 보충했습니다.', '일곱 기관의 설명을 보충하고 직책·정원·조건을 선점표로 모았습니다.', '조직 간 이해관계와 권위·무력 비교, 전투 관련 선점직 티어표를 추가했습니다. 기존 위험등급 유보와 운영 참고 기준을 구분합니다.', '크로스 시티 인생 시뮬레이터를 잠금 처리했습니다.', '더 원의 병실과 언더시티 하수도는 계속 잠금 상태입니다.'].forEach(text => list.append(E('li', '', text)));
     section.append(list); root.append(section, related([{ id: 'home', title: '바탕화면' }, { id: 'reservations', title: '선점 안내' }])); container.append(root);
   }
 
