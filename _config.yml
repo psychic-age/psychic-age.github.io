@@ -1,0 +1,10 @@
+# These two rooms stay unpublished until the owner explicitly requests release.
+# The public entry page contains only a closed-area dialog; it has no valid code.
+# Exclusions also prevent room assets from returning to Pages in a later build.
+exclude:
+  - assets/companions/
+  - "assets/companion-*"
+  - "docs/ward-*"
+  - docs/omega-native-motion-baseline.md
+  - tools/
+  - tests/

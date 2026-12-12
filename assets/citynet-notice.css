@@ -28,6 +28,8 @@
 .citynet-presenter-fallback{font:21px/1.5 var(--font)}
 .citynet-notice-screen{min-width:0;border:1px solid #b6c0ae;background:#fff;padding:22px 24px;box-shadow:2px 2px 0 #e2e7dd;transform-origin:0 35%;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
 .citynet-notice[open] .citynet-notice-screen{animation:citynet-screen-open .55s steps(4,end) 1}
+.citynet-screen-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-9px 0 17px;padding-bottom:10px;border-bottom:1px solid #dedfda;font:9px/1.5 var(--font);color:#62665f;letter-spacing:.03em}
+.citynet-screen-bar>span:first-child{color:#30362f}
 .citynet-notice-eyebrow{display:block;font:9px/1.5 var(--font);letter-spacing:.07em;color:#7b8474;margin-bottom:8px}
 .citynet-notice-heading h2{font-size:23px;line-height:1.45;font-weight:750;letter-spacing:-.04em;color:#263329;margin:0}
 .citynet-notice-heading>p{font-size:13px;line-height:1.85;color:#6b7567;margin:9px 0 0}
@@ -44,6 +46,9 @@
 .citynet-notice-contact>strong{flex:none;font-size:11px;line-height:1.8;color:#4d6043}
 .citynet-notice-contact p{font-size:12px;line-height:1.9;color:#66705e;margin:0}
 .citynet-notice-closing{font-size:11px;line-height:1.9;color:#7c8476;margin:10px 0 0;word-break:keep-all;overflow-wrap:anywhere}
+.citynet-notice-footer{border-top:1px solid #e0e5da;margin-top:17px;padding-top:12px}
+.citynet-notice-signature{font-size:12px;line-height:1.9;color:#444e40;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.citynet-notice-footer .citynet-service-link{margin-top:6px}
 .citynet-documents-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid #c6cec1;margin-bottom:15px;padding-bottom:11px}
 .citynet-documents-heading h2{font:700 17px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.035em}
 .citynet-documents-heading>span{font:10px/1.5 var(--font);color:#8a9382}
@@ -55,6 +60,12 @@
 .citynet-guide-tag{font:10px/1.7 var(--font);letter-spacing:.06em;color:#7b8575;margin-bottom:22px}
 .citynet-guide p{margin:0 0 1.3em}
 .citynet-guide .citynet-guide-lead{font-size:19px;line-height:1.85;font-weight:650;color:#2e3b2e;margin-bottom:1.5em;letter-spacing:-.025em}
+.citynet-guide-section{margin-top:32px;padding-top:23px;border-top:1px solid #d3d9cf}
+.citynet-guide-section-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:9px 13px;margin:0 0 18px;line-height:1.6}
+.citynet-guide-section-heading>span{font:11px/1.7 var(--font);color:#69765f;letter-spacing:.04em}
+.citynet-guide-section-heading>strong{font-size:20px;font-weight:700;letter-spacing:-.03em;color:#313c2f}
+.citynet-guide-closing{border-top:1px solid #d3d9cf;margin-top:32px;padding-top:25px}
+.citynet-guide-closing p:last-child{font-size:15px;color:#4b5945;margin-bottom:0}
 .citynet-guide-note{padding:18px 20px;border-left:3px solid #819875;background:#edf2e8;margin:25px 0}
 .citynet-guide-note strong{display:block;font-size:11px;line-height:1.5;color:#697e5d;margin-bottom:7px}
 .citynet-guide-note p{font-size:14px;line-height:1.9;margin:0}
@@ -82,6 +93,7 @@
   .citynet-presenter-name strong{font-size:10px}
   .citynet-presenter-signal{display:none}
   .citynet-notice-screen{padding:18px 16px;transform-origin:30% 0}
+  .citynet-screen-bar{margin-top:-5px;font-size:8px;gap:8px}
   .citynet-notice-heading h2{font-size:21px;line-height:1.45}
   .citynet-notice-heading>p{font-size:12px;line-height:1.85}
   .citynet-services{grid-template-columns:1fr;gap:20px;margin-top:21px}
@@ -95,6 +107,9 @@
   .citynet-documents .file-item{min-height:121px;padding:13px 5px 10px}
   .citynet-guide{font-size:15px;line-height:1.95}
   .citynet-guide .citynet-guide-lead{font-size:17px}
+  .citynet-guide-section{margin-top:27px;padding-top:20px}
+  .citynet-guide-section-heading>strong{font-size:18px}
+  .citynet-guide-closing p:last-child{font-size:14px}
   .citynet-guide-note{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){.citynet-notice[open] .citynet-presenter-cat,.citynet-notice[open] .citynet-notice-screen,.citynet-notice-eyelids{animation:none!important}}

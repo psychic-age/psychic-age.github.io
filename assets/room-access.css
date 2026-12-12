@@ -1,0 +1,38 @@
+/* Shared AGI header and the closed-area authorization dialog. No room content. */
+#mewbot-agent [hidden]{display:none!important}
+#mewbot-agent .mew-heading{flex-wrap:wrap;gap:8px;padding:10px 12px}
+#mewbot-agent .mew-heading-tools{margin-left:auto;gap:6px}
+.citynet-room-menu{display:flex;align-items:stretch;gap:5px;flex:1 1 315px;min-width:0}
+.citynet-room-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;min-width:0;padding:7px 10px;border:1px solid #c4cbbd;border-bottom-width:2px;background:#edf0e7;color:#5b655b;cursor:pointer;font:12px/1.4 system-ui,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.035em;word-break:keep-all}
+.citynet-room-button:first-child{font:19px/1.3 var(--pixel);background:#f8faf3;border-color:#b0b9a9;border-bottom-color:#55735b;color:#304c38;padding-left:5px}
+.citynet-room-button:hover{background:#f8faf3;border-color:#9da995}
+.citynet-room-button:focus-visible,.room-access-dialog button:focus-visible{outline:2px solid #557e78;outline-offset:3px}
+.citynet-room-button:disabled{cursor:default;opacity:.65}
+.room-menu-icon{display:block;position:relative;width:17px;height:18px;flex:0 0 17px;image-rendering:pixelated}
+.room-menu-icon-agi{background:#25342c;clip-path:polygon(0 36%,24% 36%,24% 0,44% 22%,69% 22%,88% 0,88% 36%,100% 36%,100% 88%,76% 100%,24% 100%,12% 82%,0 82%)}
+.room-menu-icon-agi:after{content:"";position:absolute;width:3px;height:3px;left:5px;top:10px;background:#f8faf0;box-shadow:6px 0 #f8faf0}
+.room-menu-icon-one{background:linear-gradient(90deg,#ecdfbc 0 25%,#f1d0ad 25% 58%,#ecdfbc 58% 100%);clip-path:polygon(12% 0,88% 0,88% 12%,100% 12%,100% 88%,78% 88%,78% 100%,12% 100%,12% 88%,0 88%,0 12%,12% 12%)}
+.room-menu-icon-one:after{content:"";position:absolute;width:3px;height:3px;left:5px;top:8px;background:#4c8d5c;box-shadow:3px 6px #9e7870}
+.room-menu-icon-omega{width:19px;flex-basis:19px;background:#152926;clip-path:polygon(0 48%,10% 32%,27% 32%,31% 12%,42% 29%,53% 0,59% 31%,78% 10%,76% 43%,100% 30%,86% 61%,100% 83%,72% 77%,65% 100%,50% 79%,33% 100%,23% 75%,7% 70%)}
+.room-access-dialog{--access-accent:#5b6d5f;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #465347;border-radius:0;background:#f8f9f5;color:#29332d;box-shadow:5px 5px 0 #15221d55;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;overflow:auto}
+.room-access-dialog::backdrop{background:#142019b8}
+.room-access-dialog[data-zone=one]{--access-accent:#8b7957}
+.room-access-dialog[data-zone=omega]{--access-accent:#3f7068}
+.room-access-titlebar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 12px;background:#26322b;color:#f0f4ec;font:10px/1.5 var(--font);letter-spacing:.04em}
+.room-access-x{width:28px;height:28px;display:grid;place-items:center;border:1px solid #607060;background:transparent;color:inherit;cursor:pointer;font-size:18px;line-height:1}
+.room-access-body{padding:26px 26px 24px}
+.room-access-kicker{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--access-accent);font:10px/1.5 var(--font);letter-spacing:.08em}
+.room-access-kicker:before{content:"";width:6px;height:6px;background:currentColor}
+.room-access-dialog h2{font-size:25px;line-height:1.45;letter-spacing:-.045em;margin:0 0 12px;color:#28352c}
+.room-access-description{font-size:13px;line-height:1.9;color:#65705f;margin:0 0 24px;word-break:keep-all}
+.room-access-label{display:block;margin-bottom:8px;font-size:12px;font-weight:650;color:#40503e}
+.room-access-code{box-sizing:border-box;display:block;width:100%;min-height:46px;border:1px solid #a7b29e;border-radius:0;background:#fff;color:#28372b;padding:10px 12px;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em}
+.room-access-code::placeholder{font:12px/1.7 system-ui,sans-serif;letter-spacing:0;color:#939b8c}
+.room-access-code:focus{outline:2px solid var(--access-accent);outline-offset:2px}
+.room-access-code[aria-invalid=true]{border-color:#9a5550}
+.room-access-status{min-height:3.6em;margin:12px 0 16px;font-size:12px;line-height:1.8;color:#864b44;word-break:keep-all;overflow-wrap:anywhere}
+.room-access-actions{display:flex;justify-content:flex-end;gap:8px}
+.room-access-actions button{min-height:40px;padding:9px 16px;border:1px solid #a9b59f;border-radius:0;background:#f3f6ef;color:#52644a;cursor:pointer;font-size:12px}
+.room-access-actions button[type=submit]{border-color:var(--access-accent);background:var(--access-accent);color:#fff}
+.room-access-actions button:hover{filter:brightness(.95)}
+@media(max-width:520px){.citynet-room-menu{flex-basis:100%;gap:4px}.citynet-room-button{flex:1 1 0;padding:7px 5px;font-size:11px;gap:5px}.citynet-room-button:first-child{flex:0 0 62px;font-size:17px}.room-menu-icon{width:15px;flex-basis:15px}.room-access-body{padding:23px 20px 20px}.room-access-dialog h2{font-size:23px}}
