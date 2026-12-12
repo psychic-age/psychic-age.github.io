@@ -32,7 +32,7 @@
       element('p', 'access-locked-description', record.description));
     const links = element('nav', 'access-locked-links');
     links.setAttribute('aria-label', '다른 문서 읽기');
-    for (const [hash, label] of [['home', '위키 첫 화면'], ['organizations', '기관 및 세력'], ['guide', '참가 안내']]) {
+    for (const [hash, label] of [['home', '바탕화면'], ['organizations', '기관 및 세력'], ['guide', '참가 안내']]) {
       const link = element('a', '', label);
       link.href = '#' + hash;
       links.append(link);

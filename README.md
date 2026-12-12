@@ -1,8 +1,8 @@
 # PSYCHIC AGE
 
-2086년 크로스 시티를 배경으로 하는 공식 세계관 위키.
+2086년 크로스 시티를 배경으로 하는 공식 세계관 아카이브.
 
-[위키 열기](https://psychic-age.github.io/) · [처음 읽는 분께](docs/guide/start.md) · [전체 문서 목차](docs/README.md)
+[사이트 열기](https://psychic-age.github.io/) · [처음 읽는 분께](docs/guide/start.md) · [전체 문서 목차](docs/README.md)
 
 ## 필요한 문서 찾기
 

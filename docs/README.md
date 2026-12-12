@@ -1,6 +1,6 @@
 # PSYCHIC AGE · 문서 목차
 
-[위키 열기](https://psychic-age.github.io/) · [저장소 안내](../README.md)
+[사이트 열기](https://psychic-age.github.io/) · [저장소 안내](../README.md)
 
 ## 처음 읽기
 

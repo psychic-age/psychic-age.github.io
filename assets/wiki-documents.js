@@ -1,4 +1,4 @@
-/* Wiki navigation, reading surfaces and the shared reservation index. */
+/* Wiki-style articles inside the original CITYNET document window. */
 (() => {
   'use strict';
   const E = (tag, cls, text) => {
@@ -12,7 +12,6 @@
     el.href = '#' + id;
     return el;
   };
-  const $ = id => document.getElementById(id);
   const orgOrder = ['force', 'atlas', 'asylum', 'arc', 'enterprise', 'nemesis', 'velvet'];
   const orgColors = { force: '#245bc6', atlas: '#369ac1', asylum: '#8756af', arc: '#943e4b', enterprise: '#248e86', nemesis: '#bd8533', velvet: '#ce438d' };
   const descriptions = {
@@ -47,7 +46,6 @@
     updates: '문서와 사이트의 정리 내역.'
   };
   let context = { all: [], news: [], overview: [], timeline: [] };
-  let currentId = 'home';
   const pages = () => window.WikiGuideData?.pages || [];
   const page = id => pages().find(item => item.id === id);
   const organizations = () => window.OrganizationArchive?.data || {};
@@ -55,22 +53,12 @@
   const summary = id => page(id)?.summary || descriptions[id] || window.WorldLoreData?.terms.find(item => item.id === id)?.lead || organizations()[id]?.type || '';
 
   function applyNavigation(groups) {
-    const world = groups.find(item => item.id === 'world');
-    const citynet = groups.find(item => item.id === 'citynet');
     const guide = groups.find(item => item.id === 'guide');
-    const press = world?.items.find(item => item[0] === 'timeline-news');
-    if (world) world.items = world.items.filter(item => item[0] !== 'timeline-news');
-    if (citynet && press) citynet.items.push(press);
     if (guide) {
-      guide.items = guide.items.filter(item => !['affiliation-test', 'city-life'].includes(item[0]));
       guide.items.unshift(['start', '처음 읽는 분께', 'READING GUIDE'], ['reservations', '선점 안내', 'ROLE REGISTRY']);
       const application = guide.items.find(item => item[0] === 'application');
-      if (application) application[1] = '신청 준비';
+      if (application) application[1] = '신청 준비 안내';
     }
-    groups.push({ id: 'tools', n: '07', en: 'EXTRAS', ko: '부가 기능', items: [
-      ['affiliation-test', '소속 성향 검사', 'AFFILIATION TEST'],
-      ['city-life', '크로스 시티 인생 시뮬레이터', 'TEMPORARILY CLOSED']
-    ] });
   }
 
   function row(id, title, description, cls) {
@@ -100,63 +88,6 @@
     return section;
   }
 
-  function home(container) {
-    const root = E('article', 'wiki-home');
-    const intro = E('header', 'wiki-home-hero');
-    const copy = E('div', 'wiki-home-intro');
-    copy.append(E('p', 'wiki-eyebrow', 'PSYCHIC AGE / OFFICIAL WIKI'), E('h1', '', '크로스 시티에 오신 것을\n환영합니다.'), E('p', 'wiki-home-description', '2086년, 사이킥과 인간, 인공 생명이 함께 살아가는 도시.\n이 세계를 이루는 설정과 인물의 자리를 찾아보세요.'));
-    const links = E('div', 'wiki-home-actions');
-    links.append(A('start', '처음 읽는 분께 →', 'wiki-primary-link'), A('overview', '세계관 개요', 'wiki-text-link'));
-    copy.append(links);
-    const scene = E('div', 'wiki-home-scene');
-    scene.setAttribute('aria-hidden', 'true');
-    const original = document.querySelector('#live-city svg');
-    if (original) {
-      const art = original.cloneNode(true);
-      const ids = new Map();
-      art.querySelectorAll('[id]').forEach(el => { ids.set(el.id, 'wiki-art-' + el.id); el.id = 'wiki-art-' + el.id; });
-      art.querySelectorAll('*').forEach(el => [...el.attributes].forEach(attr => {
-        let value = attr.value;
-        ids.forEach((replacement, id) => { value = value.replaceAll('url(#' + id + ')', 'url(#' + replacement + ')'); });
-        if (value !== attr.value) el.setAttribute(attr.name, value);
-      }));
-      art.classList.remove('skyline');
-      art.setAttribute('focusable', 'false');
-      scene.append(art);
-    }
-    scene.append(E('span', '', 'CROSS CITY · 2086'));
-    intro.append(copy, scene);
-    root.append(intro);
-    const heading = E('div', 'wiki-section-heading');
-    heading.append(E('h2', '', '문서 둘러보기'), E('span', '', '필요한 내용부터 읽어도 괜찮습니다.'));
-    root.append(heading);
-    const grid = E('div', 'wiki-portals');
-    [
-      ['world', '01', '세계관', '세계의 시작, 각성과 변이, 도시와 사회', 'WORLD'],
-      ['organizations', '02', '기관·세력', '일곱 세력의 역할과 조직 구성', 'ORGANIZATIONS'],
-      ['reservations', '03', '선점 안내', '직책별 정원과 신청 조건 확인', 'ROLE REGISTRY'],
-      ['guide', '04', '참가 안내', '운영 규칙부터 캐릭터·신청 준비까지', 'GUIDELINES']
-    ].forEach(([id, number, title, text, en]) => {
-      const card = A(id, undefined, 'wiki-portal');
-      const top = E('div', 'wiki-portal-top');
-      top.append(E('span', 'wiki-number', number), E('span', 'wiki-eyebrow', en), E('span', 'wiki-row-arrow', '↗'));
-      card.append(top, E('strong', '', title), E('p', '', text));
-      grid.append(card);
-    });
-    root.append(grid);
-    const lower = E('div', 'wiki-home-lower');
-    const quick = E('section', 'wiki-quick');
-    quick.append(E('h2', '', '자주 찾는 문서'));
-    [['classification', '용어 구분 한눈에'], ['history', '세계 연혁'], ['map', '크로스 시티 지도'], ['special', '더 원과 오메가']].forEach(([id, title]) => quick.append(row(id, title)));
-    const note = E('section', 'wiki-home-note');
-    note.append(E('p', 'wiki-eyebrow', 'CITYNET / #AGI'), E('h2', '', '도시의 소식이 도착했습니다.'), E('p', '', '사건과 소문, 기관의 발표와 이용자 게시물은 시티넷에서 확인할 수 있습니다.'), A('citynet', '시티넷 열기 →', 'wiki-text-link'));
-    const pause = E('p', 'wiki-pause-note');
-    pause.append(E('span', 'wiki-lock-mark', '잠금'), A('city-life', '인생 시뮬레이터는 잠시 쉬어 갑니다.'));
-    note.append(pause);
-    lower.append(quick, note);
-    root.append(lower);
-    container.append(root);
-  }
 
   function table(head, rows, cls) {
     const wrapper = E('div', cls || 'wiki-table-scroll');
@@ -267,29 +198,6 @@
     container.append(root);
   }
 
-  function category(id, container) {
-    const root = E('article', 'wiki-directory');
-    root.append(label(doc(id)?.ko || id, doc(id)?.en, descriptions[id]));
-    const children = context.all.filter(item => item.parentId === id);
-    const list = E('div', 'wiki-directory-list');
-    children.forEach(item => {
-      const itemRow = row(item.id, item.ko);
-      if (item.id === 'city-life') itemRow.prepend(E('span', 'wiki-lock-mark', '잠금'));
-      list.append(itemRow);
-    });
-    root.append(list);
-    if (id === 'world') root.append(related([{ id: 'city', title: '크로스 시티' }, { id: 'organizations', title: '기관·세력' }, { id: 'start', title: '처음 읽는 분께' }]));
-    if (id === 'tools') {
-      root.append(E('h2', 'wiki-extra-heading', '시티넷 데스크'), E('p', '', '#AGI와 대화하고 기존 도시 화면을 둘러볼 수 있습니다.'), A('desk', '시티넷 데스크 열기 →', 'wiki-text-link'));
-      const rooms = E('div', 'wiki-restricted-links');
-      [['one', '더 원의 병실'], ['omega', '언더시티 하수도']].forEach(([key, title]) => {
-        const button = E('button', '', title + ' · 잠금'); button.type = 'button';
-        button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-controls', 'room-access-dialog');
-        button.addEventListener('click', () => window.CitynetAccess?.open(key, button)); rooms.append(button);
-      }); root.append(rooms);
-    }
-    container.append(root);
-  }
 
   function newsIndex(container) {
     const root = E('article', 'wiki-news-index');
@@ -312,15 +220,13 @@
     root.append(label('변경 이력', 'ARCHIVE UPDATES', '문서와 열람 구조의 변경을 안내합니다.'));
     const section = E('section', 'wiki-content-section'); section.append(E('h2', '', '위키 문서 정리'));
     const list = E('ul');
-    ['첫 화면을 세계관·기관·선점·참가 안내 중심의 문서 목차로 정리했습니다.', '상단 검색, 주제별 목차, 문서 안 목차와 관련 문서 연결을 추가했습니다.', '일곱 기관의 설명을 보충하고 직책·정원·조건을 선점표로 모았습니다.', '크로스 시티 인생 시뮬레이터를 잠금 처리했습니다.', '더 원의 병실과 언더시티 하수도는 계속 잠금 상태입니다.'].forEach(text => list.append(E('li', '', text)));
-    section.append(list); root.append(section, related([{ id: 'home', title: '위키 대문' }, { id: 'reservations', title: '선점 안내' }])); container.append(root);
+    ['기관·선점·참가 안내 문서를 위키 형식으로 정리했습니다.', '기존 문서창에 목차와 관련 문서 연결을 추가하고 본문 검색을 보충했습니다.', '일곱 기관의 설명을 보충하고 직책·정원·조건을 선점표로 모았습니다.', '크로스 시티 인생 시뮬레이터를 잠금 처리했습니다.', '더 원의 병실과 언더시티 하수도는 계속 잠금 상태입니다.'].forEach(text => list.append(E('li', '', text)));
+    section.append(list); root.append(section, related([{ id: 'home', title: '바탕화면' }, { id: 'reservations', title: '선점 안내' }])); container.append(root);
   }
 
   function render(id, container) {
-    if (id === 'home') home(container);
-    else if (id === 'organizations') organizationIndex(container);
+    if (id === 'organizations') organizationIndex(container);
     else if (page(id)) guidePage(page(id), container);
-    else if (['world', 'city', 'guide', 'tools'].includes(id)) category(id, container);
     else if (id === 'news') newsIndex(container);
     else if (id === 'updates') updates(container);
     else return false;
@@ -359,103 +265,25 @@
     container.append(root);
   }
 
-  function closeMenu(restoreFocus) {
-    const expanded = document.body.classList.contains('wiki-menu-open');
-    document.body.classList.remove('wiki-menu-open');
-    $('wiki-menu-toggle')?.setAttribute('aria-expanded', 'false');
-    if (expanded && restoreFocus) $('wiki-menu-toggle')?.focus();
-  }
-
-  function navigation(current) {
-    const nav = $('wiki-navigation');
-    if (!nav) return;
-    nav.replaceChildren();
-    const appendLink = (target, id, text, cls) => {
-      const link = A(id, text, cls || 'wiki-nav-link');
-      if (current === id) link.setAttribute('aria-current', 'page');
-      target.append(link); return link;
-    };
-    appendLink(nav, 'home', '위키 대문'); appendLink(nav, 'start', '처음 읽는 분께');
-    nav.append(E('p', 'wiki-nav-label', '문서 목차'));
-    const selected = doc(current);
-    ['world', 'city', 'organizations', 'guide', 'citynet'].forEach(id => {
-      const group = doc(id); if (!group) return;
-      const details = E('details', 'wiki-nav-group'); details.open = current === id || selected?.group?.id === id;
-      const title = E('summary'); title.append(E('span', '', group.ko), E('span', 'wiki-nav-chevron', '+'));
-      const children = E('div', 'wiki-nav-children');
-      appendLink(children, id, id === 'organizations' ? '기관 비교' : '전체 보기');
-      context.all.filter(item => item.parentId === id && !['start', 'reservations'].includes(item.id)).forEach(item => {
-        const link = appendLink(children, item.id, item.ko);
-        if (orgColors[item.id]) { link.classList.add('wiki-nav-org'); link.style.setProperty('--org-color', orgColors[item.id]); }
-      });
-      details.append(title, children); nav.append(details);
-      if (id === 'organizations') appendLink(nav, 'reservations', '선점 안내', 'wiki-nav-link wiki-nav-registry');
-    });
-    nav.append(E('div', 'wiki-nav-divider'));
-    appendLink(nav, 'psychic', '용어집'); appendLink(nav, 'updates', '변경 이력'); appendLink(nav, 'tools', '부가 기능');
-    const agi = A('desk', undefined, 'wiki-nav-agi');
-    agi.append(E('strong', '', '#AGI'), E('span', '', '관리자와 대화하기 ↗')); nav.append(agi);
-  }
-
   function decorate(id, container) {
-    currentId = id || 'home';
-    document.body.classList.toggle('wiki-desk-mode', id === 'desk');
-    closeMenu(false);
-    navigation(id);
-    const query = id.startsWith('search=') ? (() => { try { return decodeURIComponent(id.slice(7)); } catch { return ''; } })() : '';
-    if ($('wiki-query')) $('wiki-query').value = query;
-    const crumbs = $('wiki-breadcrumbs'); crumbs?.replaceChildren(A('home', '위키 대문'));
-    const item = doc(id);
-    if (item && item.id !== item.group?.id) crumbs?.append(E('span', '', '/'), A(item.group.id, item.group.ko));
-    if (item) crumbs?.append(E('span', '', '/'), E('span', '', item.ko));
-    else if (id.startsWith('search=')) crumbs?.append(E('span', '', '/'), E('span', '', '검색'));
-    else if (id !== 'home' && id !== 'desk') crumbs?.append(E('span', '', '/'), E('span', '', '문서를 찾을 수 없음'));
-    const toc = $('wiki-toc'); toc?.replaceChildren();
+    if (!id || id === 'home' || id.startsWith('search=')) return;
     const headings = [...container.querySelectorAll('h2, .org-group-title')].filter(el => el.textContent.trim() && !el.closest('.wiki-related') && !el.closest('details'));
-    if (toc && id !== 'home' && headings.length > 1) {
-      toc.hidden = false; toc.append(E('p', 'wiki-toc-label', '이 문서의 내용'));
-      const compact = E('details', 'wiki-inline-toc');
-      compact.append(E('summary', '', '이 문서의 목차'));
-      const compactList = E('div', 'wiki-inline-toc-list');
-      headings.forEach((heading, i) => {
-        const button = E('button', heading.matches('h2') ? '' : 'wiki-toc-sub', heading.textContent.replace(/\s+/g, ' ').trim());
-        button.type = 'button'; button.addEventListener('click', () => { heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
-        toc.append(button);
-        const mobileButton = E('button', '', heading.textContent.replace(/\s+/g, ' ').trim());
-        mobileButton.type = 'button';
-        mobileButton.addEventListener('click', () => { compact.open = false; heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
-        compactList.append(mobileButton);
-      });
-      compact.append(compactList);
-      const firstTitle = container.querySelector('h1');
-      const anchor = firstTitle?.closest('header') || firstTitle;
-      anchor?.insertAdjacentElement('afterend', compact);
-      const top = E('button', 'wiki-toc-top', '맨 위로 ↑'); top.type = 'button'; top.addEventListener('click', () => $('wiki-main-scroll').scrollTo({ top: 0, behavior: 'smooth' })); toc.append(top);
-    } else if (toc) toc.hidden = true;
-    $('wiki-main-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
-    const mainTitle = container.querySelector('h1'); if (mainTitle) { mainTitle.tabIndex = -1; mainTitle.classList.add('wiki-page-title'); }
-  }
-
-  function configure(value) {
-    context = { ...context, ...value };
-    $('wiki-skip')?.addEventListener('click', () => { $('explorer-body')?.focus({ preventScroll: true }); $('wiki-main-scroll')?.scrollTo({ top: 0 }); });
-    const form = $('wiki-searchform');
-    form?.addEventListener('submit', event => {
-      event.preventDefault();
-      const hash = 'search=' + encodeURIComponent($('wiki-query').value.trim());
-      if (location.hash.slice(1) === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
-      else location.hash = hash;
+    if (headings.length < 2) return;
+    const contents = E('details', 'wiki-inline-toc');
+    contents.append(E('summary', '', '이 문서의 목차'));
+    const list = E('div', 'wiki-inline-toc-list');
+    headings.forEach(heading => {
+      const text = heading.matches('.org-group-title') ? heading.querySelector('span')?.textContent || heading.textContent : heading.textContent;
+      const button = E('button', '', text.replace(/\s+/g, ' ').trim());
+      button.type = 'button';
+      button.addEventListener('click', () => { contents.open = false; heading.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+      list.append(button);
     });
-    $('wiki-menu-toggle')?.addEventListener('click', () => {
-      const open = document.body.classList.toggle('wiki-menu-open'); $('wiki-menu-toggle').setAttribute('aria-expanded', String(open));
-      if (open) $('wiki-navigation')?.querySelector('a')?.focus();
-    });
-    $('wiki-menu-backdrop')?.addEventListener('click', () => closeMenu(true));
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && document.body.classList.contains('wiki-menu-open')) { event.preventDefault(); event.stopImmediatePropagation(); closeMenu(true); }
-      if (event.key === '/' && !event.ctrlKey && !event.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable && !document.querySelector('dialog[open]')) { event.preventDefault(); $('wiki-query')?.focus(); }
-    }, true);
+    contents.append(list);
+    const firstTitle = container.querySelector('h1');
+    const anchor = firstTitle?.closest('header') || firstTitle;
+    anchor?.insertAdjacentElement('afterend', contents);
   }
-
-  window.WikiArchive = { applyNavigation, configure, render, showSearch, decorate, text: searchableText, pages: () => pages().map(item => item.id) };
+  function configure(value) { context = { ...context, ...value }; }
+  window.DocumentWiki = { applyNavigation, configure, render, showSearch, decorate, text: searchableText, pages: () => pages().map(item => item.id) };
 })();
