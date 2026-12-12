@@ -965,7 +965,7 @@ window.WikiGuideData ={
         "kind": "tiers",
         "issue": "DOSSIER 02",
         "deck": "전투 위상의 기준",
-        "caption": "PIXEL PLATE 02 — 전력 유형의 상징적 실루엣 · 개별 인물 외형과 무관",
+        "caption": "PIXEL PLATE 02 — 도시의 방벽과 관측 시설 · 전력 위상의 상징 풍경",
         "introNote": "0부터 7까지 12개 구간. 숫자가 작을수록 기준상 전투 위상이 높지만, 티어는 역극에서 상대의 행동이나 전투 결과를 대신 결정할 권한이 아니다.",
         "tierTags": [
           "규격 외 개체",

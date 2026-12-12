@@ -184,7 +184,164 @@
     section.append(controls, status, results); root.append(section); renderRows();
   }
 
-  function featureArt(kind,alt) {
+  function scenery(kind,alt) {
+  const wide=kind==="lineup",w=wide?144:72,h=48,p=[];
+  const R=(x,y,a,b,c)=>{if(a>0&&b>0)p.push(`<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${c}"/>`)};
+  const P=(pts,c)=>p.push(`<polygon points="${pts}" fill="${c}"/>`);
+  const palette={lineup:["#8b9a9e","#c7cfca","#e7d2ac","#667a7e","#3b5058"],"0":["#66677d","#9f9ab4","#e4c8b2","#49485d","#302e43"],"1":["#76899a","#b0c1c8","#e2cc9b","#536879","#334553"],"1.5":["#818d93","#b4c0bc","#e6d5ae","#52636a","#34434a"],"2":["#81958d","#b4c4b3","#e4d6ac","#536d64","#374d45"],"2.5":["#a28d91","#d1b8aa","#f2d8b3","#735e6a","#4d4455"],"3":["#90988e","#c8cabe","#ded1ad","#5d6b63","#3b4944"],"3.5":["#91a5a8","#c7d3ca","#e6d5ad","#617b80","#40575d"],"4":["#a0aca1","#d0d7c6","#f0d8b0","#677e72","#485b51"],"4.5":["#9696ab","#c9c3cf","#f0d4ad","#6e718b","#4d5068"],"5":["#a2a39a","#cfcec1","#e5d2a8","#737b70","#4e5850"],"6":["#9cbbb1","#d3e2d6","#edddbd","#5e827c","#3e5e59"],"7":["#b4ada1","#dfd8c7","#f5e0b7","#8a9086","#59675f"]};
+  const [sky,mist,light,far,near]=palette[kind]||palette["7"],ink="#29343a",white="#eef0dd";
+  // All shapes use a fixed integer pixel grid: no blur, gradients or figures.
+  function disc(cx,cy,r,c){for(let y=-r;y<=r;y++){const x=Math.floor(Math.sqrt(r*r-y*y));R(cx-x,cy+y,2*x+1,1,c)}}
+  function outline(x,y,a,b,fill,border=ink){R(x,y,a,b,border);R(x+1,y+1,a-2,b-2,fill)}
+  function backdrop(sun=true){
+    R(0,0,w,h,sky);R(0,20,w,18,mist);
+    if(sun)disc(w-17,13,8,light);
+    R(4,8,17,1,mist);R(11,9,23,1,mist);R(w-30,23,25,1,sky);R(1,26,13,1,sky);
+  }
+  function building(x,y,bw,bottom,col,lit=true){
+    R(x,y,bw,bottom-y,col);R(x+1,y-1,bw-2,1,col);
+    if(lit)for(let j=y+3;j<bottom-2;j+=4)for(let i=x+2;i<x+bw-1;i+=4)R(i,j,2,1,(i+j)%4===0?light:mist);
+    if(bw>8)R(x+bw-2,y+2,1,bottom-y-2,far);
+  }
+  function skyline(bottom=39){
+    for(let i=0,x=0;x<w;x+=9,i++)building(x,[29,24,31,20,27,23,28,25][i%8],8,bottom,far,false);
+    for(let i=0,x=-2;x<w;x+=13,i++)building(x,[32,27,33,30,25,32,29][i%7],11,bottom,near);
+  }
+  function ground(y=39){
+    R(0,y,w,h-y,near);R(0,y,w,1,ink);R(0,y+3,w,1,far);
+    for(let x=4;x<w;x+=16)R(x,h-3,8,1,far);
+  }
+  function interior(){
+    R(0,0,w,h,far);R(0,0,w,3,ink);R(0,3,w,1,mist);R(0,4,3,34,ink);R(w-3,4,3,34,ink);
+    R(4,5,w-8,27,near);R(4,32,w-8,4,far);R(0,36,w,12,near);
+    R(0,36,w,1,ink);R(0,42,w,1,far);P("0,48 22,37 23,37 6,48",far);P(`${w},48 ${w-22},37 ${w-23},37 ${w-6},48`,far);
+    R(8,2,16,1,light);R(w-24,2,16,1,light);
+  }
+  function screen(x,y,a,b){
+    outline(x,y,a,b,sky);R(x+2,y+2,a-4,b-4,near);
+    for(let i=x+4;i<x+a-3;i+=5)R(i,y+3,1,b-6,far);
+    for(let i=y+4;i<y+b-3;i+=5)R(x+3,i,a-6,1,far);
+  }
+  function sparkle(x,y,c=light){R(x-2,y,5,1,c);R(x,y-2,1,5,c)}
+  function tree(x,y){
+    R(x-1,y+5,2,9,ink);R(x-4,y+3,8,5,far);R(x-6,y-1,12,5,near);R(x-4,y-4,8,8,near);R(x-3,y-3,4,4,mist);
+  }
+  function crate(x,y,a,b){
+    outline(x,y,a,b,far);R(x+2,y+2,a-4,1,mist);R(x+3,y+4,2,b-6,near);R(x+a-5,y+4,2,b-6,near);R(x+5,y+b-4,a-10,1,light);
+  }
+  function tower(x,y,a,b){
+    R(x,y,a,b,ink);R(x+2,y+2,a-4,b-2,far);R(x+1,y+3,a-2,2,mist);R(x+3,y+6,a-6,2,near);
+    R(x+Math.floor(a/2),y-6,1,7,ink);R(x+Math.floor(a/2)-1,y-6,3,1,light);
+  }
+  if(kind==="lineup"){
+    backdrop();skyline(34);
+    // Rooftop observatory and distant federal district, no crowd or silhouettes.
+    R(56,8,19,26,near);R(61,4,9,30,near);R(65,1,2,33,ink);
+    R(57,11,3,22,far);R(71,12,2,21,far);
+    for(let y=13;y<30;y+=4){R(62,y,2,2,light);R(67,y,2,2,mist)}
+    R(0,34,w,14,ink);R(0,34,w,2,far);
+    P("4,36 140,36 132,48 12,48",near);R(11,39,122,1,far);
+    tower(11,23,10,14);tower(123,23,10,14);
+    R(26,36,2,9,mist);R(116,36,2,9,mist);R(26,36,92,1,mist);R(26,44,92,1,far);
+    for(let x=38;x<=108;x+=14){R(x,38,1,5,mist);R(x-2,37,5,1,light)}
+    outline(58,36,27,9,far);R(61,38,21,5,near);R(64,40,15,1,light);R(69,42,8,1,mist);
+  }else if(kind==="0"){
+    backdrop(false);
+    disc(36,15,15,far);disc(36,15,13,light);disc(36,15,10,ink);disc(38,14,9,near);
+    R(22,16,2,6,white);R(24,21,4,2,light);R(31,2,10,1,mist);
+    for(const [x,y] of [[8,7],[56,5],[62,13],[16,21],[55,26],[10,28],[46,3]])sparkle(x,y,mist);
+    skyline(40);ground(40);R(0,44,w,1,far);R(29,43,14,1,light);
+  }else if(kind==="1"){
+    backdrop();skyline(36);
+    // Fortified command architecture and empty service approach.
+    R(0,29,w,12,near);R(0,28,w,2,ink);
+    tower(8,17,13,24);tower(51,17,13,24);
+    outline(25,15,22,26,far);R(27,17,18,3,mist);R(30,23,12,16,ink);R(32,24,8,15,near);
+    R(24,14,24,2,ink);R(31,10,10,4,near);R(35,5,2,5,ink);
+    for(let x=2;x<w;x+=6)R(x,31,2,1,mist);
+    ground(41);P("29,41 43,41 50,48 22,48",far);
+  }else if(kind==="1.5"){
+    interior(); // twin equipment chambers, abstract seals rather than armor figures.
+    for(const [x,accent] of [[7,light],[39,"#9bb7b1"]]){
+      outline(x,6,26,29,far);outline(x+2,8,22,23,near);
+      R(x+4,10,18,1,mist);R(x+4,27,18,1,mist);R(x+5,11,2,15,sky);R(x+19,11,2,15,sky);
+      P(`${x+13},12 ${x+20},19 ${x+13},26 ${x+6},19`,ink);
+      P(`${x+13},14 ${x+18},19 ${x+13},24 ${x+8},19`,accent);
+      R(x+12,17,3,4,near);R(x+5,32,16,1,accent);
+    }
+    crate(28,35,16,9);
+  }else if(kind==="2"){
+    interior();screen(6,6,42,22);screen(51,6,14,15);
+    P("11,17 16,14 22,15 26,11 35,13 41,10 44,17 37,22 29,20 21,23 15,20",far);
+    for(const [x,y] of [[15,16],[26,13],[38,18],[22,21]]){R(x,y,2,2,light);R(x+1,y-2,1,2,mist)}
+    R(54,10,8,1,light);R(54,13,5,1,mist);R(54,16,7,1,mist);
+    P("10,30 62,30 67,39 5,39",ink);P("12,31 60,31 63,36 9,36",mist);
+    R(15,33,16,2,near);R(34,33,20,2,near);R(20,34,6,1,light);R(42,34,8,1,light);
+    R(10,39,2,5,far);R(60,39,2,5,far);
+  }else if(kind==="2.5"){
+    backdrop();skyline(37);ground(37);
+    // Bright signs above a quiet elevated city walkway.
+    outline(6,8,24,17,near);R(8,10,20,13,sky);R(9,11,18,2,mist);R(10,15,16,1,light);
+    P("11,18 17,15 25,18 17,21",light);R(16,18,3,1,ink);R(10,25,2,12,ink);R(24,25,2,12,ink);
+    building(45,18,23,37,near);outline(48,20,17,7,sky);R(50,22,13,1,light);R(51,24,11,1,mist);
+    R(0,39,w,2,far);R(0,43,w,1,mist);for(let x=4;x<w;x+=12)R(x,39,1,5,ink);
+    R(31,31,9,7,near);R(33,32,5,2,light);
+  }else if(kind==="3"){
+    backdrop();
+    P("0,31 10,21 16,23 24,17 34,30 44,25 54,19 72,28 72,40 0,40",far);
+    R(0,31,w,9,near);R(0,31,w,1,ink);
+    outline(7,24,25,16,near);R(10,26,19,4,mist);R(11,32,7,8,ink);R(22,32,7,4,light);
+    tower(48,20,12,20);R(51,16,7,3,light);
+    P("48,19 13,6 11,10 48,21",mist);
+    R(0,40,w,8,ink);P("14,40 37,40 58,48 4,48",far);R(26,43,8,1,mist);
+    crate(58,36,12,8);
+  }else if(kind==="3.5"){
+    backdrop();skyline(40);ground(40);
+    for(const x of [11,52]){P(`${x},39 ${x+7},12 ${x+14},39`,near);R(x+6,9,3,29,ink);R(x+2,27,11,2,far);R(x+4,20,7,2,far);R(x+2,35,11,2,mist);R(x+4,10,7,2,light);R(x+6,6,3,3,light)}
+    R(18,10,3,1,mist);R(23,12,4,1,mist);R(29,14,4,1,mist);R(35,16,3,1,light);R(40,14,4,1,mist);R(46,12,4,1,mist);R(52,10,3,1,mist);
+    outline(27,29,18,11,far);R(30,32,12,1,light);R(30,35,7,1,mist);
+  }else if(kind==="4"){
+    backdrop();skyline(34);ground(39);
+    // Nonhuman, geometric debris suspended over a bare plaza.
+    P("13,34 58,34 67,41 4,41",far);R(17,35,38,1,mist);R(23,38,25,1,light);
+    for(const [x,y,s] of [[17,14,5],[27,23,7],[39,10,7],[50,19,5],[41,26,4]]){
+      R(x,y,s,s,near);R(x,y,s,1,light);R(x,y,1,s,mist);R(x+s-1,y+1,1,s-1,ink)
+    }
+    for(const [x,y] of [[12,21],[34,17],[58,13],[46,31]])sparkle(x,y,light);
+    R(29,31,14,1,light);R(32,33,8,1,mist);
+  }else if(kind==="4.5"){
+    interior();screen(6,7,24,21);screen(45,7,20,21);
+    P("9,18 13,18 16,12 19,23 23,15 27,15 27,17 24,17 19,26 16,16 14,20 9,20",light);
+    R(48,12,13,2,mist);R(48,17,8,2,light);R(48,22,11,1,mist);
+    outline(32,9,11,26,sky);R(35,12,5,18,near);R(36,14,3,3,white);R(35,18,5,1,light);R(37,17,1,10,light);
+    for(const [x,y] of [[30,11],[44,16],[31,24],[43,29]])sparkle(x,y,light);
+    crate(25,35,25,8);
+  }else if(kind==="5"){
+    interior();outline(6,6,31,30,far);R(8,9,27,3,mist);R(8,22,27,2,ink);
+    crate(9,13,12,8);crate(23,13,11,8);crate(9,26,25,8);
+    // An unoccupied protective shield and equipment cases.
+    P("45,9 64,9 64,26 55,35 45,26",ink);P("47,11 62,11 62,25 55,32 47,25",far);R(49,13,11,1,mist);R(54,16,2,12,mist);R(49,21,11,2,mist);
+    crate(42,36,24,8);
+  }else if(kind==="6"){
+    interior();screen(5,6,28,17);P("8,15 14,15 17,9 20,20 23,13 29,13 29,15 24,15 20,22 17,13 15,17 8,17",light);
+    outline(40,6,26,24,far);R(42,9,22,9,mist);R(42,20,22,7,mist);
+    for(const x of [44,50,56,62]){R(x,10,3,6,sky);R(x,9,3,1,ink);R(x,13,3,2,light);R(x,21,3,5,sky);R(x,20,3,1,ink)}
+    P("7,29 32,29 40,36 14,36",white);P("14,36 40,36 40,39 14,39",far);R(14,39,2,5,ink);R(36,39,2,5,ink);R(9,30,8,3,mist);
+    outline(49,33,16,11,mist);R(55,35,4,7,far);R(52,38,10,2,far);
+  }else{
+    backdrop();skyline(34);
+    for(const [x,y,bw] of [[3,23,20],[26,20,23],[51,24,18]]){R(x,y,bw,15,near);P(`${x-2},${y} ${x+Math.floor(bw/2)},${y-7} ${x+bw+2},${y}`,far);R(x+2,y+3,5,5,light);R(x+10,y+3,6,5,light);R(x+7,y+9,5,6,ink)}
+    ground(38);tree(3,29);tree(67,29);
+    P("0,48 28,38 44,38 72,48",far);R(34,40,4,1,mist);R(32,44,8,1,mist);
+    R(15,31,1,7,ink);R(14,29,4,2,light);R(57,31,1,7,ink);R(55,29,4,2,light);
+  }
+  const frame=E("div","wf-pixel");frame.setAttribute("role","img");frame.setAttribute("aria-label",alt);
+  frame.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${p.join("")}</svg>`;
+  return frame;
+}
+
+function featureArt(kind,alt) {
+  if(kind!=="city") return scenery(kind,alt);
   const wide=kind==="city"||kind==="lineup", w=wide?144:72, h=48;
   const p=[];
   const R=(x,y,a,b,c)=>p.push(`<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${c}"/>`);
@@ -216,24 +373,6 @@
     R(0,37,w,11,near);R(0,39,w,1,far);R(0,46,w,1,far);
     for(let x=4;x<w;x+=16)R(x,43,9,1,far);
   }
-  function person(x,y,coat,mode,flip=false){
-    G(x,y,flip,()=>{
-      R(0,31,17,2,"#353e42");
-      // legs and boots, shoulders, neck, hands, face and hair
-      R(5,21,7,2,ink);R(5,23,3,7,ink);R(10,23,3,7,ink);R(3,29,5,2,ink);R(10,29,5,2,ink);
-      P("3,9 5,8 12,8 14,10 14,22 3,22",ink);
-      R(4,10,9,11,coat);R(5,11,2,9,light);R(7,15,1,6,near);R(4,20,9,1,ink);
-      R(2,11,2,8,coat);R(14,11,2,8,coat);R(2,19,2,3,skin);R(14,19,2,3,skin);
-      R(7,7,3,3,skin);R(5,1,8,7,ink);R(6,3,6,5,skin);R(5,2,7,2,ink);R(11,5,2,1,ink);R(8,5,1,1,ink);
-      if(mode==="armor"){R(3,9,4,3,far);R(11,9,4,3,far);R(6,13,6,4,far);R(7,14,4,2,sun);R(5,2,8,2,near);R(6,4,6,2,ink);R(7,4,4,1,sun);}
-      if(mode==="cape"){P("4,9 2,11 0,20 -2,26 6,25 8,14",far);R(4,10,2,10,coat);R(7,12,3,2,sun);}
-      if(mode==="officer"){R(5,0,8,3,ink);R(6,1,6,1,coat);R(5,3,9,1,ink);R(11,11,2,2,sun);R(4,10,3,1,sun);}
-      if(mode==="medic"){R(6,13,5,1,"#7d9e93");R(8,11,1,5,"#7d9e93");R(4,19,9,2,mist);}
-      if(mode==="power"){R(15,13,4,1,sun);R(17,11,1,5,sun);R(18,10,2,1,mist);R(20,15,2,1,sun);}
-      if(mode==="civil"){R(4,11,9,5,coat);R(5,14,7,1,light);R(13,20,3,5,far);}
-      if(mode==="mutant"){P("5,1 4,-2 7,0 11,0 14,-2 13,3",ink);R(5,4,8,4,far);R(6,5,2,1,sun);R(11,5,1,1,sun);R(3,13,3,7,far);R(13,13,3,7,far);}
-    });
-  }
   if(kind==="city"){
     skyline();
     // central federal tower, antenna and flank towers.
@@ -242,42 +381,6 @@
     for(let y=15;y<36;y+=4){R(65,y,2,1,sun);R(69,y,2,1,mist);R(76,y,2,1,mist)}
     R(0,42,w,6,ink);R(0,42,w,1,far);R(12,44,20,1,mist);R(50,44,14,1,far);R(91,44,24,1,mist);
     R(4,3,2,2,light);R(7,3,1,2,light);R(w-6,3,2,2,light);
-  }else if(kind==="lineup"){
-    skyline();floor();
-    person(18,13,"#7c8984","civil");person(39,11,"#c8d6c4","medic");person(60,8,"#8396a2","armor");person(83,10,"#8c788c","cape");person(106,13,"#b9a991","power");
-    R(0,45,w,3,ink);for(let x=8;x<w;x+=16)R(x,46,8,1,mist);
-  }else if(kind==="0"){
-    skyline();
-    // an abstract anomaly, not a portrait or a new canonical power.
-    P("34,3 40,3 40,6 45,6 45,11 49,11 49,24 45,24 45,30 40,30 40,33 34,33 34,30 29,30 29,24 25,24 25,11 29,11 29,6 34,6",sun);
-    P("34,7 40,7 40,10 44,10 44,15 46,15 46,22 43,22 43,27 39,27 39,30 35,30 35,26 31,26 31,22 28,22 28,15 31,15 31,10 34,10",near);
-    R(36,10,2,23,ink);R(32,15,10,2,light);R(34,24,6,2,light);
-    for(const [x,y] of [[19,6],[52,9],[12,18],[58,22],[20,29],[48,35],[23,13]]){R(x,y,3,1,mist);R(x+1,y-1,1,3,mist)}
-    R(0,41,w,7,ink);P("0,41 18,41 22,39 31,39 34,36 40,36 43,40 52,40 58,41 72,41 72,43 0,43",far);
-  }else if(kind==="1"){
-    room();R(6,25,19,12,ink);R(8,26,15,3,far);R(9,27,3,1,sun);R(48,24,17,13,ink);R(50,26,12,2,mist);person(27,9,"#7c94a6","officer");
-  }else if(kind==="1.5"){
-    skyline();floor();
-    P("26,14 13,8 13,11 6,10 7,15 12,18 7,18 14,24 23,25",light);
-    P("25,15 14,13 18,19 13,19 22,23",mist);person(20,9,"#c6ccc2","armor");person(43,10,"#667c79","mutant");
-  }else if(kind==="2"){
-    room();R(5,21,22,13,ink);R(7,23,18,7,far);R(9,25,9,1,mist);R(9,27,13,1,sun);R(5,34,22,3,far);person(36,10,"#8da79b","officer");
-  }else if(kind==="2.5"){
-    skyline();P("7,4 22,4 37,38 0,38",mist);P("57,3 67,3 72,37 41,37",mist);floor();R(24,38,24,2,sun);person(27,8,"#ba9c9f","cape");
-  }else if(kind==="3"){
-    skyline();floor();R(1,34,12,5,far);R(56,32,14,6,far);person(9,14,"#84968c","armor");person(28,9,"#b6bfb2","armor");person(48,14,"#82928a","armor");
-  }else if(kind==="3.5"){
-    skyline();floor();person(17,11,"#bdcbc7","power");person(46,12,"#89a1a0","civil",true);R(28,38,17,1,mist);
-  }else if(kind==="4"){
-    skyline();floor();person(27,10,"#a9c1a7","power");R(48,17,5,1,sun);R(50,14,1,7,sun);R(56,23,3,1,mist);R(57,22,1,3,mist);
-  }else if(kind==="4.5"){
-    room();person(26,11,"#c2b9cd","power");for(const [x,y] of [[11,9],[18,16],[49,8],[56,19],[44,26],[16,28]]){R(x,y,3,1,sun);R(x+1,y-1,1,3,sun)}R(10,36,13,1,mist);R(50,33,12,1,mist);
-  }else if(kind==="5"){
-    skyline();floor();person(14,10,"#9caa94","armor");person(37,10,"#89968a","armor");P("53,19 67,19 67,31 60,36 53,31",ink);R(55,21,10,10,far);R(59,24,2,5,mist);
-  }else if(kind==="6"){
-    room();R(7,20,20,13,ink);R(9,22,16,9,far);P("10,26 14,26 16,23 18,29 20,25 24,25 24,26 21,26 18,31 16,25 15,27 10,27",light);R(8,33,18,3,mist);person(34,10,"#e0e5d9","medic");R(57,7,2,9,sun);R(54,10,8,3,sun);
-  }else{
-    skyline();floor();R(0,30,9,8,far);R(3,26,2,12,near);R(61,29,11,8,far);R(66,25,2,13,near);person(15,13,"#bda889","civil");person(45,11,"#a6b3a7","civil",true);
   }
   const frame=E("div","wf-pixel");frame.setAttribute("role","img");frame.setAttribute("aria-label",alt);
   frame.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${p.join("")}</svg>`;
@@ -354,7 +457,7 @@
   const list=E("div","wf-tier-list");
   const starts={0:"규격 외 · 최상위 전력",3:"상위 · 숙련 전력",7:"일반 · 초기 각성",9:"비각성 · 비전투 인원"};
   const colors=["#62566f","#596d80","#687d83","#657a6b","#917480","#78867a","#718a8e","#819782","#827e98","#858a7d","#72958b","#98918a"];
-  const labels=["인자 파동과 도시 위로 드리운 실루엣","지휘관의 실루엣과 통제실","특수 병종을 상징하는 두 전력","작전 상황을 확인하는 지휘 인원","현장에 나선 이름난 전투원","교대 임무를 수행하는 숙련 전투원","협력하는 두 명의 전투원","능력이 발현된 인물","불안정한 발현의 개념 삽화","훈련된 무장 전투원","의료 및 지원 인력","도시 광장의 시민"];
+  const labels=["도시 상공의 거대한 일식과 인자 파동","연방의 방벽과 지휘 시설","특수 전력을 상징하는 밀폐 장비 격납고","작전 통제실의 전술 상황판","도심의 전광판과 비어 있는 고층 옥상","외곽 전진기지와 탐조등","두 통신탑과 서로 연결된 신호","공중에 부유하는 물체와 인자 파동","초기 발현을 상징하는 불안정한 계측 장치","장비 보관함과 보호 방패","의료 장비와 검체 보관실","저녁 불빛이 켜진 주택가"];
   data.table.rows.forEach(([tier,name,examples,desc],i)=>{
     if(starts[i])list.append(E("div","wf-tier-group",starts[i]));
     const card=E("article","wf-tier-card");card.style.setProperty("--accent",colors[i]);card.dataset.tier=tier;
