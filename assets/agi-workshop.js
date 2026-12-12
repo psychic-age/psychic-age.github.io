@@ -17,7 +17,7 @@ function extractTrait(q){const c=clean(q);return D.temperaments.find(a=>a.aliase
 const requests=/(추천|제안|아이디어|어때|어떻|고민|골라|정해줘|만들|짜줘|구상|설계|검토|피드백|평가|도와|정리|써줘|작성|비교|좋을까|뭐가좋|무엇이좋|어떤게|바꿔줘|알려줘|주세요|해줘)/;
 const official=/(?:공식|신청가능|신청조건|참가조건|선점조건|정원|공석|자리남|선점현황|현직|몇명|나이제한|연령제한|인장규정|부계정|창립자|창립연도|설립연도|운영규칙|확정설정)/;
 const commands=/(?:창작실|창작상담|자캐상담|캐릭터상담|캐릭터설계|캐릭터창작|자캐창작|자캐만들|캐릭터만들|프로필작성|프로필검토|캐릭터피드백|캐릭터평가|자캐평가|자캐구상|캐릭터구상|프로필봐|설정피드백|자캐소개|캐릭터소개|내자캐|내캐릭터)/;
-const broadCreate=/(?:능력|사이킥|초능력|이명|코드네임|본명|캐릭터이름|자캐이름|캐릭터외형|자캐외형|캐릭터성격|캐릭터서사|자캐서사|관계서사|관계설정|캐릭터소속|캐릭터직위|역극시작|시작극|관계구인|역극소재|캐릭터컨셉|캐릭터컨셉트|자캐설정)/;
+const broadCreate=/(?:능력|사이킥|초능력|이명|코드네임|본명|캐릭터이름|자캐이름|캐릭터외형|자캐외형|캐릭터성격|캐릭터서사|자캐서사|관계서사|관계설정|캐릭터소속|캐릭터직위|관계구인|캐릭터컨셉|캐릭터컨셉트|자캐설정)/;
 function create(api={}){
  if(!D)return null;
  let state,used;
@@ -73,7 +73,7 @@ function create(api={}){
  function abilityDetail(q,abilityText){
   const p=extractPower(abilityText||q||state.draft.ability||'');const title=abilityText||state.draft.ability||p?.name||'능력';
   if(p){
-   return output('「'+title+'」에 관한 창작 설계 제안입니다.\n\n작동 원리: '+p.mechanic+'.\n\n활용 장면\n· '+p.uses.join('\n· ')+'.\n\n균형을 위한 선택 가능한 제약\n· '+p.limits.join('\n· ')+'.\n\n서사 갈고리: '+p.hook+'.\n\n이 중 실제로 채택하실 한계를 말씀해 주십시오. 능력의 분류와 출력은 운영진의 최신 안내를 우선합니다.',['abilities','classification','creation'],['한계 추천','다른 능력','다음 설정','프로필 요약'])
+   return output('「'+title+'」에 관한 창작 설계 제안입니다.\n\n작동 원리: '+p.mechanic+'.\n\n활용 장면\n· '+p.uses.join('\n· ')+'.\n\n균형을 위한 선택 가능한 제약\n· '+p.limits.join('\n· ')+'.\n\n이 중 실제로 채택하실 한계를 말씀해 주십시오. 능력의 분류와 출력은 운영진의 최신 안내를 우선합니다.',['abilities','classification','creation'],['한계 추천','다른 능력','다음 설정','프로필 요약'])
   }
   return output('「'+title+'」을 함께 설계해 봅시다. 구체적인 작동 방식은 시민님의 설정을 기준으로 하겠습니다.\n\n1. 무엇에 영향을 줄 수 있는지 정합니다. 사물, 자신의 신체, 환경 또는 합의된 다른 대상입니까?\n2. 범위·동시 처리 수·지속시간 중 두 가지 이상을 제한합니다.\n3. 능력이 실패하거나 발현되지 않는 조건을 정합니다.\n4. 능력으로 해결할 수 없는 문제를 하나 남깁니다.\n\n원하시는 작동 원리를 한 문장으로 들려주시면 그에 맞는 제약을 함께 생각해 보겠습니다.',['abilities','classification','creation'],['한계 추천','능력 추천','프로필 요약'])
  }
@@ -112,11 +112,16 @@ function create(api={}){
   return propose('role',options,'공개된 '+f.name+'의 직위 목록에서 후보를 골랐습니다. 현재 공석이나 승인 여부를 확인한 것은 아닙니다. 연령·선점 조건을 반드시 해당 문서에서 확인하십시오.',f.docs,x=>x,'role')
  }
  function relationSuggest(q){
-  const f=currentFaction(),p=extractPower(state.draft.ability||'');let a=sample('relation-hooks:'+String(f?.id||'all'),D.hooks,3);
-  return propose('relation',a,'관계는 상대 캐릭터의 행동이나 감정을 미리 확정하지 않도록 설계하겠습니다. '+(f?'현재 소속은 '+f.name+'입니다. ':'')+(p?'능력의 활용과 한계를 관계에 드러내는 장면도 가능합니다.':''),f?.docs||['creation'],x=>x[0]+'\n'+x[1]+'\n열린 갈고리: '+x[2],'relation')
+  const f=currentFaction();
+  if(!f){state.pending={kind:'field',field:'faction'};state.lastProposal=null;return output('크로스 시티의 관계를 설계하려면 먼저 내 인물의 소속이나 활동 방향을 정해 주십시오. 해당 기관의 역할과 갈등을 바탕으로 관계의 쟁점을 함께 정리하겠습니다.',['organizations','creation'],['포스','아틀라스','어사일럼','소속 추천'])}
+  const options=f.concepts.slice(0,3).map((concept,i)=>[f.name+' 관계 방향 '+(i+1),'인물의 방향: '+concept+'. 쟁점: '+f.conflict[i%f.conflict.length]+'.','상대의 소속·감정·행동과 관계의 결과는 함께 조율합니다.']);
+  const result=propose('relation',options,'현재 활동 방향은 '+f.name+'입니다. 이 소속의 창작 방향과 갈등을 바탕으로 검토할 관계를 골라 보십시오. 상대 캐릭터의 설정이나 행동을 확정하지 않으며, 선택한 내용만 관계 항목에 기록합니다.',f.docs,x=>x[0]+'\n'+x[1]+'\n'+x[2],'relation');
+  result.suggestions=options.map((_,i)=>String(i+1)+'번').concat('프로필 요약');return result
  }
- function sceneSuggest(q){const f=currentFaction();const hook=choose('scene-hook',D.hooks),conf=f?choose('faction-conflict:'+f.id,f.conflict):'자신의 목표와 다른 인물의 목적이 어긋나는 상황';
-  return output('역극의 첫 장면을 다음처럼 구성해 볼 수 있습니다.\n\n장면: '+hook[0]+'\n'+hook[1]+'\n\n'+(state.draft.name?'「'+state.draft.name+'」의':'이 인물의')+' 갈등: '+conf+'.'+(state.draft.goal?'\n현재 목표: '+state.draft.goal+'.':'')+'\n\n첫 턴에서는 사건을 해결하지 않고, 인물이 먼저 행동하는 이유를 보여 주십시오. '+hook[2]+'\n\n상대방이 다음 행동을 선택할 수 있도록 대사 한마디나 물건 하나를 남기는 방향입니다.',f?.docs||['creation'],['다른 장면','관계 추천','프로필 요약'])
+ function storyPlanningGuide(){
+  const f=currentFaction();state.lastProposal=null;state.pending=f?null:{kind:'field',field:'faction'};
+  if(!f)return output('크로스 시티의 인물 설정부터 함께 정리하겠습니다. 먼저 소속이나 활동 방향을 알려 주십시오. 해당 기관의 역할을 확인하고, 내 인물의 목표와 상대와 조율할 관계를 이어서 설계할 수 있습니다.',['organizations','creation'],['포스','아틀라스','어사일럼','소속 추천']);
+  return output('크로스 시티에서 활동하는 인물의 프로필과 관계를 이어서 정리하겠습니다.\n\n현재 활동 방향: '+f.name+' — '+f.summary+'.'+(state.draft.goal?'\n내 인물의 목표: '+state.draft.goal+'.':'\n내 인물이 지금 이루려는 목표를 정해 주십시오.')+'\n\n소속의 역할에 맞는 직위와 내 인물의 선택 기준을 정하고, 상대와 합의할 관계를 설계할 수 있습니다. 이미 구상한 과거나 관계는 「과거: …」 또는 「관계: …」 형식으로 기록해 주십시오.',f.docs,['관계 추천','직위 추천','프로필 요약','설정 검토'])
  }
  function conceptSuggest(q){
   const fs=extractFaction(q),f=fs[0]||currentFaction(),pool=f?[f]:rankFactions(q).filter(x=>x.score>0).slice(0,3).map(x=>x.f);
@@ -143,7 +148,7 @@ function create(api={}){
   if(!d.goal)checks.push('인물의 현재 목표를 정하면 서사가 자연스럽게 이어집니다.');
   if(!d.weakness)checks.push('장점의 반대편에 생기는 결함을 정하면 관계 갈등을 만들기 좋습니다.');
   if(!d.limit&&d.ability&&!/없음|비각성/.test(d.ability))checks.push('능력의 범위, 지속시간, 실패 조건 또는 반동을 보완할 수 있습니다.');
-  if(!d.relation)checks.push('상대가 거절하거나 다르게 해석할 여지가 있는 첫 관계 장면을 하나 마련하십시오.');
+  if(!d.relation)checks.push('상대와 소속·목적·선택권을 함께 조율할 관계 방향을 마련하십시오.');
   if(!parts.length&&!profileFields().length)return output('검토할 캐릭터 설정을 붙여 넣거나 말씀하십시오. 예: 소속: 포스 / 성격: 냉정 / 능력: 염동력 / 나이: 28세. 공개해도 되는 창작 정보만 입력해 주십시오.',['creation'],['캐릭터 컨셉','소속 추천','능력 추천']);
   return output('현재 초안의 설정을 살펴보았습니다. 아래는 공개 규정과 작성된 항목에 기반한 점검이며 운영진의 승인을 대신하지 않습니다.\n\n'+(parts.length?'잘 살릴 수 있는 방향\n· '+parts.join('\n· ')+'\n\n':'')+(checks.length?'함께 보완하거나 확인할 부분\n· '+checks.join('\n· '):'현재 입력된 항목에서 자동으로 발견된 큰 충돌은 없습니다. 전체 규정 준수와 실제 선점 가능 여부는 별도로 확인해야 합니다.'),[...docs,'guide'].slice(0,4),['능력 한계','약점 추천','관계 추천','프로필 요약'])
  }
@@ -155,7 +160,7 @@ function create(api={}){
   else if(p.kind==='personality'){set('personality',x.name,'proposal');text='「'+x.name+'」을 성격으로 채택했습니다. 관계에서 '+x.flaw+'라는 면도 살릴 수 있겠습니다.'}
   else if(p.kind==='concept'){for(const [k,v] of Object.entries({faction:x.f,personality:x.trait,ability:x.ability,goal:x.goal,weakness:x.weakness,background:x.concept+' / 갈등 제안: '+x.conflict})){if(state.source[k]!=='user')set(k,v,'proposal')}text='선택하신 컨셉의 소속·성격·능력·목표·결함·배경 초안을 기록했습니다.'}
   else if(p.kind==='appearance'){set('appearance',x.join(' / '),'proposal');text='색과 소재, 실루엣 제안을 외형에 기록했습니다.'}
-  else if(p.kind==='relation'){set('relation',x[0]+': '+x[1]+' '+x[2],'proposal');text='「'+x[0]+'」을 관계의 첫 갈고리로 기록했습니다.'}
+  else if(p.kind==='relation'){set('relation',x[0]+': '+x[1]+' '+x[2],'proposal');text='「'+x[0]+'」을 관계 설계 방향으로 기록했습니다.'}
   else if(p.kind==='alias'){set('alias',x[0],'proposal');text='이명 후보 「'+x[0]+'」을 기록했습니다. 본명은 변경하지 않았습니다.'}
   else {const v=p.kind==='role'?String(x).split(' / ')[0]:String(x);set(p.selectedField,v,'proposal');text=labels[p.selectedField]+'에 「'+v+'」을 기록했습니다.'}
   state.pending=null;state.lastProposal=null;
@@ -198,11 +203,13 @@ function create(api={}){
   if(/^(새캐릭터|새자캐|새캐릭터만들기|창작실초기화|새프로필)$/.test(c)){reset();return intro()}
   if(/^(?:창작실|캐릭터창작실|창작상담|캐릭터창작상담|창작실다시열기|창작실열기|캐릭터만들기|자캐만들기|캐릭터같이만들자)$/.test(c))return state.active||profileFields().length?(state.active=true,output('창작실을 열었습니다. 앞서 정리한 설정을 이어서 작업하겠습니다.',[],['프로필 요약','다음 설정','설정 검토','창작실 종료'])):intro();
   if(/^(?:프로필요약|캐릭터초안|프로필초안|캐릭터요약|내캐릭터설정|내자캐설정|지금까지설정|설정요약|프로필정리)$/.test(c)&& (state.active||profileFields().length)){state.active=true;return profile()}
-  const explicit=fieldInput||commands.test(c)||broadCreate.test(c)&&requests.test(c)||/^(?:소속추천|세력추천|능력추천|초능력추천|사이킥능력추천|자캐추천|캐릭터추천|이명추천|코드네임추천|캐릭터컨셉|프로필검토)$/.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
+  const sceneRequest=/^(?:다른장면|역극소재|첫장면|시작극|역극시작|랜덤장면|무작위장면|가상장면뽑기|장소만바꿔줘|갈등만바꿔줘|물건만바꿔줘)$/.test(c)||/(?:장면|역극소재|창작소재|관계소재|서사소재|로그소재|스토리아이디어|시작극|역극시작)/.test(c)&&/(?:추천|제안|아이디어|짜|구상|설계|만들|작성|써|뽑|생성|바꿔|보여|해줘|주세요)/.test(c);
+  if(!fieldInput&&sceneRequest){state.active=true;state.round++;return storyPlanningGuide()}
+  const explicit=fieldInput||commands.test(c)||broadCreate.test(c)&&requests.test(c)||/^(?:소속추천|세력추천|능력추천|초능력추천|사이킥능력추천|자캐추천|캐릭터추천|이명추천|코드네임추천|캐릭터컨셉|프로필검토|관계추천)$/.test(c)||/(?:소속|직위|성격|목표|약점|외형|이름|이명|관계|한계|서사|배경|컨셉)추천$/.test(c)&&state.active;
   if(!state.active&&!explicit)return null;
   if(official.test(c)&&!/(검토|피드백|프로필|자캐|캐릭터설정|상담|창작)/.test(c))return null;
   if(/^(안녕|고마워|감사|잘자|나갈게|심심해|밸런스게임|세계관퀴즈|잡담하자|기분안좋아|그냥들어줘|아무말|너뭐해|너귀여워|이리와|쓰담|츄르줄게|공놀이하자)/.test(c)&&!explicit){state.pending=null;return null}
-  if(!explicit&&!state.pending&&!/^(?:[가-힣a-z0-9]+(?:으로할래|로할래|으로할게|로할게)|(?:여성|남성|여자|남자)\d{1,3}세|\d{1,3}세|남성|여성|남자|여자|xx|xy|male|female|비각성자|능력없음)$/.test(c)&&!extractFaction(q).some(f=>f.aliases.some(a=>clean(a)===c))&&!extractPower(q)?.aliases.some(a=>clean(a)===c)&&!extractTrait(q)?.aliases.some(a=>clean(a)===c)&& !/^(다음설정|설정검토|프로필요약|다른추천|다른장면|1번|2번|3번|4번|소속|성격|능력|나이|성별|이름|직위|목표|약점|한계|외형|과거|관계|배경|분류)/.test(c)&&!requests.test(c))return null;
+  if(!explicit&&!state.pending&&!/^(?:[가-힣a-z0-9]+(?:으로할래|로할래|으로할게|로할게)|(?:여성|남성|여자|남자)\d{1,3}세|\d{1,3}세|남성|여성|남자|여자|xx|xy|male|female|비각성자|능력없음)$/.test(c)&&!extractFaction(q).some(f=>f.aliases.some(a=>clean(a)===c))&&!extractPower(q)?.aliases.some(a=>clean(a)===c)&&!extractTrait(q)?.aliases.some(a=>clean(a)===c)&& !/^(다음설정|설정검토|프로필요약|다른추천|1번|2번|3번|4번|소속|성격|능력|나이|성별|이름|직위|목표|약점|한계|외형|과거|관계|배경|분류)/.test(c)&&!requests.test(c))return null;
   state.active=true;state.round++;
   if(/^(다음설정|다음항목|다음단계|계속설정|설정계속)$/.test(c))return nextStep();
   if(/^(다른추천|다른후보|다른거추천|다른거|다시추천|또추천)$/.test(c)&&state.lastProposal)return suggestAgain(q);
@@ -237,10 +244,9 @@ function create(api={}){
   if(/(?:약점|결함|단점)/.test(c)&&requests.test(c))return flawSuggest();
   if(/(?:외형|외모|디자인|색감|의상|옷)/.test(c)&&requests.test(c))return appearanceSuggest();
   if(/(?:관계|관계서사|관계구인|인연|케미)/.test(c)&&requests.test(c))return relationSuggest(q);
-  if(/(?:시작극|장면|역극소재|전개|서사|배경|과거|스토리)/.test(c)&&requests.test(c))return sceneSuggest(q);
+  if(/(?:전개|서사|배경|과거|스토리)/.test(c)&&requests.test(c))return storyPlanningGuide();
   if(/^(?:능력한계|한계추천)$/.test(c))return limitSuggestions();
   if(/^(?:다른능력|능력추천)$/.test(c))return powerSuggestions(q);
-  if(/^(?:다른장면|역극시작|첫장면)$/.test(c))return sceneSuggest(q);
   if(fs.length===1&&explicit){setFaction(fs[0]);return conceptSuggest(q)}
   if(explicit){if(profileFields().length)return nextStep();return intro()}
   if(state.pending?.kind==='direction')return factionSuggest(q);
@@ -250,5 +256,6 @@ function create(api={}){
  function snapshot(){return {active:state.active,draft:{...state.draft},source:{...state.source},pending:state.pending?.kind,notes:state.notes.slice()}}
  return {handle,reset,snapshot}
 }
-window.AGIWorkshop={create,stats:D?{factions:D.factions.length,abilities:D.abilities.length,temperaments:D.temperaments.length,names:Object.values(D.names).reduce((s,v)=>s+v[0].length*v[1].length,0),hooks:D.hooks.length}:{}};
+window.AGIWorkshop={create,stats:D?{factions:D.factions.length,abilities:D.abilities.length,temperaments:D.temperaments.length,names:Object.values(D.names).reduce((s,v)=>s+v[0].length*v[1].length,0)}:{}};
 })();
+
