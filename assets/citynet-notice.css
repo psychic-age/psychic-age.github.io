@@ -1,0 +1,100 @@
+/* AGI opens a small monochrome notice above CITYNET's existing documents. */
+.citynet-folder{max-width:960px;margin:0 auto 24px;color:#252b27}
+.citynet-folder>.folder-title{margin-bottom:21px;padding-bottom:16px}
+.citynet-folder>.folder-title h1{font-size:28px;line-height:1.4}
+.citynet-notice{border:1px solid #626b63;box-shadow:3px 3px 0 #d9ded6;background:#f8f9f5;margin:0 3px 32px 0}
+.citynet-notice-titlebar{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#202722;color:#f7f8f4;padding:10px 14px;font:11px/1.5 var(--font);border-bottom:1px solid #202722;user-select:none}
+.citynet-notice-titlebar::-webkit-details-marker{display:none}
+.citynet-notice-titlebar::marker{content:""}
+.citynet-notice-titlebar:focus-visible{outline:2px dashed #9bb28e;outline-offset:3px}
+.citynet-notice-caption{display:flex;align-items:center;gap:9px;min-width:0}
+.citynet-notice-light{width:6px;height:6px;flex:none;background:#e6edde;box-shadow:0 0 0 2px #465046}
+.citynet-notice-toggle{flex:none;font-size:10px;color:#d3dcd0}
+.citynet-notice[open] .citynet-notice-unfold,.citynet-notice:not([open]) .citynet-notice-fold{display:none}
+.citynet-notice:not([open])>.citynet-notice-stage{display:none}
+.citynet-notice-stage{display:grid;grid-template-columns:132px minmax(0,1fr);gap:19px;padding:22px;background-image:linear-gradient(#59655205 1px,transparent 1px),linear-gradient(90deg,#59655205 1px,transparent 1px);background-size:7px 7px;align-items:start}
+.citynet-presenter{position:relative;padding-top:4px;min-width:0;text-align:center}
+.citynet-presenter-bubble{position:relative;border:1px solid #9ba596;background:#fff;padding:10px 8px;font:11px/1.8 var(--font);text-align:left;color:#374130;margin-bottom:15px}
+.citynet-presenter-bubble:after{content:"";position:absolute;bottom:-5px;left:25px;width:7px;height:7px;background:#fff;border-right:1px solid #9ba596;border-bottom:1px solid #9ba596;transform:rotate(45deg)}
+.citynet-presenter-portrait{width:124px;height:94px;max-width:100%;margin:0 auto;display:flex;align-items:center;justify-content:center;border-bottom:2px solid #b9c3b4;background:radial-gradient(#3f493015 1px,transparent 1px) 0 0 / 4px 4px;position:relative}
+.citynet-presenter-cat{width:124px;max-width:100%;height:auto;display:block;opacity:1;image-rendering:pixelated;transform-origin:50% 100%}
+.citynet-notice[open] .citynet-presenter-cat{animation:citynet-present .7s steps(4,end) 1,citynet-hover 6s steps(2,end) 1s infinite}
+.citynet-notice-eyelids{opacity:0;animation:citynet-blink 6.5s steps(1,end) infinite}
+.citynet-presenter-name{margin-top:13px;display:grid;gap:3px;font:10px/1.5 var(--font);color:#7a8475}
+.citynet-presenter-name strong{font-size:15px;color:#2c362c;font-weight:400}
+.citynet-presenter-signal{position:absolute;right:-16px;top:132px;display:flex;gap:3px;align-items:center}
+.citynet-presenter-signal i{display:block;width:3px;height:3px;background:#7a8771}
+.citynet-presenter-signal i:nth-child(2){opacity:.65}.citynet-presenter-signal i:nth-child(3){opacity:.35}
+.citynet-presenter-fallback{font:21px/1.5 var(--font)}
+.citynet-notice-screen{min-width:0;border:1px solid #b6c0ae;background:#fff;padding:22px 24px;box-shadow:2px 2px 0 #e2e7dd;transform-origin:0 35%;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.citynet-notice[open] .citynet-notice-screen{animation:citynet-screen-open .55s steps(4,end) 1}
+.citynet-notice-eyebrow{display:block;font:9px/1.5 var(--font);letter-spacing:.07em;color:#7b8474;margin-bottom:8px}
+.citynet-notice-heading h2{font-size:23px;line-height:1.45;font-weight:750;letter-spacing:-.04em;color:#263329;margin:0}
+.citynet-notice-heading>p{font-size:13px;line-height:1.85;color:#6b7567;margin:9px 0 0}
+.citynet-services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:23px;margin-top:24px}
+.citynet-service{min-width:0;border-top:1px solid #9ba893;padding-top:13px}
+.citynet-service-title{display:flex;gap:8px;align-items:center;font:11px/1.5 var(--font);margin:0 0 6px}
+.citynet-service-number{color:#808b76;font-size:10px}
+.citynet-service-en{letter-spacing:.07em;font-weight:400;color:#3e523c}
+.citynet-service-name{font-size:16px;line-height:1.6;letter-spacing:-.03em;font-weight:700;margin-bottom:12px}
+.citynet-service-copy{font-size:13px;line-height:1.9;color:#56604f;margin:0 0 9px;word-break:keep-all;overflow-wrap:anywhere}
+.citynet-service-link{display:inline-block;margin-top:5px;padding:5px 0;color:#465c3d;font-size:11px;line-height:1.7;text-decoration:underline;text-underline-offset:4px}
+.citynet-service-link:hover{color:#182816}
+.citynet-notice-contact{display:flex;align-items:baseline;gap:12px;border-top:1px solid #e0e5da;margin-top:20px;padding-top:15px}
+.citynet-notice-contact>strong{flex:none;font-size:11px;line-height:1.8;color:#4d6043}
+.citynet-notice-contact p{font-size:12px;line-height:1.9;color:#66705e;margin:0}
+.citynet-notice-closing{font-size:11px;line-height:1.9;color:#7c8476;margin:10px 0 0;word-break:keep-all;overflow-wrap:anywhere}
+.citynet-documents-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid #c6cec1;margin-bottom:15px;padding-bottom:11px}
+.citynet-documents-heading h2{font:700 17px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.035em}
+.citynet-documents-heading>span{font:10px/1.5 var(--font);color:#8a9382}
+.citynet-documents .filegrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.citynet-documents .file-item{background:#f9faf7;border-color:#dce2d6;padding:16px 8px 12px;min-height:136px}
+.citynet-documents .file-item:hover{background:#edf2e7;border-color:#9dad92}
+.citynet-documents .file-item .filename{font-size:12px}
+.citynet-guide{max-width:760px;margin:0 auto 28px;font:16px/2 system-ui,-apple-system,"Malgun Gothic",sans-serif;color:#3c473d;word-break:keep-all;overflow-wrap:anywhere}
+.citynet-guide-tag{font:10px/1.7 var(--font);letter-spacing:.06em;color:#7b8575;margin-bottom:22px}
+.citynet-guide p{margin:0 0 1.3em}
+.citynet-guide .citynet-guide-lead{font-size:19px;line-height:1.85;font-weight:650;color:#2e3b2e;margin-bottom:1.5em;letter-spacing:-.025em}
+.citynet-guide-note{padding:18px 20px;border-left:3px solid #819875;background:#edf2e8;margin:25px 0}
+.citynet-guide-note strong{display:block;font-size:11px;line-height:1.5;color:#697e5d;margin-bottom:7px}
+.citynet-guide-note p{font-size:14px;line-height:1.9;margin:0}
+.citynet-guide-links{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid #d3ddcc;padding-top:18px;margin-top:28px}
+.citynet-guide-links a{font-size:12px;line-height:1.7;border:1px solid #d4dfca;background:#f7faf3;padding:9px 12px}
+.citynet-guide-links a:hover{background:#e9f1e0}
+.citynet-guide-back{display:inline-block;font-size:12px;margin-top:24px;color:#77876d}
+.citynet-guide-back:hover{text-decoration:underline;text-underline-offset:4px}
+@keyframes citynet-screen-open{0%{opacity:.4;transform:translateX(-8px) scale(.98)}100%{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes citynet-present{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}70%{transform:translateY(-2px)}}
+@keyframes citynet-hover{0%,65%,100%{transform:translateY(0)}70%,90%{transform:translateY(-2px)}}
+@keyframes citynet-blink{0%,54%,60%,100%{opacity:0}55%,59%{opacity:1}}
+@media(max-width:900px){.citynet-notice-stage{grid-template-columns:110px minmax(0,1fr);gap:16px;padding:18px}.citynet-notice-screen{padding:20px}.citynet-services{gap:18px}.citynet-presenter-signal{right:-14px}}
+@media(max-width:700px){
+  .citynet-folder>.folder-title{margin-bottom:17px;padding-bottom:13px}
+  .citynet-folder>.folder-title h1{font-size:24px}
+  .citynet-notice{margin-bottom:26px}
+  .citynet-notice-titlebar{padding:10px 12px;font-size:10px}
+  .citynet-notice-stage{grid-template-columns:1fr;gap:14px;padding:14px}
+  .citynet-presenter{display:grid;grid-template-columns:80px minmax(0,1fr);column-gap:14px;padding:0;align-items:center;text-align:left}
+  .citynet-presenter-portrait{grid-column:1;grid-row:1 / span 2;width:80px;height:67px;border-bottom-width:1px}
+  .citynet-presenter-bubble{grid-column:2;grid-row:1;font-size:11px;padding:8px 10px;margin:0}
+  .citynet-presenter-bubble:after{left:-4px;bottom:auto;top:14px;transform:rotate(135deg);width:6px;height:6px}
+  .citynet-presenter-name{grid-column:2;grid-row:2;display:flex;gap:7px;align-items:baseline;margin-top:5px;font-size:8px}
+  .citynet-presenter-name strong{font-size:10px}
+  .citynet-presenter-signal{display:none}
+  .citynet-notice-screen{padding:18px 16px;transform-origin:30% 0}
+  .citynet-notice-heading h2{font-size:21px;line-height:1.45}
+  .citynet-notice-heading>p{font-size:12px;line-height:1.85}
+  .citynet-services{grid-template-columns:1fr;gap:20px;margin-top:21px}
+  .citynet-service-name{font-size:16px;margin-bottom:10px}
+  .citynet-service-copy{font-size:13px;line-height:1.9}
+  .citynet-notice-contact{display:block;margin-top:18px;padding-top:13px}
+  .citynet-notice-contact>strong{display:block;margin-bottom:5px}
+  .citynet-notice-contact p{font-size:12px}
+  .citynet-notice-closing{font-size:11px;line-height:1.9}
+  .citynet-documents .filegrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .citynet-documents .file-item{min-height:121px;padding:13px 5px 10px}
+  .citynet-guide{font-size:15px;line-height:1.95}
+  .citynet-guide .citynet-guide-lead{font-size:17px}
+  .citynet-guide-note{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){.citynet-notice[open] .citynet-presenter-cat,.citynet-notice[open] .citynet-notice-screen,.citynet-notice-eyelids{animation:none!important}}
