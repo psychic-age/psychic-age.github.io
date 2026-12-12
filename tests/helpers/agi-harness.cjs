@@ -8,24 +8,21 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 // Run the production routing/knowledge code against the real archive data.
 // The excluded portion mounts the UI; no reimplementation of response logic.
 function createHarness() {
-  const html = read('index.html');
+  const archiveSource = read('assets/archive.js');
   const sandbox = {window:{}, document:{getElementById:()=>null}, console};
   vm.createContext(sandbox);
   const run = (source, filename) => vm.runInContext(source, sandbox, {filename});
-  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-  const archive = scripts.find(s => s.includes('window.OrganizationArchive='));
-  if (!archive) throw Error('Organization archive script missing');
-  run(archive, 'OrganizationArchive');
+  run(read('assets/organizations.js'), 'organizations.js');
   for (const file of ['press-early.js','press-middle.js','press-late.js']) run(read('assets/'+file), file);
   for (const name of ['groups','overviewText','specialRecords','timelineEvents']) {
-    const match = html.match(new RegExp('const '+name+'=(\\[[^\\n]*\\]);'));
+    const match = archiveSource.match(new RegExp('const '+name+'=(\\[[^\\n]*\\]);'));
     if (!match) throw Error('Archive constant missing: '+name);
     run('const '+name+'='+match[1]+';', name);
   }
   run('const historicalNews=[...PRESS_EARLY,...PRESS_MIDDLE,...PRESS_LATE]; const historicalNewsById=new Map(historicalNews.map(a=>[a.id,a])); const historicalNewsByArt=new Map(historicalNews.map(a=>[a.art,a]));','news');
-  const indexStart = html.indexOf('const all=[];');
-  const indexEnd = html.indexOf('function childrenOf', indexStart);
-  run(html.slice(indexStart,indexEnd), 'archive-index');
+  const indexStart = archiveSource.indexOf('const all=[];');
+  const indexEnd = archiveSource.indexOf('function childrenOf', indexStart);
+  run(archiveSource.slice(indexStart,indexEnd), 'archive-index');
   for (const file of ['agi-knowledge.js','agi-dialogue.js','agi-persona.js','agi-social-data.js','agi-activities.js',
     'agi-workshop-data.js','agi-workshop.js','agi-replies-social.js','agi-repertoire.js','agi-social-engine.js']) {
     run(read('assets/'+file), file);

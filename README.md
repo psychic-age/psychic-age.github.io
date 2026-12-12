@@ -1,26 +1,31 @@
 # PSYCHIC AGE
 
-2086년 크로스 시티를 배경으로 하는 공식 세계관 아카이브.
+2086년 크로스 시티를 배경으로 하는 공식 세계관 위키.
 
-[사이트 열기](https://psychic-age.github.io/) · [세계관 용어집](https://psychic-age.github.io/#psychic) · [용어 구분 한눈에](https://psychic-age.github.io/#classification)
+[위키 열기](https://psychic-age.github.io/) · [처음 읽는 분께](docs/guide/start.md) · [전체 문서 목차](docs/README.md)
 
-## 세계관 문서
+## 필요한 문서 찾기
 
-[전체 목차 및 용어 찾아보기](docs/world/README.md)
-
-| 분류 | 수록 내용 | 문서 |
+| 분류 | 내용 | 문서 |
 | --- | --- | --- |
-| 정부와 통치체계 | 세계연방정부 | [정부 문서](docs/world/government.md) |
-| 인자와 각성 | 사이킥 인자 · 원형 인자 · 사이킥 · 마마 · 능력 계열 | [인자와 각성](docs/world/glossary/factors.md) |
-| 괴이화와 광포화 | 괴이화 · 뮤턴트 · 광포화 | [변이와 신경계 이상](docs/world/glossary/mutation.md) |
-| 히어로와 빌런 | 공인 자격 · 활동 소속 · 범죄행위에 따른 분류 | [히어로와 빌런](docs/world/glossary/social-roles.md) |
-| 아틀라스 특수 병종 | 배틀 엔젤 · 슬레이어 | [특수 병종](docs/world/glossary/military.md) |
-| 인공 생명과 의체 | 안드로이드 · 사이보그 | [인공 신체](docs/world/glossary/synthetic-bodies.md) |
-| 용어 비교 | 혼동하기 쉬운 개념과 분류 기준 | [용어 구분 한눈에](docs/world/glossary/classification.md) |
+| 세계관 | 인자의 기원, 정부와 사회, 기본 용어 | [세계관 목차](docs/world/README.md) |
+| 기관 및 세력 | 포스·아틀라스·어사일럼·아크·엔터프라이즈·네메시스·벨벳 | [기관 목차](docs/world/organizations/README.md) |
+| 선점 안내 | 48개 기관 직위의 역할, 정원, 연령 및 면접 조건 | [선점 안내](docs/guide/reservations.md) |
+| 참가 안내 | 운영 규칙, 신청 준비, 캐릭터 제작과 FAQ | [참가 안내 목차](docs/guide/README.md) |
+| 시티넷 | 사건·보도 제보와 익명·실명 이용자 게시물 | [시티넷 안내](docs/citynet/README.md) |
+
+세계관 → 용어집 → 기관 및 세력 → 선점 안내 순서로 읽으면 처음 참여하는 인물의 위치를 잡기 쉽습니다. 선점표는 **전체 정원**을 설명하며, 실제 공석과 제출 양식은 최신 공식 참가신청서를 기준으로 합니다.
 
 ## 문서 관리
 
-세계관 문서는 `docs/world/`, 사이트에 표시되는 용어 데이터는 `assets/world-lore-data.js`에 있습니다. 설정을 수정할 때 두 곳의 내용을 함께 갱신합니다. 화면 구성은 `assets/world-lore.js`, 문서 스타일은 `assets/world-lore.css`에서 관리합니다.
+| 내용 | 사이트 원본 | GitHub 문서 |
+| --- | --- | --- |
+| 기관 및 직위 | `assets/organizations.js` | `docs/world/organizations/` |
+| 처음 읽기·선점·참가 안내·사회 | `assets/wiki-guide-data.js` | `docs/guide/`, `docs/world/society.md` |
+| 세계관 용어 | `assets/world-lore-data.js` | `docs/world/glossary/`, `docs/world/government.md` |
+| 시티넷 안내 | `assets/citynet-notice.js` | `docs/citynet/README.md` |
 
-기존 문서 주소인 `#factor`, `#awakening`, `#abilities`, `#mutation`, `#mutant`, `#rampage`, `#classification`, `#government`는 그대로 사용할 수 있습니다.
+설정을 수정할 때 사이트 원본과 대응 문서를 함께 갱신합니다. 선점표의 직위·정원·조건은 기관 데이터를 기준으로 하며, 확인되지 않은 공석이나 새 신청 규칙을 기재하지 않습니다.
+
+기존 문서 주소인 `#factor`, `#awakening`, `#abilities`, `#mutation`, `#mutant`, `#rampage`, `#classification`, `#government` 등은 유지합니다.
 

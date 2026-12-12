@@ -35,4 +35,16 @@
 .room-access-actions button{min-height:40px;padding:9px 16px;border:1px solid #a9b59f;border-radius:0;background:#f3f6ef;color:#52644a;cursor:pointer;font-size:12px}
 .room-access-actions button[type=submit]{border-color:var(--access-accent);background:var(--access-accent);color:#fff}
 .room-access-actions button:hover{filter:brightness(.95)}
+.access-locked-document{max-width:700px;margin:42px auto;padding:32px 28px;border:1px solid #d3d9d0;background:#f5f7f2;color:#303b32;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.access-locked-kicker{margin:18px 0 12px;font:10px/1.7 var(--font);letter-spacing:.08em;color:#697666}
+.access-locked-document h1{font-size:clamp(23px,4vw,34px);line-height:1.5;letter-spacing:-.05em;margin:0 0 22px}
+.access-locked-symbol{position:relative;display:block;width:24px;height:20px;margin-top:11px;border:2px solid #78856f;background:#e3e9dd}
+.access-locked-symbol:before{content:"";position:absolute;left:4px;top:-12px;width:12px;height:11px;border:2px solid #78856f;border-bottom:0;box-sizing:border-box}
+.access-locked-symbol:after{content:"";position:absolute;left:9px;top:5px;width:2px;height:7px;background:#78856f}
+.access-locked-status{margin:0 0 9px;font-size:16px;font-weight:650;line-height:1.7}
+.access-locked-description{margin:0;color:#697565;font-size:14px;line-height:1.9}
+.access-locked-links{display:flex;flex-wrap:wrap;gap:9px 18px;margin-top:27px;padding-top:20px;border-top:1px solid #d4dbce}
+.access-locked-links a{color:#4e6954;text-decoration:underline;text-underline-offset:4px;font-size:13px;line-height:1.7}
+.access-locked-links a:focus-visible{outline:2px solid #557e78;outline-offset:3px}
+@media(max-width:520px){.access-locked-document{margin:22px auto;padding:27px 19px}.access-locked-links{gap:10px 16px}}
 @media(max-width:520px){.citynet-room-menu{flex-basis:100%;gap:4px}.citynet-room-button{flex:1 1 0;padding:7px 5px;font-size:11px;gap:5px}.citynet-room-button:first-child{flex:0 0 62px;font-size:17px}.room-menu-icon{width:15px;flex-basis:15px}.room-access-body{padding:23px 20px 20px}.room-access-dialog h2{font-size:23px}}

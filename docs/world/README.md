@@ -2,13 +2,14 @@
 
 사이킥 인자에서 사회적 역할과 인공 신체까지, 세계관의 기본 용어와 기관·세력 설정을 주제별로 정리한 문서입니다.
 
-[사이트 용어집](https://psychic-age.github.io/#psychic) · [용어 구분 한눈에](glossary/classification.md) · [세계연방정부](government.md)
+[전체 문서 목차](../README.md) · [사이트 용어집](https://psychic-age.github.io/#psychic) · [용어 구분 한눈에](glossary/classification.md)
 
 ## 분류별 목차
 
 | 분류 | 주요 용어 | 문서 |
 | --- | --- | --- |
 | 정부 | 세계연방정부 | [정부와 통치체계](government.md) |
+| 사회 | 자격과 소속 · 산업과 일상 · 공개 기록 | [사회와 제도](society.md) |
 | 인자와 각성 | 사이킥 인자 · 원형 인자 · 사이킥 · 마마 | [인자와 각성](glossary/factors.md) |
 | 괴이화와 광포화 | 괴이화 · 광포화 | [괴이화와 광포화](glossary/mutation.md) |
 | 히어로와 빌런 | 히어로 · 빌런 | [히어로와 빌런](glossary/social-roles.md) |
@@ -35,7 +36,17 @@
 
 ## 기관 및 세력
 
-- [네메시스 · NEMESIS](organizations/nemesis.md): 조직 소개, 집행자 8인의 선점 조건과 위명, 인물 지향, 독립 활동 및 익명 후원자.
+[기관 비교 목차](organizations/README.md) · [선점 안내 및 전체 직위표](../guide/reservations.md)
+
+| 기관·세력 | 주요 분야 |
+| --- | --- |
+| [포스 · FORCE](organizations/force.md) | 공인 히어로, 구조·치안, 언론 |
+| [아틀라스 · ATLAS](organizations/atlas.md) | 군사작전, 뮤턴트 대응, 특수 병종 |
+| [어사일럼 · ASYLUM](organizations/asylum.md) | 연구, 치료·격리, 재활·교육 |
+| [아크 · ARK](organizations/arc.md) | 빌런과 범죄조직의 연합 |
+| [엔터프라이즈 · ENTERPRISE](organizations/enterprise.md) | 군수, 의체, 안드로이드, 정보통신 |
+| [네메시스 · NEMESIS](organizations/nemesis.md) | 동등한 집행자 8인의 자경결사 |
+| [벨벳 · VELVET](organizations/velvet.md) | 개별 업소와 지하 상권이 공존하는 환락가 |
 
 ## 함께 읽기
 

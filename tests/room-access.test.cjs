@@ -7,12 +7,14 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const source = fs.readFileSync(path.join(root, 'assets/room-access.js'), 'utf8');
+const archiveSource = fs.readFileSync(path.join(root, 'assets/archive.js'), 'utf8');
 
 function harness() {
   const document = { activeElement: null };
   class Element {
-    constructor(id) { this.id = id; this.listeners = {}; this.attributes = {}; this.dataset = {}; this.value = ''; this.textContent = ''; this.disabled = true; this.isConnected = true; this.open = false; }
+    constructor(id) { this.id = id; this.listeners = {}; this.attributes = {}; this.dataset = {}; this.children = []; this.value = ''; this.textContent = ''; this.disabled = true; this.isConnected = true; this.open = false; }
     addEventListener(name, listener) { (this.listeners[name] ||= []).push(listener); }
+    append(...children) { this.children.push(...children); }
     emit(name) { const event = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }; (this.listeners[name] || []).forEach(listener => listener(event)); return event; }
     setAttribute(key, value) { this.attributes[key] = value; }
     removeAttribute(key) { delete this.attributes[key]; }
@@ -25,6 +27,7 @@ function harness() {
   const one = new Element('one'), omega = new Element('omega'), close = new Element('close');
   one.dataset.restrictedRoom = 'one'; omega.dataset.restrictedRoom = 'omega';
   document.getElementById = id => nodes[id] || null;
+  document.createElement = tag => { const node = new Element(''); node.tagName = tag; return node; };
   document.querySelectorAll = () => [one, omega];
   nodes['room-access-dialog'].querySelectorAll = () => [close];
   const window = new Element('window');
@@ -45,7 +48,7 @@ test('public HTML has renamed entries and no room runtime, image resources, or s
   assert.equal((html.match(/data-restricted-room="(?:one|omega)" disabled/g) || []).length, 2);
   assert.ok(html.includes('id="room-access-code"'));
   assert.ok(html.includes('type="password"'));
-  assert.ok(html.includes('assets/room-access.js?v=1-sealed'));
+  assert.match(html, /assets\/room-access\.js\?v=\d[^"\s]*/);
 });
 
 test('both menu entries open only the authorization dialog and focus its input', () => {
@@ -96,4 +99,54 @@ test('public source no longer contains room asset namespaces', () => {
   const config = fs.readFileSync(path.join(root, '_config.yml'), 'utf8');
   for (const exclusion of ['assets/companions/', 'assets/companion-*', 'docs/ward-*', 'tools/', 'tests/']) assert.ok(config.includes(exclusion));
   assert.equal(fs.existsSync(path.join(root, '.nojekyll')), false);
+});
+
+test('life simulator routes render a locked notice without reading saves or running gameplay', () => {
+  const h = harness();
+  const access = h.window.CitynetAccess;
+  assert.equal(access.has('city-life'), true);
+  assert.equal(access.has('__proto__'), false);
+  assert.equal(access.has('toString'), false);
+  const container = h.document.createElement('main');
+  assert.equal(access.render('city-life', container), true);
+  const flatten = node => [node, ...node.children.flatMap(flatten)];
+  const nodes = flatten(container);
+  const text = nodes.map(node => node.textContent).join(' ');
+  assert.match(text, /크로스 시티 인생 시뮬레이터/);
+  assert.match(text, /잠금 처리/);
+  assert.match(text, /관리자 재개 전까지/);
+  assert.equal(nodes.filter(node => node.tagName === 'input' || node.tagName === 'button').length, 0);
+  assert.deepEqual(nodes.filter(node => node.tagName === 'a').map(node => node.href), ['#home', '#organizations', '#guide']);
+  assert.equal(access.open('city-life'), false);
+  assert.equal(h.nodes['room-access-dialog'].open, false);
+  assert.equal(access.render('__proto__', container), false);
+  assert.equal(h.io(), 0);
+});
+
+test('published entry page does not load simulator modules and Pages excludes their files', () => {
+  assert.equal(/<script\b[^>]*\bsrc=["'][^"']*assets\/city-life/i.test(html), false, 'Public entry page must not request simulator modules');
+  assert.equal(/window\.CityLife(?:\?|[.&\[])/.test(html + archiveSource), false, 'Neither the entry page nor the extracted archive router may route into simulator gameplay');
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)].map(match => match[1].split('?')[0]);
+  assert.equal(scripts.filter(script => script === 'assets/room-access.js').length, 1);
+  assert.ok(scripts.indexOf('assets/room-access.js') < scripts.indexOf('assets/archive.js'), 'Locked-document renderer must load before the initial archive route');
+  // Exercise the extracted route with all unrelated renderers absent. It must
+  // select the lock renderer before attempting to open any other document.
+  const showFile = archiveSource.split('\n').find(line => line.startsWith('function showFile(d)'));
+  assert.ok(showFile, 'Archive router must expose its document-rendering branch');
+  const h = harness();
+  const container = h.document.createElement('main');
+  let routeStatus;
+  vm.runInNewContext(showFile + '\nshowFile({id:"city-life",n:"LOCKED"});', {
+    window: h.window,
+    body: container,
+    setStatus: value => { routeStatus = value; }
+  });
+  assert.equal(routeStatus, 'ACCESS / LOCKED');
+  assert.equal(container.children.length, 1);
+  assert.equal(container.children[0].className, 'access-locked-document');
+  assert.equal(h.io(), 0);
+  const config = fs.readFileSync(path.join(root, '_config.yml'), 'utf8');
+  assert.ok(config.includes('assets/city-life*'));
+  // Source remains versioned for the explicitly temporary pause.
+  assert.equal(fs.existsSync(path.join(root, 'assets/city-life.js')), true);
 });

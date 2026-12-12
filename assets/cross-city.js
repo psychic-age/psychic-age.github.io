@@ -559,6 +559,6 @@ function locations(root){
  data.forEach(z=>{const rest=z.places.map((p,i)=>({p,i})).filter(({p})=>!official.includes(p[0]));if(!rest.length)return;const list=E('div','cc-list');rest.forEach(({p,i})=>list.append(row(z,p,i)));root.append(E('h3','',zName(z)),list)});
  const links=E('div','cc-links');links.append(link('map','도시 지도 →'),link('city','← 크로스 시티'));root.append(links);
 }
-window.CrossCityArchive={has:id=>ids.has(id),render(id,container){mountStyle();const root=E('section','cc-archive');container.append(root);if(id==='map')atlasUI(root);else if(id==='locations')locations(root);else overview(root)}};
+window.CrossCityArchive={has:id=>ids.has(id),text:id=>ids.has(id)?['도시 구획 초안 · 지리와 추가 시설은 추후 확정',...data.flatMap(zone=>[zone.name,zone.en,zone.desc,...zone.places.map(place=>place.join(' · '))])]:[],render(id,container){mountStyle();const root=E('section','cc-archive');container.append(root);if(id==='map')atlasUI(root);else if(id==='locations')locations(root);else overview(root)}};
 })();
 

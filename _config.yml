@@ -1,7 +1,10 @@
-# These two rooms stay unpublished until the owner explicitly requests release.
+# Restricted rooms stay unpublished until the owner explicitly requests release.
 # The public entry page contains only a closed-area dialog; it has no valid code.
 # Exclusions also prevent room assets from returning to Pages in a later build.
+# The life simulator is temporarily closed. Keep its source for later resumption,
+# but do not include any of its runtime or scenario files in the published site.
 exclude:
+  - "assets/city-life*"
   - assets/companions/
   - "assets/companion-*"
   - "docs/ward-*"
