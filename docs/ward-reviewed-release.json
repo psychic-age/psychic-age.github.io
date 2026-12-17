@@ -1,0 +1,1450 @@
+{
+  "revision": "ward-reviewed-40-batches-2026-12-17",
+  "frames": 160,
+  "actions": 40,
+  "manifestSha256": "2e3f2385627201b37c11ff86dcf75819cdcd1b13c66e85168a95c9ebe75fe325",
+  "pngPixelsChanged": false,
+  "coordinatePolicy": "Full individual native PNG, x=0/y=0. Already-applied review offsets are never repeated. Optional measured anchors use final PNG coordinates.",
+  "files": [
+    {
+      "number": 1,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/001-3f4a256613d4.png",
+      "sha256": "3f4a256613d467bcce2d6dc6c902eb98f16d58028598da5e7b3aed7a35000939",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 2,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/002-e91a8b62d9a4.png",
+      "sha256": "e91a8b62d9a45f665afceca5924b176b1ec46e6fd4d14f899f1ffe53fe3203a1",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 3,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/003-2f39fccd2dc6.png",
+      "sha256": "2f39fccd2dc6544853975c0e59faa53008737bb32d52cc0301278f1a762cf7b2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 4,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/004-1040262bdeee.png",
+      "sha256": "1040262bdeee03e456c68579184a9ed9fb803a0932185501cd9748cfe1f95759",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 5,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/005-52fb8cc0532b.png",
+      "sha256": "52fb8cc0532bc58b4012cab41d8e5bffb4ffc212267fd7dfe7785e0203f058c8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 6,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/006-3f99211256c4.png",
+      "sha256": "3f99211256c41b26f70c0dac1f6f083e0c3e4ae2d7dc086a34d406312d1c0baf",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 7,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/007-d422fac5d595.png",
+      "sha256": "d422fac5d5953f540893111cedfff9f5240c6dfe097fca961a87cc7f96d745ba",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 8,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/008-fe49f1ff4122.png",
+      "sha256": "fe49f1ff4122fa7daf1b0eac731787bcaa3847004ab965360925888bb8ccd57d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 9,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/009-11b6a1fb3564.png",
+      "sha256": "11b6a1fb3564390162ed4df0da66dd54550571176a82efd14996405321635f5d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 10,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/010-32f6217c159d.png",
+      "sha256": "32f6217c159d3588e7e8b88b5b49f5aa480567334080ce6db2f19687681ee2e4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 11,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/011-02e164537490.png",
+      "sha256": "02e164537490bd038d4f78c3abdb295323e8cf33cd2b8882b63153ae78df02be",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 12,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/012-1225a7f39d51.png",
+      "sha256": "1225a7f39d5174adad6dd5490cd674bc8b5abb349d490470914ac7e0c319459c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 13,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/013-d761cd301237.png",
+      "sha256": "d761cd30123718daf711ecb44c0f0352911bd64de28688803801b8e7fbe21b30",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 14,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/014-28f186a4bf32.png",
+      "sha256": "28f186a4bf326cc3eebd56d035e0ea9b22058141e8ce0b959d1f51dd965df789",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 15,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/015-e3750b538491.png",
+      "sha256": "e3750b538491fe32de1a827d3a3ed03dd9ca2e6c30319d69ff8b7482b5a6d9ea",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 16,
+      "sourceId": "pair-comfort-hh2",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/016-769c22404eb2.png",
+      "sha256": "769c22404eb2c15f606e2ee963339133b6bd412ca34740d77dbb646c72b39217",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 17,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/017-dfbba9756b13.png",
+      "sha256": "dfbba9756b137b9ad1e28c72f9785b1125a73976a5a274ed1d0d46967cc5bf1c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 18,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/018-6ec6fd8c1ff7.png",
+      "sha256": "6ec6fd8c1ff723abcec1e6d671549203da03e27767fcfe09f6f17bf1813071d8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 19,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/019-68ebce1fcdf9.png",
+      "sha256": "68ebce1fcdf9b2c451462d4a28f47b0d66fc379a7e5d53b12318fec4f2d1f01f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 20,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/020-23ea1388adc4.png",
+      "sha256": "23ea1388adc427ad69bb783f3b8f8cb025156de65484bc1730c50c2069416324",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 21,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/021-a1f1aa9247ad.png",
+      "sha256": "a1f1aa9247adc8962524b558bdcb952a1580ffa5cb5fad1dca4b8731134aba96",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 22,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/022-2e823af6ed60.png",
+      "sha256": "2e823af6ed600b151bda20d16a99cfa4f6eedc013c199ec65d67e31aba7ae59a",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 23,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/023-75260cfefa4a.png",
+      "sha256": "75260cfefa4a598603bd1a67c91fb0f39ec103d07225778b15c316a9fbe63852",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 24,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/024-e962197f6072.png",
+      "sha256": "e962197f60728431f49f19cbdbf3ee82122bf4ee3e22124482947989dca6cbd3",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 25,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/025-182e17e36609.png",
+      "sha256": "182e17e366096394614d70ec46b386034889c90251c5f2a6fe8dfd8d44ab5e35",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 26,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/026-bcdb85259186.png",
+      "sha256": "bcdb852591864a5dc5f904cde5a28021d433ebeeef0bdbe4c410483984789394",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 27,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/027-9a937cb1aa6d.png",
+      "sha256": "9a937cb1aa6d83495ff934a44b6840ccbbbe9de4ea981fa161009b33ef10b884",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 28,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/028-5c7c5bf43573.png",
+      "sha256": "5c7c5bf435734800d6b0cdb585f81db85a2343ee47285114fe76dfa47a86a802",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 29,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/029-7d9fc403c10a.png",
+      "sha256": "7d9fc403c10a15235fc02bd12279faecaeabe57a15d526e13c671391faefc0dd",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 30,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/030-977e5aa82ac8.png",
+      "sha256": "977e5aa82ac8938cba68aef5988e09e5eb885afbf50b88fadfe6f38af55679c2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 31,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/031-a1a1b2d93e9c.png",
+      "sha256": "a1a1b2d93e9c530792982782873362ec03599ae6e9fa585062fde56ce12b2f79",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 32,
+      "sourceId": "pair-hands-hh3",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/032-be6f2b67e4d0.png",
+      "sha256": "be6f2b67e4d03dc5afc5f6ba9abc63ae6cfca756a275317c9fa0b18d5fe96fd4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 33,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/033-e971c0d3fe06.png",
+      "sha256": "e971c0d3fe06912f77b1598e913b8a63215eae40acd81a50dc88907f88679113",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 34,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/034-b8ae5ab5e2fd.png",
+      "sha256": "b8ae5ab5e2fde4a27142e8d613b48d09e0077329600cefb8493380f29b1f88ce",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 35,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/035-c8e23e31bf21.png",
+      "sha256": "c8e23e31bf215bb5c50532a8f1c459810c1e5e6681d449831742fc221e8cd135",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 36,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/036-6e1be1a3d1a8.png",
+      "sha256": "6e1be1a3d1a84630ead29195b988fb8987fc4dce9e78922c9dc4f013c348cff0",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 37,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/037-8a2c21d538b6.png",
+      "sha256": "8a2c21d538b6d271ab21d8dfd122968be157aeafe853d1933206ac797deeeb9d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 38,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/038-9253563cacee.png",
+      "sha256": "9253563caceeea3a17937ebe7ff4b72c20474a4c009a3a86877db44a100d6335",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 39,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/039-ace8978d7777.png",
+      "sha256": "ace8978d77775c4e80dd159894070231dba45d94150edd52c258dacc99938585",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 40,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/040-a7450aab6a40.png",
+      "sha256": "a7450aab6a4039e511f27b6acaa216fa3cf3ffbbe4dd56681affa1f3bef1c84b",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 41,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/041-0d4a3f5aee45.png",
+      "sha256": "0d4a3f5aee45f7d6c458484d09a9b3fabd88d0a1035f5ce06d64f38047591c9c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 42,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/042-9a7ad42702d1.png",
+      "sha256": "9a7ad42702d1d3172b148d294839bb2d80ba2d39beed735fc4716c4e834821b3",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 43,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/043-23151580e379.png",
+      "sha256": "23151580e37917140d3ec1d74ff7d1b1cae911447efb2d8838efd573494338bd",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 44,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/044-ec4a590c1488.png",
+      "sha256": "ec4a590c148812e057ace697e1751ebf0a351c5ce102812d1f6a03a9c859c41c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 45,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/045-fbc66d76ce9c.png",
+      "sha256": "fbc66d76ce9c518a12f4be4c9ea404527d82e47d444eec7fcf74dada41d684a8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 46,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/046-c720620f7c1d.png",
+      "sha256": "c720620f7c1d1efd066c436ec95d12c28d58ce08ef64ac2c4b55579ac938d975",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 47,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/047-ec9ae8a829e6.png",
+      "sha256": "ec9ae8a829e6e4b51a4f7e70fc3857f1a399e1dc9cc781bd0bd9d1751dbf3495",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 48,
+      "sourceId": "pair-grooming-hh4",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/048-ba2aafffa3f3.png",
+      "sha256": "ba2aafffa3f3e99d8aad79062347bf9e891e86e3167b4a4f3f925afa601a01e7",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 49,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/049-f50cb1988ccc.png",
+      "sha256": "f50cb1988ccc8fcd5677467e3c7d1b36b94e4ddb569e8b12d9703bc286c82f9a",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 50,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/050-561565b925d5.png",
+      "sha256": "561565b925d5fd155c76e2b08d1f8304aeebd424962821db9891c38f1b5c30e4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 51,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/051-37df932ccc8c.png",
+      "sha256": "37df932ccc8cf724e9b074af8b072c91a5f1a9129d44cd8b84b89eaf73396c83",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 52,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/052-fe0062d0beb0.png",
+      "sha256": "fe0062d0beb065073d44c61b4b2f5b19b27b2e44fbc14a04bfa411a9b1cb51ad",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 53,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/053-b213a6c06d0c.png",
+      "sha256": "b213a6c06d0cf427cb7d572f0b1c38a2d4e2f3bf19ac35d9c45f8dc3b836dd0f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 54,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/054-8a9ff87bef8a.png",
+      "sha256": "8a9ff87bef8a9fae2c0e9f9f89a15b6dde855eb0b38aa944f04942f119dbaf8a",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 55,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/055-b982e76be6dc.png",
+      "sha256": "b982e76be6dc3f7bd3e3e66da728610039b4cf8127831ff5778f7cd009d7652f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 56,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/056-c93e4ec30350.png",
+      "sha256": "c93e4ec303506eb3927327b9453b4eac60dab3cf63ceba9cbca1320e52c1f0f2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 57,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/057-4274f8df3592.png",
+      "sha256": "4274f8df35921d477d227b7610d7d73864934277940d5a812ec1c5356c43e6b1",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 58,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/058-40fbd345cf65.png",
+      "sha256": "40fbd345cf658053d4556a7d0d475ff1505976e3134cba375ac5756757249629",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 59,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/059-0d2017c37d56.png",
+      "sha256": "0d2017c37d56716e12978296323d2209a7c781fd717610862e4ed5355d07ee12",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 60,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/060-aebe804d8727.png",
+      "sha256": "aebe804d872711567813f30cec89eaf5cdc7dc56e4cc3ff4e4a92770649c0dd3",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 61,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/061-9f46e2da7476.png",
+      "sha256": "9f46e2da747644fff72094940a327196685bfd9de3ca656ddf3b3ec6230bcc75",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 62,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/062-248e745f0cb3.png",
+      "sha256": "248e745f0cb308c61c62cc6091deab71a75d4a43a6a16164e0e5d0d827791972",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 63,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/063-32d797ff7c3e.png",
+      "sha256": "32d797ff7c3e678a591d4451611ad7c1e985734348235d51337df458bec41a23",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 64,
+      "sourceId": "pair-clothing-hh5",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/064-2d6bc8b0640c.png",
+      "sha256": "2d6bc8b0640ca4f3170ea2452e2b2e7db9f0ec04ba1ba79ff4721a822755da16",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 65,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/065-a83778bebba5.png",
+      "sha256": "a83778bebba5c58d0216892677f5669788fb166be2c1b3db4ea27985f9f73942",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 66,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/066-094f4d4e676d.png",
+      "sha256": "094f4d4e676d5420705dc09493ca748c6d8912c549eda8beabb9fc09048e347e",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 67,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/067-e19f568859f0.png",
+      "sha256": "e19f568859f0e06bbec1a6085e12e6e1b4e43f0c3b5ccb56016fea4e83f43485",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 68,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/068-69324d80434a.png",
+      "sha256": "69324d80434abc3cb04f4014b0e94dcc62bd0f0cefdf261f1e4ec8595497dce8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 69,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/069-56ee887786a2.png",
+      "sha256": "56ee887786a29f0e6d60f685bb02ea2f9a5528cd30fd1e84df84c29c29705f53",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 70,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/070-0153ca7ff993.png",
+      "sha256": "0153ca7ff99337942f0248d41940f2de257f76a5f7182e40830011120fdde630",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 71,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/071-6ccc77cdd743.png",
+      "sha256": "6ccc77cdd7430344a3a07bd9ea355fd143b6ec205b5ea6d7dab8b0ed0c52483a",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 72,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/072-f3902257c36d.png",
+      "sha256": "f3902257c36d95f4768bf96312cd4f5ce578be899d0a7c1118185bd57c2b4140",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 73,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/073-f2d03fd5b6fd.png",
+      "sha256": "f2d03fd5b6fdc75f3abd18666c7dd2492bf36630d4f9fd7139f6625f1db6ace7",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 74,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/074-51bdca0e9601.png",
+      "sha256": "51bdca0e960164ffd51e8084e1697a3f54451b67d1f97e01ae79b450abb2b13d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 75,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/075-db8ea0b33b57.png",
+      "sha256": "db8ea0b33b579cf86ed2d1c1b1c2d065b906b0ca6aab1c66f3393c7ef61cb138",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 76,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/076-fa4ee09b5da0.png",
+      "sha256": "fa4ee09b5da0646a38f3226f9a59e4213560c70f1fb50208c365c13543481071",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 77,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/077-c63da02ac88d.png",
+      "sha256": "c63da02ac88da9f5b9369e9a6bcecd451c44ff67769129cd23530fb19df69c94",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 78,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/078-b849410c56d9.png",
+      "sha256": "b849410c56d9973fe09eedc05d6cd5e0f6838b108809baaf1d38c37ed16893e1",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 79,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/079-f69f32f6e360.png",
+      "sha256": "f69f32f6e360c7cd0e3c4df60ecf5381e0032e7409ad5a2fe4a9d646b85b1082",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 80,
+      "sourceId": "pair-medical-hh6",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/080-39d0c2e63773.png",
+      "sha256": "39d0c2e6377339c76fe79b06bdf03fbe882e0de658b9e21737a10823de093322",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 81,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/081-b95bf934ccff.png",
+      "sha256": "b95bf934ccffaac32419fae57b2a3c0041d436941885ece1cd8a33e22594617a",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 82,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/082-245fae849cb1.png",
+      "sha256": "245fae849cb1b980436f7df84cd2e88b0782d6dba3836208667f1499f840b75d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 83,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/083-021637e6d453.png",
+      "sha256": "021637e6d453a5b05ba54c6399c6584ab36ed724e69f7a82156897c0631b2131",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 84,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/084-8f24233a4734.png",
+      "sha256": "8f24233a4734cdc93b94441f5ff78e786e0ec202f7ac48ce9fcfeb345048a7e6",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 85,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/085-f79cc68a8516.png",
+      "sha256": "f79cc68a8516af1723a9a111ae424f2b2a77b4c6fe71ddd99476a4376abf2f82",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 86,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/086-4102991d82bd.png",
+      "sha256": "4102991d82bddde59be29e7f6917d86611e128ae06da130d8b4feb4272f3c6e4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 87,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/087-d12788a4d4e5.png",
+      "sha256": "d12788a4d4e543b47b3c9f4b3708109995335e583b0bee49772983b5d738dc24",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 88,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/088-cfdcfb5cf886.png",
+      "sha256": "cfdcfb5cf886e2ae9ada10aa28fc4c1ca790f6e2557c64a57ecaa0d5a18176da",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 89,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/089-f38fe0cf6bad.png",
+      "sha256": "f38fe0cf6bade52b654f55747d2b7934530922862ec0a2b2deb1dc0d8d61309d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 90,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/090-b00b64f57433.png",
+      "sha256": "b00b64f574339eb1e0c2e583d087913fb26af588a93a469b0cdaebcc16371bd2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 91,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/091-a1bb0a33d2e8.png",
+      "sha256": "a1bb0a33d2e8f5e71e51b989f129e0c2568e12c0904ca95d5e394418dc6b92a3",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 92,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/092-41f3d7753cd0.png",
+      "sha256": "41f3d7753cd0530bd43c4cdb6f6f197bae0f21530a1c1329caa5783f3bcd8afd",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 93,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/093-11219cf9035a.png",
+      "sha256": "11219cf9035a8251ea38e98409fb45be774ab29759811911e77e2c4780953c41",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 94,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/094-938a79d83bf3.png",
+      "sha256": "938a79d83bf3a206b19dbea67cf66af6566612a4d1af877f1592e194c032c852",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 95,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/095-b0d7ee8fbde9.png",
+      "sha256": "b0d7ee8fbde98e7746e6156ab0466b92f3dd130263dbc05fd793463a492b028f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 96,
+      "sourceId": "pair-care-h7",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/096-f2e09dc1b4ca.png",
+      "sha256": "f2e09dc1b4ca0d8f22687073d9e0aa117c2defc7dd89e9ed8139dc8d98e15af4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 97,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/097-375904e19a7d.png",
+      "sha256": "375904e19a7d284457b6dba2b1bcc6ac959fa8d34923183e829ab77795f6625e",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 98,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/098-8f29ef9b5911.png",
+      "sha256": "8f29ef9b59115b3fea74aec6f10d9ab92b7b9fb4e4d308176e5ee24d9a22c9e9",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 99,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/099-63fa4ecb9081.png",
+      "sha256": "63fa4ecb90814f45385f00460aed0bef744d2ae914c903644db312aac39d3767",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 100,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/100-45940d959759.png",
+      "sha256": "45940d9597592351851b5fd627d196e15429319556dde793279eb9aa42210de4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 101,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/101-09d13e3ad76d.png",
+      "sha256": "09d13e3ad76d9327147d2469e365c95955f2cd1ebc04e3fd96ac2902f37ac0da",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 102,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/102-69a4c423a0a0.png",
+      "sha256": "69a4c423a0a0a19004eb747525212fc5ac8b722c0ab56a6dca5d3ae6b4ceef70",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 103,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/103-3bdc7162f166.png",
+      "sha256": "3bdc7162f1661f5d4596304881a5366d5a0a0cdc6ed6d09f2890f126dac8e8eb",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 104,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/104-fd6243f801e4.png",
+      "sha256": "fd6243f801e44c3d7824a254d8457e749ce6ffa66f55dbf697f18ec0d82404e7",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 105,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/105-c1b0562d1685.png",
+      "sha256": "c1b0562d16853ef48c799349c4294cd4e6ca7c36e4a40805a93de2f8b3c89aa6",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 106,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/106-ab76f5bbb4cb.png",
+      "sha256": "ab76f5bbb4cb75e80e647b27166cd9dcadc6b79a2306b3535f744fbe911e52d0",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 107,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/107-7130cd11ab2b.png",
+      "sha256": "7130cd11ab2b502dc07661f7b85cd8bc2f5826987edaa411202b9e02ed2987f8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 108,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/108-f0dcf9392b79.png",
+      "sha256": "f0dcf9392b79162f3ccc0e148c4676e9042847336695215e6b956a5cee7fe142",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 109,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/109-6ff4089ffca7.png",
+      "sha256": "6ff4089ffca7c35d24e645d9a79110e742fcca7c1b3329e7bcc1706726312d4c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 110,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/110-57348cee851a.png",
+      "sha256": "57348cee851af024f6abdeff6487d0cfaf77b2cd89eddcb4d839ff8a221176ef",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 111,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/111-793092f4668a.png",
+      "sha256": "793092f4668a3bfea2206f46e5d34d3e10036682158d0870b17e7d587a092511",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 112,
+      "sourceId": "pair-affection-hfinal1",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/112-365c0bebdfd0.png",
+      "sha256": "365c0bebdfd004a7f702d05e7da33fca0c9cb29b6aff78b7f1617cfb16ff79f9",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 113,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/113-0b08fb62b45f.png",
+      "sha256": "0b08fb62b45f8684595db543451937c6643695dafddd20b3850ef79b7fb4b0bd",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 114,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/114-be8387fc85fa.png",
+      "sha256": "be8387fc85faaf8f60d45ea21e672d0c3c59b76125b1c0f4eea6db8a85630bed",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 115,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/115-57d1bd9ffa06.png",
+      "sha256": "57d1bd9ffa067c71955adab0ae7e29dae60ed2cfa4059ddf5c65ac578bd77536",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 116,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/116-e917f3cb453a.png",
+      "sha256": "e917f3cb453af848e37bed7e468df7e14d8058348beaf9c2c5a082e3713667c9",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 117,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/117-7cbf268a9e9a.png",
+      "sha256": "7cbf268a9e9ae9ca2436563f293b60e98bd2154e53188e4a6c8ab28b461ad540",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 118,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/118-0e10c562f9bd.png",
+      "sha256": "0e10c562f9bd562cb6a06ef857c9dda39aa162c8fb14555afe93875145eec0e2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 119,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/119-838f04e7a80a.png",
+      "sha256": "838f04e7a80a6cdc0f811091104355cd9ee313d2bb69c0372f27d3880d492474",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 120,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/120-55662e78c5b6.png",
+      "sha256": "55662e78c5b606c4815da09609e1eedabcf389fd68d9975ba32b5b19c39d4203",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 121,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/121-ee71f54b078f.png",
+      "sha256": "ee71f54b078f81ea12c026206e967a0396054fb220759d20d8709f43cbb3a5c1",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 122,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/122-1c0d64efee1e.png",
+      "sha256": "1c0d64efee1edbc4d1c24ecb3b0798a7f54a6f2c10ccc2cdddc4440a884b3e3d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 123,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/123-176ac72de5e6.png",
+      "sha256": "176ac72de5e62a3c791abfd497bbfc1fe64e8c95b4eed8ed4d816cc75d08eaf7",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 124,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/124-3caf192d2ec7.png",
+      "sha256": "3caf192d2ec7099a629f779519fa7682ee9b5bbc56173a78ea5e3e794f7e4f90",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 125,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/125-0847642b57ef.png",
+      "sha256": "0847642b57ef71c080a0823130ed0e69ced2479c865f851aaeaef38dd0af9bb4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 126,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/126-4f27c7b31c6d.png",
+      "sha256": "4f27c7b31c6de1f5224e5d876ab41c459df2a4fb5560df98853e4883d6747415",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 127,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/127-0bc6f1927fd0.png",
+      "sha256": "0bc6f1927fd0285617671480d9f7f53fdfac53f9b639cb4fb8a4376ffadea679",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 128,
+      "sourceId": "pair-quiet-h10",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/128-48e95b9f9a16.png",
+      "sha256": "48e95b9f9a162038b192fa705001cdcd34ad14aaed784ac6b5dc9f7b598d6eb8",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 129,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/129-c8f306c18a87.png",
+      "sha256": "c8f306c18a87b768622afa7e4d1b1918e24faa15b0868c4ad8a23f061e927b3f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 130,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/130-1ecd9697ded1.png",
+      "sha256": "1ecd9697ded1acda0df49c5bbd637b7b5d321a1c2fd1f583f5d2019d8308d7ac",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 131,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/131-431b12aabbe9.png",
+      "sha256": "431b12aabbe9828df887b40a2b46ae95b159bcfb0c7b2d43cdb56fd4fbc25c12",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 132,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/132-947e9e79cd9a.png",
+      "sha256": "947e9e79cd9aba2595cb2ec028b8914e57c7cf6ffd94e2a5ab9abe2bdd9c636d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 133,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/133-65d6e73bd833.png",
+      "sha256": "65d6e73bd8331a08ded9b468b15d96b2e332619d3d674225189c93f02413335d",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 134,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/134-66e7ed6b287f.png",
+      "sha256": "66e7ed6b287f26b04878537404a8e60841950eb2a37e138d78086ff07a5c193c",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 135,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/135-fde2cf16e0ab.png",
+      "sha256": "fde2cf16e0abc1f481768af61619efc8b2db43dd5746bdb5c7f1de95253bb453",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 136,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/136-9cc47763b820.png",
+      "sha256": "9cc47763b820dd9c546431fde6cb167c63f05a3c9635888bceb886f0257a727f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 137,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/137-abb2155669bb.png",
+      "sha256": "abb2155669bbc81b245bb9b495ba836b68da094a99fc8057a469a7645ceb1d1b",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 138,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/138-3cdb1cc34abe.png",
+      "sha256": "3cdb1cc34abee1cad060533027af4ffe551dfd1b20eeaacdca40c1e389079da9",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 139,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/139-51e18f04cb3c.png",
+      "sha256": "51e18f04cb3cda8df4084319b830b9e2043d7d8017d9596ae59e1ec2e6e3539f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 140,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/140-a1f52af2b163.png",
+      "sha256": "a1f52af2b163e595ae64535156d0300f67cdc679ddeca8d012dd443ae931f9aa",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 141,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/141-6b69c8e7f9e8.png",
+      "sha256": "6b69c8e7f9e896f47ca4ce9c9aae53ef347f03c6c47278d0f4d94ab700347fdf",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 142,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/142-8da5290a31f7.png",
+      "sha256": "8da5290a31f7b75caf509504288253e3dd9de4e238959b8b128050ef60806374",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 143,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/143-b54cc8c88ac6.png",
+      "sha256": "b54cc8c88ac64b88b378c04c584dee32b6a22862b825ff79286a26b749f18918",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 144,
+      "sourceId": "pair-sharing-hh9",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/144-8fe82564155f.png",
+      "sha256": "8fe82564155f29dd962d8304933935f27d97cf7ffd9d13344d115bcbb4159b15",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 145,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 0,
+      "src": "assets/companions/ward-reviewed/145-c07760a44fcb.png",
+      "sha256": "c07760a44fcb4dde0a3f03cb5029194a944031fd5b6eb11ff6577cb4fad5ccd2",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 146,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 1,
+      "src": "assets/companions/ward-reviewed/146-78b8fc3126bd.png",
+      "sha256": "78b8fc3126bd31cd88f5d9abe0dc2fec7a1096ebd6849e3c2dd6e86c7d4614ae",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 147,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 2,
+      "src": "assets/companions/ward-reviewed/147-94769cf27678.png",
+      "sha256": "94769cf27678656a20b706b3a0594be715502a9f339dfa053c3535448e4f59c5",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 148,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 3,
+      "src": "assets/companions/ward-reviewed/148-7d28dc3fc7cc.png",
+      "sha256": "7d28dc3fc7ccb8257caa3cfa04590e9fdd670e1464fff0a2685d6cb9e8c8e39e",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 149,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 4,
+      "src": "assets/companions/ward-reviewed/149-126a31d0dbea.png",
+      "sha256": "126a31d0dbeacbc6cba3c1995b7bba03b812efd3b3d0d5d8a357a910eda84919",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 150,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 5,
+      "src": "assets/companions/ward-reviewed/150-e844983660b5.png",
+      "sha256": "e844983660b59400f98a35e27acc6bfca95bf5de7850a1df1dcac7abef300fa4",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 151,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 6,
+      "src": "assets/companions/ward-reviewed/151-a3b85bfadbc4.png",
+      "sha256": "a3b85bfadbc40634730d25be3e7d79d129f19dd6a05ebe96833fce11a6476b99",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 152,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 7,
+      "src": "assets/companions/ward-reviewed/152-4a4e2bd9e2f7.png",
+      "sha256": "4a4e2bd9e2f77ca38d7b1a679cea478934b3b8d5b54b9cf22127cdb8869d4996",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 153,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 8,
+      "src": "assets/companions/ward-reviewed/153-4cf7651b7305.png",
+      "sha256": "4cf7651b7305c20c5e63b56b85d7463adf5a0c23fdda3490a1cc650b3432bcef",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 154,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 9,
+      "src": "assets/companions/ward-reviewed/154-84e649a492c1.png",
+      "sha256": "84e649a492c190c7ad0bef1f58fd175e575d917c2cbd77438f3ddcee8a0d4404",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 155,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 10,
+      "src": "assets/companions/ward-reviewed/155-de0742395a5f.png",
+      "sha256": "de0742395a5fa93dd05caaa8c58a323ebc8fec85f06d7eeb9c8d70fc5c007251",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 156,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 11,
+      "src": "assets/companions/ward-reviewed/156-e3d3718feed2.png",
+      "sha256": "e3d3718feed244d8f9d9033c84d05e4ef5ce6eaaa6af25a49967e04a5a082e08",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 157,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 12,
+      "src": "assets/companions/ward-reviewed/157-0d8385d2ab64.png",
+      "sha256": "0d8385d2ab64a14cb156e0d50984e4ae89d17ea2dc1a7d6ffdb79810e5c1c88f",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 158,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 13,
+      "src": "assets/companions/ward-reviewed/158-2575d91e2a6d.png",
+      "sha256": "2575d91e2a6d5bd87a3f37f7daa8df1f35e3cd8a5d049c06da3fc7bfeacac884",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 159,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 14,
+      "src": "assets/companions/ward-reviewed/159-429de1b319c1.png",
+      "sha256": "429de1b319c13e43bfcd6702b481b99e43b371200706c2a7e5230d05d677f469",
+      "width": 627,
+      "height": 627
+    },
+    {
+      "number": 160,
+      "sourceId": "pair-movement-hh8",
+      "sourceFrame": 15,
+      "src": "assets/companions/ward-reviewed/160-1976b9589760.png",
+      "sha256": "1976b958976060417ffbf86eb964006d7e362798c0367216aceca528d21582f9",
+      "width": 627,
+      "height": 627
+    }
+  ]
+}

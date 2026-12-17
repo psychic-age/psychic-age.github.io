@@ -1,4 +1,4 @@
-/* Restricted rooms are absent from this public build. The life simulator is paused.
+/* The sewer remains absent from this public build. The life simulator is paused.
    This module only renders notices. It never authenticates or loads game resources. */
 (() => {
   'use strict';
@@ -9,7 +9,7 @@
       description: '인생 시뮬레이터는 관리자 재개 전까지 이용할 수 없습니다.'
     })
   });
-  const rooms = Object.freeze({ one: '더 원의 병실', omega: '언더시티 하수도' });
+  const rooms = Object.freeze({ omega: '언더시티 하수도' });
   const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
   function element(tag, className, text) {
     const node = document.createElement(tag);
