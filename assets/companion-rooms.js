@@ -13,7 +13,7 @@ const savedUI=read(UI_KEY)||{},reduced=window.matchMedia('(prefers-reduced-motio
 let motion=typeof savedUI.motion==='boolean'?savedUI.motion:true;
 const motionEnabled=()=>motion&&!reduced.matches;
 let active=window.location?.hash==='#ward'?'one':kinds.includes(savedUI.active)?savedUI.active:'agi',visible=true,raf=0,lastFrame=0,lastPaint=0,lastSave=0,agiActive=true;
-const assetStates=Object.fromEntries(roomKinds.map(k=>[k,{requested:false,loading:false,error:false,errorKey:null,promise:null}]));
+const assetStates=Object.fromEntries(roomKinds.map(k=>[k,{painted:false,requested:false,error:false,errorKey:null,promise:null}]));
 let prefetching=null;const failedPrefetch=new Set();
 const models={},worlds={},logs={},views={},feedbacks={};
 const announce=document.getElementById('companion-room-announcement'),resetButton=document.getElementById('mew-reset');
@@ -179,9 +179,32 @@ function artworkKey(k){
  if(window.CityWardReviewedFrames?.pairedOnly)return 'pair:forehead_rest:3';
  return ['one','eddie'].map(kind=>kind+':'+(window.CityActorSpritePlayer?.selection(kind,kind==='one'?w:w.eddie,w.time)?.clip||'missing')).join('|');
 }
+let warmedStory=null;
+function warmActors(w,story){
+ if(!story||warmedStory===w.story?.id)return;
+ warmedStory=story.id;
+ const player=window.CityActorSpritePlayer;
+ if(!player)return;
+ // Warm only this scene's sheets. The shared loader coalesces identical requests.
+ for(const [key,kind] of [['ai','one'],['eddie','eddie']]){
+  if(story.soloActor&&story.soloActor!==key)continue;
+  const types=new Set();
+  for(const beat of story.steps){
+   const clip=beat[key]?.motion;
+   if(clip)types.add(typeof clip==='string'?clip:clip.type);
+  }
+  const warm=actor=>player.loadSelection(kind,actor,0,{room:'one'}).catch(()=>{});
+  const a=key==='ai'?w:w.eddie;
+  if(a.pose==='sit'||a.pose==='sleep'||story.steps.some(b=>b[key]?.pose==='sit'))
+   warm({pose:'sit',transition:{fromPose:'idle',elapsed:0,duration:.55,progress:0}});
+  for(const type of types)warm({motion:{type,phase:'perform'}});
+ }
+}
 function prefetchCurrentStory(){
- if(active!=='one'||prefetching)return;
+ if(active!=='one')return;
  const w=worlds.one.state,story=World.wardStories?.find(value=>value.id===w.story?.id);
+ warmActors(w,story);
+ if(prefetching)return;
  const type=story?.steps?.slice(Math.max(0,w.story?.step||0)).find(step=>step.contact)?.contact?.type;
  const player=window.CityWardSpritePlayer;
  if(!type||!player||player.ready(type)||failedPrefetch.has(type))return;
@@ -190,16 +213,18 @@ function prefetchCurrentStory(){
 }
 function paint(k){
  if(!views[k]?.ctx)return;
+ if(active===k)prefetchCurrentStory();
  if(!Art.readyForWorld(worlds[k].state)){if(active===k)loadArt(k);return;}
  const f=feedbacks[k],w=worlds[k].state;Art.draw(views[k].ctx,k,models[k].state,w.time,f&&Date.now()<f.expires?f:null,w);
- if(active===k)prefetchCurrentStory();
+ assetStates[k].painted=true;
+ views[k].loading.hidden=true;
 }
 function canRender(){return active!=='agi'&&!document.hidden&&visible&&!document.body.classList.contains('reader-active')}
 function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastFrame=0;lastPaint=0}
 function frame(now){
  raf=0;if(!canRender()||!motionEnabled())return;
  // Download time must not advance choreography or skip an unseen contact frame.
- if(!Art.readyForWorld(worlds[active].state)){lastFrame=0;loadArt(active);raf=requestAnimationFrame(frame);return;}
+ if(!Art.readyForWorld(worlds[active].state)){lastFrame=0;prefetchCurrentStory();loadArt(active);raf=requestAnimationFrame(frame);return;}
  const dt=lastFrame?Math.min(.12,(now-lastFrame)/1000):0;lastFrame=now;worlds[active].tick(dt,models[active].state,{motion:true});
  if(now-lastPaint>=33){paint(active);updateWorld(active);lastPaint=now}raf=requestAnimationFrame(frame);
 }
@@ -217,8 +242,11 @@ function select(k,{announceChange=true}={}){
  if(announceChange)speak(k==='agi'?'AGI 세계망 관제실을 열었습니다.':config[k].title+(k==='one'?'을':'를')+' 열었습니다.');saveUI();syncAnimation();
 }
 function updateAssets(k){
- const v=views[k],request=assetStates[k],ready=Art.readyForWorld(worlds[k].state);v.loading.hidden=ready;
- if(!ready){const failed=request.requested&&!request.loading&&request.error;v.loading.querySelector('span').textContent=failed?'도트를 불러오지 못했습니다.':'도트를 불러오는 중';v.loading.querySelector('button').hidden=!failed;}
+ const v=views[k],request=assetStates[k],ready=Art.readyForWorld(worlds[k].state);
+ // Keep the last complete canvas visible during a cache miss.
+ const failed=!ready&&!request.loading&&request.error&&request.errorKey===artworkKey(k);
+ v.loading.hidden=ready||(request.painted&&!failed);
+ if(!ready){v.loading.querySelector('span').textContent=failed?'도트를 불러오지 못했습니다.':'도트를 불러오는 중';v.loading.querySelector('button').hidden=!failed;}
  if(active===k){updateWorld(k);paint(k)}
 }
 function loadArt(k,retry=false){

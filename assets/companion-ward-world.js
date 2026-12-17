@@ -317,6 +317,16 @@ function createWard(saved){
  function beginStep(index){
   if(!current)return;
   step=current.definition.steps[index];if(!step){finish();return;}
+  const solo=current.definition.soloActor;
+  if(solo){
+   const who=solo==='ai'?state:state.eddie,other=solo==='ai'?state.eddie:state;
+   const target=step[solo],gap=154;
+   // Keep the destination on the free side of the resting character.
+   const left=other.x-gap,right=other.x+gap;
+   const stayLeft=right>710||(left>=90&&who.x<other.x);
+   const x=stayLeft?Math.min(left,target.x??who.x):Math.max(right,target.x??who.x);
+   step={...step,[solo]:{...target,x}};
+  }
   let previousContact=state.contact;
   if(nativeMotion&&previousContact?.phase==='release'&&previousContact.progress>=1&&step.contact?.type!==previousContact.type){alignReleasedPair(previousContact);state.contact=null;previousContact=null;}
   if(nativeMotion&&step.contact){
@@ -343,7 +353,12 @@ function createWard(saved){
    const duration=Math.max(number(step.transition,.65,.35,2),distance/80*1.5);state.story.duration=Math.max(state.story.duration,duration+.2);
    blends={...from,elapsed:0,duration};if(nativeMotion)state.positionTransition={progress:0,duration};else state.transition={progress:0,duration};perform(true);return;
   }
-  paths.ai=route(state,step.ai);paths.eddie=route(state.eddie,step.eddie);
+  paths.ai=solo==='eddie'?[]:route(state,step.ai);
+  paths.eddie=solo==='ai'?[]:route(state.eddie,step.eddie);
+  if(solo){
+   const resting=solo==='ai'?state.eddie:state;
+   if(resting.pose==='walk')setPose(resting,'idle');
+  }
   state.resting=state.pose==='sleep'&&!state.moving;
   // If their paths swap sides, Eddie uses the other depth lane once, without oscillating.
   const e=state.eddie,swapping=(e.x-state.x)*(e.tx-state.tx)<0;
@@ -366,6 +381,7 @@ function createWard(saved){
   state.story.phase='perform';state.story.elapsed=0;state.task.mode='pose';state.effectTime=0;state.effectProgress=0;
   let preparation=0;
   for(const [a,key] of [[state,'ai'],[state.eddie,'eddie']]){
+   if(current.definition.soloActor&&current.definition.soloActor!==key)continue;
    const d=object(step[key]);if(!blending){a.x=a.tx;a.y=a.ty;}a.moving=false;a.velocityX=0;a.velocityY=0;a.mode='act';a.phase='perform';a.interaction=state.action;
    setPose(a,d.pose||'idle',d.gesture||'');
    if(d.facing===1||d.facing===-1)a.facing=d.facing;else a.facing=key==='ai'?(state.eddie.x>=state.x?1:-1):(state.x>=state.eddie.x?1:-1);

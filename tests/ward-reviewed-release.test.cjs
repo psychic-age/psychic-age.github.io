@@ -88,9 +88,12 @@ test('individual actions use the restored sheets and character taps select the c
  const A=h.s.window.CityCompanionArt,w=W.create('one'),seen=new Set();
  w.setAuto(false);
  for(const s of W.wardStories.filter(s=>!s.steps.some(b=>b.contact))){
+  const resting=s.soloActor==='ai'?w.state.eddie:w.state;
+  const {x,y}=resting;
   assert.ok(w.command(s.id).accepted,s.id);
   for(let t=0;t<500&&w.state.story;t++){
    w.tick(.1,null);assert.ok(A.readyForWorld(w.state),s.id);
+   assert.ok(resting.x===x&&resting.y===y&&!resting.moving&&!resting.motion,s.id+' moved the other character');
    for(const [k,a] of [['one',w.state],['eddie',w.state.eddie]]){
     if(a.motion?.phase==='perform')seen.add(a.motion.type);
     assert.ok(P.actorBounds(k,a,w.state.time),s.id);

@@ -26,7 +26,9 @@ const types=new Set(scenes.flatMap(scene=>scene.steps.map(step=>step.contact?.ty
 if(scenes.length!==160||types.size!==40)throw new Error('The reviewed ward needs every paired action and its four contexts.');
 const solos=data.stories.filter(s=>!s.steps.some(step=>step.contact)).map(s=>{
  const actor=/^(daily|native_solo)_ai_/.test(s.id)?'ai':'eddie';
- return {...s,trigger:[actor,...s.trigger.filter(t=>t!=='ai'&&t!=='eddie')]};
+ const other=actor==='ai'?'eddie':'ai';
+ const steps=s.steps.map(beat=>({...beat,[other]:{}}));
+ return {...s,soloActor:actor,steps,trigger:[actor,...s.trigger.filter(t=>t!=='ai'&&t!=='eddie')]};
 });
 data.stories=[...solos,...scenes];
 data.reviewedPairOnly=false;data.reviewedStoryCount=scenes.length;
