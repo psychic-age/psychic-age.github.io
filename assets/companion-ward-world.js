@@ -92,6 +92,8 @@ function createWard(saved){
    lastInput:0,routine,liveRoutine,clockMode,timeOverride:restoredOverride?{routineId:routine.id,hour:routine.hour,minute:routine.minute}:null,eddie:actor(source.eddie,535,400,eddiePoses)
   });
   state.eddie.facing=-1;
+  // Visits are local to the current page. Never resume a visitor from a save.
+  state.eddie.present=false;
   history=Array.isArray(source.recentStories)?source.recentStories.filter(id=>byId.has(id)).slice(-RECENT):[];
   families=Array.isArray(source.recentFamilies)?source.recentFamilies.filter(v=>typeof v==='string').slice(-FAMILIES):[];
   categoryHistory=Array.isArray(source.recentCategories)?source.recentCategories.filter(v=>typeof v==='string').slice(-5):[];
@@ -130,6 +132,7 @@ function createWard(saved){
    else if(fx.some(v=>['flowers','leaf'].includes(v)))target='plant';
    else if(partner.motion&&/book|chart|paper|tea|tray/.test(partner.motion.type))return {target:'hands',x:partner.x+partner.facing*18,y:partner.y-125,eyeHeight};
   }
+  if(!state.eddie.present&&key==='ai'&&!type&&!target)return {target:'room',direction:'forward',eyeHeight};
   if(!target)target=/book/.test(type)?'book':/drink|make_tea/.test(type)?'cup':/cake/.test(type)?'food':/water_plant/.test(type)?'plant':/float_object/.test(type)?'floating':/tidy_bed/.test(type)?'bed':/draw_sketch/.test(type)?'paper':/hug_pillow/.test(type)?'pillow':/roll_ball/.test(type)?'ball':/pick_up_pen/.test(type)?'pen':/adjust_lamp/.test(type)?'lamp':/paper|chart|coat|wash|tray|brush|check_watch|polish_stethoscope/.test(type)?'hands':'partner';
   const shared=!!contact&&state.story?.phase==='perform',mid=(state.x+state.eddie.x)/2,ground=Math.max(state.y,state.eddie.y);
   const targets={partner:{x:partner.x,y:partner.y-(key==='ai'?210:190)},hands:{x:shared?mid:a.x+a.facing*18,y:shared?ground-115:a.y-115},
@@ -184,6 +187,7 @@ function createWard(saved){
  function setClockMode(mode,options={}){return mode==='live'?changeClock('live',null,options):{accepted:false,clockMode:state.clockMode,routine:{...state.routine}}}
  function matchesRoutine(s,id){return !Array.isArray(s.routines)||!s.routines.length||s.routines.includes(id)||s.routines.includes('*')}
  function available(s){
+  if(!state.eddie.present&&s.soloActor!=='ai')return false;
   if(!nativeMotion)return true;
   const pairs=typesByStory.get(s.id)||[];
   if(pairs.length){const manifest=window.CityWardNativePairFrames?.types;if(!manifest||pairs.some(type=>!Array.isArray(manifest[type]?.frames)||manifest[type].frames.length<4))return false;}
@@ -318,7 +322,7 @@ function createWard(saved){
   if(!current)return;
   step=current.definition.steps[index];if(!step){finish();return;}
   const solo=current.definition.soloActor;
-  if(solo){
+  if(solo&&state.eddie.present){
    const who=solo==='ai'?state:state.eddie,other=solo==='ai'?state.eddie:state;
    const target=step[solo],gap=154;
    // Keep the destination on the free side of the resting character.
@@ -430,7 +434,7 @@ function createWard(saved){
   if(nativeMotion&&current.handoff){const next=pendingScene;alignReleasedPair(state.contact);cancel(false);if(next)start(next.def,next.explicit,next.chainDepth,true);return;}
   const definition=current.definition,wasNight=state.routine.night,sleeping=state.pose==='sleep',depth=current.chainDepth,wasExplicit=current.explicit;
   if(byId.has(definition.id)){completed[definition.id]=Math.min(1e6,(completed[definition.id]||0)+1);updateCoverage();}
-  const followups=Array.isArray(definition.followups)?definition.followups.map(id=>byId.get(id)).filter(s=>s&&matchesRoutine(s,state.routine.id)&&!history.includes(s.id)):[];
+  const followups=Array.isArray(definition.followups)?definition.followups.map(id=>byId.get(id)).filter(s=>s&&available(s)&&matchesRoutine(s,state.routine.id)&&!history.includes(s.id)):[];
   const next=state.auto&&!wasExplicit&&depth<1&&followups.length&&random()<.45?followups[Math.floor(random()*followups.length)]:null;
   events.push({type:'storyComplete',id:definition.id,label:definition.label||definition.id});if(events.length>12)events.shift();
   if(nativeMotion)alignReleasedPair(state.contact);
@@ -504,12 +508,27 @@ function createWard(saved){
   updateHumans(elapsed);
   return state;
  }
+ function setEddiePresent(present){
+  if(present===state.eddie.present)return false;
+  cancel();state.eddie.present=present;
+  commandSerial++;pendingStill=present;state.lastInput=state.time;state.autoIn=2;
+  if(present){
+   const side=state.x<=400?1:-1,e=state.eddie;
+   e.x=e.tx=side===1?710:90;e.y=e.ty=400;e.facing=-side;
+   const visit={id:'eddie-arrival',label:'에디가 병실에 들어옵니다.',soloActor:'eddie',
+    steps:[{duration:1,ai:{},eddie:{x:state.x+side*190,y:400,pose:'idle'}}]};
+   start(visit,true);
+   if(!motion)stillFrame();
+  }
+  updateHumans(0,!motion);return true;
+ }
  function command(action,care){
   if(typeof action!=='string')return {accepted:false,action:null};
   let name=action.startsWith('story:')?action.slice(6):action,def=byId.get(name);
   if(def&&!available(def))return {accepted:false,action:null};
   if(name==='walk')return {accepted:moveTo(120+random()*560,352+random()*65),action:'walk'};
   const trigger=aliases[name]||name;
+  if(!state.eddie.present&&['eddie','hug','hand','desk','medical','blooddraw'].includes(trigger))return {accepted:false,action:null};
   if(!def&&(['ai','eddie','bed','window','books','tea','clock','plant','radio','desk','hug','hand','medical','blooddraw','next','surprise'].includes(trigger)))def=choose(trigger==='next'||trigger==='surprise'?null:trigger);
   if(!def)return {accepted:false,action:null};
   commandSerial++;pendingStill=true;state.lastInput=state.time;const accepted=start(def,true);if(!motion)stillFrame();return {accepted,action:def.id,label:def.label,queued:state.story?.phase==='approach'};
@@ -525,10 +544,11 @@ function createWard(saved){
   let bounds=null;try{bounds=window.CityCompanionArt?.actorBounds?.('one',state,state.time)}catch(e){}
   const actors=[{id:'ai',a:state,bounds:bounds?.one},{id:'eddie',a:state.eddie,bounds:bounds?.eddie}].sort((a,b)=>b.a.y-a.a.y);
   for(const actor of actors){
+   if(actor.id==='eddie'&&!state.eddie.present)continue;
    const a=actor.a,b=actor.bounds||{x:a.x-64,y:a.y-(actor.id==='ai'?232:256),width:128,height:256};
    if(x>=b.x&&x<=b.x+b.width&&y>=b.y&&y<=b.y+b.height+6)return {type:actor.id==='ai'?'actor':'npc',id:actor.id,action:actor.id};
   }
-  for(const h of hotspots){const [xx,yy,w,hh]=h.rect;if(x>=xx&&x<=xx+w&&y>=yy&&y<=yy+hh)return {type:'hotspot',id:h.id,action:h.id};}
+  for(const h of hotspots){if(!state.eddie.present&&['desk','blooddraw'].includes(h.id))continue;const [xx,yy,w,hh]=h.rect;if(x>=xx&&x<=xx+w&&y>=yy&&y<=yy+hh)return {type:'hotspot',id:h.id,action:h.id};}
   return null;
  }
  function tap(x,y){return hit(x,y)}
@@ -548,7 +568,7 @@ function createWard(saved){
  }
  function reset(){initialize(null);return snapshot()}
  initialize(saved);
- return {state,tick,command,moveTo,hit,tap,drain,snapshot,reset,setAuto,setRoutine,setClockMode,cancelGame:()=>false};
+ return {state,tick,command,moveTo,hit,tap,drain,snapshot,reset,setEddiePresent,setAuto,setRoutine,setClockMode,cancelGame:()=>false};
 }
 World.create=function(kind,saved){return kind==='one'?createWard(saved):originalCreate(kind,saved)};
 World.wardStories=stories;World.wardRoutines=routines;World.wardHotspots=hotspots;World.routineAt=routineAt;World.wardRevision=VERSION;

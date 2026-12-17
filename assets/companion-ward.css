@@ -74,3 +74,13 @@
 .companion-ward-routine[aria-pressed=true] .companion-ward-routine-description{color:#74677d}
 @media(max-width:600px){.companion-ward-schedule{margin-top:14px;padding-top:12px}.companion-ward-schedule-heading{gap:8px;align-items:flex-start}.companion-ward-schedule-heading h4{font-size:14px}.companion-ward-schedule-status{font-size:10px}.companion-room[data-kind=one] .companion-ward-now{min-height:40px;padding:7px 9px;font-size:11px}.companion-ward-schedule-hint{display:block;font-size:10px;margin-bottom:9px}.companion-ward-schedule-hint>span{margin-left:7px}.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:87px minmax(0,1fr);gap:9px;min-height:68px;padding:11px 9px}.companion-ward-routine-time{font-size:11px}.companion-ward-routine-title>strong{font-size:12px}.companion-ward-routine-description{font-size:11px;line-height:1.65}.companion-ward-routine-marker{font-size:9px}}
 @media(max-width:370px){.companion-room[data-kind=one] .companion-ward-routine{grid-template-columns:79px minmax(0,1fr);gap:7px;padding:10px 6px}.companion-ward-routine-time{font-size:10px}.companion-ward-routine-description{font-size:10px}.companion-ward-schedule-hint>span{display:block;margin-left:0}.companion-room[data-kind=one] .companion-ward-now{font-size:10px;padding:7px}}
+.companion-room[data-kind=one] .companion-ward-top{flex-wrap:wrap}
+.companion-room[data-kind=one] .companion-ward-toolbar{margin-left:auto}
+.companion-room[data-kind=one] [data-ward-visit]{background:#edf4f6;color:#345866;border-color:#b7cdd5}
+.companion-room[data-kind=one] [data-ward-visit]:hover{background:#dcecef}
+.companion-room[data-kind=one] [data-ward-trigger][hidden]{display:none!important}
+@media(max-width:480px){
+ .companion-room[data-kind=one] .companion-ward-heading{display:flex;align-items:baseline;justify-content:space-between;width:100%}
+ .companion-room[data-kind=one] .companion-ward-toolbar{width:100%}
+ .companion-room[data-kind=one] .companion-ward-toolbar button{flex:1}
+}

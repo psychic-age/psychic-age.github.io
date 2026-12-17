@@ -86,7 +86,7 @@ test('individual actions use the restored sheets and character taps select the c
  assert.ok(h.loads.every(url=>url.includes('/ward-art-restoration/')));
  h.run('companion-room-art.js');
  const A=h.s.window.CityCompanionArt,w=W.create('one'),seen=new Set();
- w.setAuto(false);
+ w.setEddiePresent(true);w.setAuto(false);
  for(const s of W.wardStories.filter(s=>!s.steps.some(b=>b.contact))){
   const resting=s.soloActor==='ai'?w.state.eddie:w.state;
   const {x,y}=resting;
@@ -125,7 +125,7 @@ test('every paired action remains reachable through a complete world story',()=>
  const h=setup(),World=h.s.window.CityCompanionWorld,now=Date.parse('2026-12-17T05:00:00Z');
  for(const type of Object.keys(h.s.window.CityWardNativePairFrames.types)){
   const story=World.wardStories.find(s=>s.steps.some(step=>step.contact?.type===type));assert.ok(story,type+' has choreography');
-  const w=World.create('one',{kind:'one',rng:12235});w.tick(0,null,{now});w.setAuto(false);assert.equal(w.command(story.id).accepted,true);
+  const w=World.create('one',{kind:'one',rng:12235});w.tick(0,null,{now});w.setEddiePresent(true);w.setAuto(false);assert.equal(w.command(story.id).accepted,true);
   let count=0,seen=false;
   while(w.state.story&&count++<2500){w.tick(.1,null,{now});if(w.state.story?.phase==='perform'&&w.state.contact?.type===type)seen=true;for(const actor of [w.state,w.state.eddie])assert.ok(Number.isFinite(actor.x)&&Number.isFinite(actor.y));}
   assert.ok(seen,type+' performs');assert.equal(w.state.story,null,type+' completes');
@@ -152,4 +152,39 @@ test('the public script order installs approved frames before the ward can rende
  assert.ok(art.indexOf("ctx.fillStyle='#738294'")<art.indexOf('const paired=wardPairPlayer()?.draw?.(ctx,'));
  assert.ok(scripts.includes('assets/companion-actor-sprite-player.js'));
  assert.equal(fs.existsSync(path.join(root,'assets/companions/ward-art-restoration')),true,'restored solo PNGs are published');
+});
+
+test('Eddie visits only on request, including after restore and routine changes',async()=>{
+ const h=setup(),W=h.s.window.CityCompanionWorld,w=W.create('one');
+ h.run('companion-room-art.js');
+ const A=h.s.window.CityCompanionArt;
+ assert.equal(w.state.eddie.present,false);
+ await A.loadForWorld(w.state);
+ assert.equal(h.loads.length,1);
+ assert.ok(!A.actorBounds('one',w.state).eddie);
+ for(const r of W.wardRoutines){
+  w.setRoutine(r.id);
+  for(const action of ['eddie','hand','hug','blooddraw','desk','medical','native_pair_hug_1'])assert.equal(w.command(action).accepted,false);
+  for(let j=0;j<800;j++){
+   if(j%200===0)assert.ok(w.command('next').accepted);
+   w.tick(.1,null);
+   if(w.state.story)assert.match(w.state.story.id,/^(daily|native_solo)_ai_/);
+   assert.ok(!w.state.contact&&!w.state.eddie.present);
+  }
+ }
+ w.setEddiePresent(true);
+ assert.ok(w.state.eddie.present);
+ assert.ok(!W.create('one',w.snapshot()).state.eddie.present);
+ for(let i=0;i<40;i++)w.tick(.1,null);
+ assert.ok(w.command('hug').accepted);
+ for(let i=0;i<250&&!w.state.contact;i++)w.tick(.1,null);
+ assert.ok(w.state.contact);
+ w.setEddiePresent(false);
+ assert.ok(!w.state.contact&&!w.state.eddie.present&&!w.state.story);
+ w.tick(0,null,{motion:false});
+ for(let i=0;i<3;i++){
+  w.setEddiePresent(true);assert.ok(w.command('eddie').accepted);
+  w.setEddiePresent(false);assert.ok(w.command('ai').accepted);
+  assert.equal(w.state.eddie.present,false);
+ }
 });

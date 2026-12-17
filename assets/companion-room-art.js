@@ -420,13 +420,14 @@ function loadForWorld(world){
  }
  if(pair)return pairs.load(pair.type);
  if(!actor?.loadSelection)return Promise.reject(new Error('The current ward drawing loader is unavailable.'));
+ if(w.eddie?.present===false)return actor.loadSelection('one',w,w.time,{room:'one'});
  return Promise.all([actor.loadSelection('one',w,w.time,{room:'one'}),actor.loadSelection('eddie',w.eddie||{},w.time,{room:'one'})]).then(()=>true);
 }
 function readyForWorld(world){
  const w=world||{},pairs=wardPairPlayer(),pair=pairs?.selection(w),actor=actorPlayer();
  if(window.CityWardReviewedFrames?.pairedOnly)return window.CityWardReviewedFrames.status==='ready'&&(pair?pairs.ready(pair.type):pairs?.readyFrame('forehead_rest',3)===true);
  if(pair)return pairs.ready(pair.type);
- return !!actor?.readySelection('one',w,w.time,{room:'one'})&&actor.readySelection('eddie',w.eddie||{},w.time,{room:'one'});
+ return !!actor?.readySelection('one',w,w.time,{room:'one'})&&(w.eddie?.present===false||actor.readySelection('eddie',w.eddie||{},w.time,{room:'one'}));
 }
 function setAtlasSource(kind,src,metadata){
  if(!atlases[kind]||!src)return false;const a=atlases[kind];
@@ -608,6 +609,7 @@ function wardExtraEffect(ctx,w,type,phase,u){
  }
 }
 function wardInteractionPoints(w,t=0){
+ if(w.eddie?.present===false)return {};
  if(window.CityWardReviewedFrames?.pairedOnly)return wardPairPlayer()?.interactionPoints?.(reviewedDrawWorld(w),t)||null;
  const points=wardPairPlayer()?.interactionPoints?.(w,t);if(points)return points;
  if(actorPlayer()){
@@ -792,7 +794,7 @@ function actorBounds(kind,worldState,time=0){
  if(kind!=='one')return null;
  if(window.CityWardReviewedFrames?.pairedOnly)return wardPairPlayer()?.actorBounds?.(reviewedDrawWorld(w),t)||null;
  const paired=wardPairPlayer()?.actorBounds?.(w,t);if(paired)return paired;
- if(actorPlayer())return {one:actorPlayer().actorBounds('one',w,t),eddie:actorPlayer().actorBounds('eddie',w.eddie||{},t)};
+ if(actorPlayer())return {one:actorPlayer().actorBounds('one',w,t),eddie:w.eddie?.present===false?null:actorPlayer().actorBounds('eddie',w.eddie||{},t)};
  const bounds=(q,actor)=>{
   const offset=wholeSpriteOffset(actor,t);
   return {x:Math.floor(q.x+q.localLeft+offset.x),y:Math.floor(q.y+q.top+offset.y),width:Math.ceil(q.width),height:Math.ceil(q.height)};
@@ -855,7 +857,7 @@ function draw(ctx,kind,state,time,feedback,worldState){
   const paired=wardPairPlayer()?.draw?.(ctx,window.CityWardReviewedFrames?.pairedOnly?reviewedDrawWorld(w):w,t)===true;
   if(!paired&&!window.CityWardReviewedFrames?.pairedOnly){
    const actors=[{kind:'eddie',world:eddie,state:{resting:false}},{kind:'one',world:w,state:s}].sort((a,b)=>finite(a.world.y,400)-finite(b.world.y,400));
-   for(const actor of actors)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);
+   for(const actor of actors)if(actor.kind!=='eddie'||eddie.present!==false)drawWardActor(ctx,actor.kind,actor.state,t,actor.world);
   }
   // Interactive stars and collectibles stay visible in front of both enlarged characters.
   worldObjects(ctx,kind,w,t,false);wardPairEffects(ctx,w,t);wardStoryEffects(ctx,w,t);worldObjects(ctx,kind,w,t,true);
