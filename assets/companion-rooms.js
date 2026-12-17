@@ -70,6 +70,17 @@ if(nativeWard)Object.assign(wardRoutineDetails,{
 const wardRoutineFallback=[['dawn',5,7],['morning',7,9],['rounds',9,12],['lunch',12,14],['afternoon',14,17],['evening',17,20],['bedtime',20,23],['night',23,5]];
 const wardRoutines=wardRoutineFallback.map(([id,from,to])=>Object.assign({id,from,to},(World.wardRoutines||[]).find(r=>r.id===id)||{},wardRoutineDetails[id]));
 const wardRoutineRange=r=>String(r.from).padStart(2,'0')+':00–'+String(r.to).padStart(2,'0')+':00';
+const soloDescriptions={
+ dawn:'기지개를 켜고 창밖을 내다봅니다.',
+ morning:'머리를 빗고 화분에 물을 줍니다.',
+ rounds:'책을 정리하며 회진을 기다립니다.',
+ lunch:'케이크를 한 입 먹고 그림을 그립니다.',
+ afternoon:'종이를 접거나 염동력으로 물건을 띄웁니다.',
+ evening:'책장을 넘기며 음악에 귀를 기울입니다.',
+ bedtime:'책을 정리하고 잠자리에 들 준비를 합니다.',
+ night:'베개를 끌어안고 조용히 쉽니다.'
+};
+const soloLabels={bed:'침대에서 쉬기',window:'창가에서 쉬기',books:'책 읽기',tea:'간식 먹기',clock:'일과 보기',plant:'화분 돌보기',radio:'음악 듣기'};
 function wardScheduleMarkup(){return '<section class="companion-ward-schedule" aria-labelledby="companion-ward-schedule-title">'+
  '<div class="companion-ward-schedule-heading"><div><h4 id="companion-ward-schedule-title">더 원의 하루</h4><p class="companion-ward-schedule-status" data-ward-schedule-status></p></div><button type="button" class="companion-ward-now" data-ward-now hidden>현재 시간으로</button></div>'+
  '<p class="companion-ward-schedule-hint">시간대를 누르면 그 일과로 이동합니다. <span>한국 시간 기준</span></p>'+
@@ -148,17 +159,6 @@ function updateWardSchedule(w,v,routine){
   marker.hidden=!selected;marker.textContent=override?'선택':'지금';
  }
 }
-const soloDescriptions={
- dawn:'기지개를 켜고 창밖을 내다봅니다.',
- morning:'머리를 빗고 화분에 물을 줍니다.',
- rounds:'책을 정리하며 회진을 기다립니다.',
- lunch:'케이크를 한 입 먹고 그림을 그립니다.',
- afternoon:'종이를 접거나 염동력으로 물건을 띄웁니다.',
- evening:'책장을 넘기며 음악에 귀를 기울입니다.',
- bedtime:'책을 정리하고 잠자리에 들 준비를 합니다.',
- night:'베개를 끌어안고 조용히 쉽니다.'
-};
-const soloLabels={bed:'침대에서 쉬기',window:'창가에서 쉬기',books:'책 읽기',tea:'간식 먹기',clock:'일과 보기',plant:'화분 돌보기',radio:'음악 듣기'};
 function updateVisit(v,present){
  if(v.visiting===present)return;
  v.visiting=present;
