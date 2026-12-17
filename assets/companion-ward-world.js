@@ -226,6 +226,11 @@ function createWard(saved){
  }
  function choose(trigger){
   let list=candidates(trigger);if(!list.length)return null;
+  // Let the first daily scene play before prioritizing unvisited contacts.
+  if(!trigger&&categoryHistory[categoryHistory.length-1]!=='daily_motion'){
+   const solo=list.filter(s=>category(s)==='daily_motion');
+   if(solo.length&&(!categoryHistory.length||random()<.48))list=solo;
+  }
   const contactPools=new Map();
   for(const s of list)for(const type of typesByStory.get(s.id)||[]){if(!contactPools.has(type))contactPools.set(type,[]);contactPools.get(type).push(s);}
   // Give newly added physical interaction types real screen time; hundreds of everyday scenes cannot bury them.

@@ -24,6 +24,7 @@ function setup({reviewed=true,failures=new Set()}={}){
  for(const name of metadata)run(name);
  const baseline=JSON.parse(JSON.stringify(s.window.CityWardNativePairFrames));
  if(reviewed)run('companion-ward-reviewed-frames.js');
+ run('companion-actor-sprite-player.js');
  run('companion-ward-sprite-player.js');
  return {s,run,loads,failures,baseline,player:s.window.CityWardSpritePlayer};
 }
@@ -78,26 +79,43 @@ test('missing individual PNG blocks readiness and a retry restores the same fram
  assert.ok(h.loads.every(url=>url.includes('/ward-reviewed/')));
 });
 
-test('the released ward loads only the 160 reviewed paired images',async()=>{
- const h=setup();h.run('companion-room-art.js');await h.s.window.CityCompanionArt.load('one');
- assert.equal(h.s.window.CityCompanionArt.ready('one'),true);
- assert.equal(new Set(h.loads).size,160);
- assert.equal(h.loads.filter(url=>url.includes('/ward-art-restoration/')).length,0);
- assert.ok(!h.loads.some(url=>/omega|ward-originals|ward-eddie-appearance|ward-native/.test(url)));
+test('individual actions use the restored sheets and character taps select the correct actor',async()=>{
+ const h=setup(),W=h.s.window.CityCompanionWorld,P=h.s.window.CityActorSpritePlayer;
+ await Promise.all(['one','eddie'].map(k=>P.load(k)));
+ assert.equal(new Set(h.loads).size,14);
+ assert.ok(h.loads.every(url=>url.includes('/ward-art-restoration/')));
+ h.run('companion-room-art.js');
+ const A=h.s.window.CityCompanionArt,w=W.create('one'),seen=new Set();
+ w.setAuto(false);
+ for(const s of W.wardStories.filter(s=>!s.steps.some(b=>b.contact))){
+  assert.ok(w.command(s.id).accepted,s.id);
+  for(let t=0;t<500&&w.state.story;t++){
+   w.tick(.1,null);assert.ok(A.readyForWorld(w.state),s.id);
+   for(const [k,a] of [['one',w.state],['eddie',w.state.eddie]]){
+    if(a.motion?.phase==='perform')seen.add(a.motion.type);
+    assert.ok(P.actorBounds(k,a,w.state.time),s.id);
+   }
+  }
+  assert.equal(w.state.story,null,s.id);
+ }
+ assert.equal(seen.size,39);
+ for(const r of W.wardRoutines){
+  w.setRoutine(r.id);
+  assert.match(w.command('ai').action,/^(daily|native_solo)_ai_/);
+  assert.match(w.command('eddie').action,/^(daily|native_solo)_ed_/);
+ }
 });
 
-test('entry downloads only reviewed idle160, and an encountered pair downloads only its four frames',async()=>{
+test('entry loads only the two base sheets and a pair loads its four frames',async()=>{
  const h=setup();h.run('companion-room-art.js');const Art=h.s.window.CityCompanionArt;
  const idle={x:490,y:400,pose:'idle',motion:null,eddie:{x:330,y:400,pose:'idle',motion:null}};
  assert.equal(Art.readyForWorld(idle),false);await Art.loadForWorld(idle);assert.equal(Art.readyForWorld(idle),true);
- assert.equal(h.loads.length,1,'first display requires only the final reviewed neutral pair');assert.match(h.loads[0],/\/ward-reviewed\/160-/);
- const expected=h.player.layout('forehead_rest',{frame:3,x:410,y:400});
- assert.deepEqual(plain(Art.actorBounds('one',idle)),plain(expected.bounds),'idle hit targets follow the displayed pair');
+ assert.equal(h.loads.length,2);assert.ok(h.loads.every(url=>url.includes('-base-')));
  const type=Object.keys(h.s.window.CityWardNativePairFrames.types)[0],paired=world(type);
  assert.equal(Art.readyForWorld(paired),false);await Art.loadForWorld(paired);assert.equal(Art.readyForWorld(paired),true);
- assert.equal(h.loads.length,5);assert.equal(h.loads.filter(url=>url.includes('/ward-reviewed/')).length,5);
+ assert.equal(h.loads.length,6);assert.equal(h.loads.filter(url=>url.includes('/ward-reviewed/')).length,4);
  assert.equal(h.player.ready(),false,'unvisited actions stay unloaded');
- await Art.loadForWorld(idle);await Art.loadForWorld(paired);assert.equal(h.loads.length,5,'cached actions never download again');
+ await Art.loadForWorld(idle);await Art.loadForWorld(paired);assert.equal(h.loads.length,6,'cached actions never download again');
 });
 
 test('every paired action remains reachable through a complete world story',()=>{
@@ -109,8 +127,8 @@ test('every paired action remains reachable through a complete world story',()=>
   while(w.state.story&&count++<2500){w.tick(.1,null,{now});if(w.state.story?.phase==='perform'&&w.state.contact?.type===type)seen=true;for(const actor of [w.state,w.state.eddie])assert.ok(Number.isFinite(actor.x)&&Number.isFinite(actor.y));}
   assert.ok(seen,type+' performs');assert.equal(w.state.story,null,type+' completes');
  }
- assert.equal(World.wardStories.length,160);
- assert.ok(World.wardStories.every(story=>story.steps.every(step=>!step.ai?.motion&&!step.eddie?.motion)),'unreviewed solo poses are not scheduled');
+ assert.equal(World.wardStories.length,316);
+ assert.equal(World.wardMotionStats.contactScenes,160);
 });
 
 test('incomplete reviewed metadata fails closed instead of exposing the pre-review pairs',()=>{
@@ -129,6 +147,6 @@ test('the public script order installs approved frames before the ward can rende
  const css=fs.readFileSync(path.join(root,'assets/companion-ward.css'),'utf8');assert.match(css,/image-rendering:pixelated/);assert.doesNotMatch(css,/filter\s*:/);
  const art=fs.readFileSync(path.join(root,'assets/companion-room-art.js'),'utf8');
  assert.ok(art.indexOf("ctx.fillStyle='#738294'")<art.indexOf('const paired=wardPairPlayer()?.draw?.(ctx,'));
- assert.ok(!scripts.includes('assets/companion-actor-sprite-player.js'));
- assert.equal(fs.existsSync(path.join(root,'assets/companions/ward-art-restoration')),false,'old solo PNGs are not published');
+ assert.ok(scripts.includes('assets/companion-actor-sprite-player.js'));
+ assert.equal(fs.existsSync(path.join(root,'assets/companions/ward-art-restoration')),true,'restored solo PNGs are published');
 });

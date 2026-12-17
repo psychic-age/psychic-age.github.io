@@ -2,7 +2,7 @@
 (function(catalogue){
 'use strict';
 const previous=window.CityWardNativePairFrames;
-const state=window.CityWardReviewedFrames={revision:catalogue.sourceRevision,status:'error',frames:160,actions:40,pairedOnly:true,idle:{type:'forehead_rest',frame:3,number:160}};
+const state=window.CityWardReviewedFrames={revision:catalogue.sourceRevision,status:'error',frames:160,actions:40,pairedOnly:false,idle:{type:'forehead_rest',frame:3,number:160}};
 // Fail closed: an incomplete manifest must never bring the old paired sheets back.
 window.CityWardNativePairFrames={sourceRevision:catalogue.sourceRevision,types:{}};
 try{

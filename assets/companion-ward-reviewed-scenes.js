@@ -1,4 +1,4 @@
-/* Only the forty reviewed paired actions are public in this release. */
+/* Keep reviewed pairs alongside the restored individual drawings. */
 (function(){
 'use strict';
 const data=window.CityWardStories;if(!data?.nativeMotionRevision)return;
@@ -8,7 +8,7 @@ const quiet=new Set(['forehead_rest','shoulder_lean','back_to_back','listen_toge
 const themes={books:new Set(['share_book','paper_pass']),tea:new Set(['serve_tea','shared_cake','cup_clink']),radio:new Set(['dance_pair','listen_together']),plant:quiet,bed:quiet};
 const scenes=data.stories.filter(scene=>/^native_pair_/.test(scene.id)).map(scene=>{
  const type=scene.steps.find(step=>step.contact)?.contact?.type;
- const trigger=['ai','eddie','window','clock'];
+ const trigger=['window','clock'];
  for(const [name,types]of Object.entries(themes))if(types.has(type))trigger.push(name);
  if(medical.has(type))trigger.push('medical','desk');
  const routines=scene.routines.slice();
@@ -24,6 +24,10 @@ const scenes=data.stories.filter(scene=>/^native_pair_/.test(scene.id)).map(scen
 });
 const types=new Set(scenes.flatMap(scene=>scene.steps.map(step=>step.contact?.type).filter(Boolean)));
 if(scenes.length!==160||types.size!==40)throw new Error('The reviewed ward needs every paired action and its four contexts.');
-data.stories=scenes;data.actorMotionTypes={ai:[],eddie:[]};data.actorMotionFrameCounts={};
-data.reviewedPairOnly=true;data.reviewedStoryCount=scenes.length;
+const solos=data.stories.filter(s=>!s.steps.some(step=>step.contact)).map(s=>{
+ const actor=/^(daily|native_solo)_ai_/.test(s.id)?'ai':'eddie';
+ return {...s,trigger:[actor,...s.trigger.filter(t=>t!=='ai'&&t!=='eddie')]};
+});
+data.stories=[...solos,...scenes];
+data.reviewedPairOnly=false;data.reviewedStoryCount=scenes.length;
 })();
