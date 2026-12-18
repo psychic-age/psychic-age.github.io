@@ -1,5 +1,5 @@
 #hiss-open,#hiss-gate header,#hiss-gate a{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--font,monospace)}
-#hiss-open{width:100%;min-height:46px;padding:5px 14px;background:#f3f5ff;color:#152378;border:1px solid #253897;box-shadow:0 2px #152378;font-weight:bold;font-size:15px;cursor:pointer;margin:0 0 2px}
+#hiss-open{grid-column:1/-1;justify-self:center;align-self:center;box-sizing:border-box;width:100%;max-width:1120px;flex-shrink:0;min-height:46px;padding:5px 14px;background:#f3f5ff;color:#152378;border:1px solid #253897;box-shadow:0 2px #152378;font-weight:bold;font-size:15px;cursor:pointer;margin:0 0 2px}
 #hiss-open span{font:700 23px monospace;letter-spacing:-3px;padding-right:4px}
 #hiss-open:hover,#hiss-open:focus-visible{background:#e1e6ff}
 #hiss-open:active{transform:translateY(2px);box-shadow:none}
