@@ -8,7 +8,7 @@ const data={
     "color": "#245BC6",
     "year": "2076",
     "type": "국제 히어로 협회 및 언론기관",
-    "alt": "거대한 은빛 날개 조형물이 놓인 포스의 푸른빛 원형 전당",
+    "alt": "푸른 도심 속 은빛 날개를 단 포스 전당",
     "intro": [
       "국제 히어로 협회 및 언론기관. 사이킥 각성자의 자격을 심사하고 공인 히어로의 활동 지원, 치안 및 구조 업무, 대중 홍보를 담당한다. 중앙본부와 세계 각지의 지역 지부로 구성되며 자체 언론을 통해 기관의 소식과 히어로 활동을 보도한다.",
       "명성과 신뢰가 곧 영향력인 조직이다. 히어로는 공권력의 일원이자 대중의 관심을 받는 직업인으로, 공식 활동 실적과 사회적 평판은 물론 언론을 통해 형성되는 이미지도 중요하다. 포스는 군사기관인 아틀라스와 구별되며, 일상적인 빌런 범죄와 민간 치안은 주로 포스의 소관이다."
@@ -155,7 +155,7 @@ const data={
     "color": "#2A83B3",
     "year": "2066",
     "type": "국제합동군 및 기계화 특수군",
-    "alt": "붉은 경보 조명 아래 검은 장갑과 헬멧을 갖춘 아틀라스 병력의 픽셀 일러스트",
+    "alt": "노을 아래 아틀라스 활주로를 지나는 전투기 편대",
     "intro": [
       "국제합동군 및 기계화 특수군. 사이킥 각성자의 군사적 활용과 뮤턴트 출현에 대응하기 위해 편성된 세계연방정부 산하 군사기관이다. 강화 외골격, 전투 의체, 무인 병기 등 첨단 군사기술을 운용하며 사이킥 각성자와 뮤턴트를 병력으로 수용한다.",
       "포스의 치안 활동과 달리 뮤턴트 대응 군사작전과 대규모 무력 충돌을 담당한다. 타고난 초능력만큼이나 장비의 성능과 숙련도가 중시된다. 2066년 창설 이후 여성 특수 병종 배틀 엔젤과 남성 특수 병종 슬레이어가 차례로 편성되었다."
@@ -300,7 +300,7 @@ const data={
     "color": "#8F2639",
     "year": "2080",
     "type": "빌런 및 범죄조직 연합체",
-    "alt": "암적색 하늘과 청록빛 조명이 교차하는 지하 세력의 사이버펑크 도시 풍경",
+    "alt": "붉은 아크 간판과 전선이 얽힌 지하 거리",
     "intro": [
       "빌런 연합체. 개별 활동하던 빌런과 범죄조직들이 공동 이익을 위하여 결성했다. 가맹 세력마다 목적과 규모, 활동 방식이 다르며 연합 의장이 이들의 이해관계를 조율하고 대외적으로 아크를 대표한다.",
       "암시장의 거래부터 조직 간 협상, 공동 범죄와 히어로 대항까지. 아크의 결속은 필요에 따라 강해지고 느슨해지기를 반복한다. 구성원이 하나의 가치관이나 동일한 지휘체계를 공유하는 것은 아니며, 모든 빌런이 아크 소속인 것도 아니다."
@@ -423,7 +423,7 @@ const data={
     "year": "2068",
     "yearLabel": "연구국 출범",
     "type": "사이킥 전문 연구기관",
-    "alt": "청회색 빛의 거대한 어사일럼 연구시설 외벽",
+    "alt": "이중 나선이 떠 있는 어사일럼 실험실의 배양조",
     "intro": [
       "사이킥 전문 연구기관. 최초 사이킥 출현 후 각성자의 치료와 보호를 위해 설립되었다. 이후 사이킥 인자의 존재가 밝혀지며 각종 유전학과 신경과학, 괴이화 연구를 중심으로 세를 불렸다.",
       "더 원의 최초 각성과 오메가의 최초 변이 사례 기록을 보관하고 있으며, 사이킥 발현 원리와 뮤턴트의 치료 가능성을 지속적으로 연구한다. 연구국을 중심으로 환자의 치료, 격리병동 운영, 변이 생태 조사, 재활 및 영재 교육 등 여러 분야를 포괄한다."
@@ -588,7 +588,7 @@ const data={
     "en": "ENTERPRISE",
     "color": "#159493",
     "type": "다국적 첨단산업 복합기업",
-    "alt": "안개가 감도는 엔터프라이즈의 초고층 첨단산업 빌딩",
+    "alt": "드론이 오가는 엔터프라이즈 본사와 고가 철도",
     "intro": [
       "다국적 첨단산업 복합기업. 군수산업과 로봇공학 및 정보통신을 기반으로 성장한 초거대 기업이다. 정부와 민간을 가리지 않고 기술과 장비를 공급하며, 의체 개발에서 사이킥 관련 산업까지 광범위한 사업권을 보유한다.",
       "막대한 자본을 바탕으로 여러 조직과 사업적 관계를 맺고 있으며 도시 기반시설과 일상생활 곳곳에 그 제품이 사용된다. 국가기관이나 군사조직이 아닌 민간 기업으로서 자본과 기술을 통해 영향력을 행사한다."
@@ -705,7 +705,7 @@ const data={
     "en": "VELVET",
     "color": "#EC2993",
     "type": "크로스 시티 최대 환락가",
-    "alt": "네온사인과 고층 빌딩이 가득한 크로스 시티의 야간 환락가",
+    "alt": "전구와 분홍빛 아치가 이어진 벨벳의 밤거리",
     "intro": [
       "크로스 시티 최대 환락가. 카지노와 클럽, 공연장과 성인 유흥업소, 안드로이드 접객시설이 밀집한 도시의 향락 중심지다. 고급 회원제 업소에서 지하 무허가 영업장에 이르기까지 사업 형태도 다양하다.",
       "벨벳은 단일한 지휘체계를 가진 하나의 조직이 아니다. 개별 업소와 하위 세력이 각각의 사업과 이해관계를 지니며, 지하 유통망과 관련된 거물들도 이곳을 중심으로 활동한다. 벨벳 전체를 대표하는 수장 설정은 허용되지 않는다."
@@ -900,11 +900,35 @@ const data={
         "전투 관련 선점직 티어표"
       ]
     ],
-    "summary": "제도권의 처벌을 불신하는 여덟 집행자의 비인가 자경결사. 각자의 신념과 방식으로 활동한다."
+    "summary": "제도권의 처벌을 불신하는 여덟 집행자의 비인가 자경결사. 각자의 신념과 방식으로 활동한다.",
+    "alt": "황혼의 도심을 배경으로 기울어진 네메시스의 저울"
   },
   "tartarus": {
-    "links": [["asylum","어사일럼"],["atlas","아틀라스"],["arc","아크"],["organization-relations","조직 간 이해관계"],["combat-tier","전투 티어표"]],
-    "notes": ["타르타로스는 연방의 미회수 개체 분류에서 비롯된 비공식 집단이다. 빌런 연합과는 별개이며 선점자끼리 서로 알고 지낼 필요는 없다."],
+    "links": [
+      [
+        "asylum",
+        "어사일럼"
+      ],
+      [
+        "atlas",
+        "아틀라스"
+      ],
+      [
+        "arc",
+        "아크"
+      ],
+      [
+        "organization-relations",
+        "조직 간 이해관계"
+      ],
+      [
+        "combat-tier",
+        "전투 티어표"
+      ]
+    ],
+    "notes": [
+      "타르타로스는 연방의 미회수 개체 분류에서 비롯된 비공식 집단이다. 빌런 연합과는 별개이며 선점자끼리 서로 알고 지낼 필요는 없다."
+    ],
     "name": "타르타로스",
     "en": "TARTARUS",
     "color": "#000000",
@@ -966,7 +990,8 @@ const data={
         ]
       }
     ],
-    "summary": "초기 어사일럼에서 탈출한 1세대 실험체를 연방이 통칭하는 이름. 수장과 본부, 지휘체계가 없으며 빌런 연합에 속하지 않는다."
+    "summary": "초기 어사일럼에서 탈출한 1세대 실험체를 연방이 통칭하는 이름. 수장과 본부, 지휘체계가 없으며 빌런 연합에 속하지 않는다.",
+    "alt": "붉은 경보등 아래 철창이 끊어진 옛 실험체 수용소"
   }
 };
 const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -1025,7 +1050,7 @@ function render(id,container){
  const d=data[id];if(!d)return false;style();
  const root=E('article','org-archive');root.style.setProperty('--org',d.color);
  const banner=typeof ORGANIZATION_BANNERS!=='undefined'?ORGANIZATION_BANNERS[id]:null;if(banner){const figure=E('figure','org-banner'),im=E('img');im.alt=d.alt||d.name;im.src=banner;im.width=240;im.height=80;im.decoding='async';figure.append(im);root.append(figure);}
- if(id==='tartarus'){root.classList.add('org-tartarus');const seal=E('div','tartarus-seal');seal.innerHTML='<svg viewBox="0 0 34 34" width="68" height="68" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" fill-rule="evenodd" d="M11 1h12v2h4v3h3v4h2v11h-2v4h-3v3h-4v3h-4v2h-4v-2h-4v-3H7v-3H4v-4H2V10h2V6h3V3h4zM11 4v2H8v3H6v12h2v3h3v2h3V12H9V9h16v3h-5v14h3v-2h3v-3h2V9h-2V6h-3V4z"/><path fill="#fff" d="M16 14h2v5h-2zM16 22h2v6h-2z"/><path fill="#000" d="M8 14h3v7H8zm15 0h3v7h-3z"/></svg>';root.append(seal,E('p','org-type','THE UNRECOVERED · FIRST-GENERATION PSYCHIC SUBJECTS'))}
+ if(id==='tartarus'){root.classList.add('org-tartarus');const seal=E('div','tartarus-seal');seal.innerHTML='<svg viewBox="0 0 34 34" width="68" height="68" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000000" d="M3 2h19v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h2v22H3z"/><path fill="#FFFFFF" d="M4 3h18v8h8v20H4z"/><path fill="#000000" d="M23 4h1v1h1v1h1v1h1v1h1v1h1v1h-6z"/><g transform="translate(6 8) scale(.65)"><path fill="#000" fill-rule="evenodd" d="M11 1h12v2h4v3h3v4h2v11h-2v4h-3v3h-4v3h-4v2h-4v-2h-4v-3H7v-3H4v-4H2V10h2V6h3V3h4zM11 4v2H8v3H6v12h2v3h3v2h3V12H9V9h16v3h-5v14h3v-2h3v-3h2V9h-2V6h-3V4z"/><path fill="#fff" d="M16 14h2v5h-2zM16 22h2v6h-2z"/><path fill="#000" d="M8 14h3v7H8zm15 0h3v7h-3z"/></g></svg>';root.append(seal,E('p','org-type','THE UNRECOVERED · FIRST-GENERATION PSYCHIC SUBJECTS'))}
  const header=E('header','org-identity');header.append(E('h1','',d.en+' | '+d.name));if(d.year)header.append(E('span','',(d.yearLabel?d.yearLabel+' ':'EST. ')+d.year));root.append(header,E('p','org-type',d.type));
  const intro=E('section','org-intro');d.intro.forEach(p=>intro.append(E('p','',p)));root.append(intro);
  if(d.relations?.length){const section=E('section','org-perspectives'),list=E('dl');section.append(E('h2','',id==='tartarus'?'기관 및 세력과의 관계':'세력과 시민의 시선'));d.relations.forEach(r=>{const row=E('div');row.append(E('dt','',r.name),E('dd','',r.text));list.append(row)});section.append(list);root.append(section)}
