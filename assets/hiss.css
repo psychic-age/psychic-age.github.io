@@ -1,0 +1,25 @@
+#hiss-open,#hiss-gate header,#hiss-gate a{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:var(--font,monospace)}
+#hiss-open{width:100%;min-height:46px;padding:5px 14px;background:#f3f5ff;color:#152378;border:1px solid #253897;box-shadow:0 2px #152378;font-weight:bold;font-size:15px;cursor:pointer;margin:0 0 2px}
+#hiss-open span{font:700 23px monospace;letter-spacing:-3px;padding-right:4px}
+#hiss-open:hover,#hiss-open:focus-visible{background:#e1e6ff}
+#hiss-open:active{transform:translateY(2px);box-shadow:none}
+#hiss-gate{position:fixed;inset:0;margin:auto;width:min(424px,calc(100vw - 28px));max-width:none;max-height:90vh;max-height:92dvh;box-sizing:border-box;padding:0;color:#10132a;background:#fffef9;border:2px solid #151935;border-radius:0;overflow:auto;overscroll-behavior:contain;box-shadow:5px 5px #10143066;text-align:left}
+#hiss-gate::backdrop{background:#080e28ab}
+#hiss-gate header{background:#131a48;color:white;letter-spacing:1px;font-size:12px;padding:3px 6px 3px 14px}
+#hiss-gate header button{font:22px/1 monospace;width:34px;height:32px;color:white;background:transparent;border:0;cursor:pointer}
+#hiss-gate header button:hover{background:#374281}
+.hiss-stage{height:clamp(126px,25vh,222px);position:relative;display:grid;place-items:center;overflow:hidden;border-bottom:1px solid #aab2d2;background:repeating-linear-gradient(45deg,transparent 0 61px,#303fa52e 61px 62px,transparent 62px 67px,#303fa522 67px 68px),repeating-linear-gradient(-45deg,transparent 0 85px,#303fa533 85px 87px,transparent 87px 92px),#fbf8f1}
+.hiss-stage:before{content:"";position:absolute;height:96%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#2839ac 1px,transparent 1.3px) center/5px 5px;opacity:.65}
+.hiss-stage:after{content:"";position:absolute;bottom:4%;width:24%;height:5%;background:#12288042;border-radius:100%;animation:hiss-shadow 3.2s ease-in-out infinite}
+#hiss-gate .hiss-stage img{position:absolute;z-index:1;height:84%;width:auto;image-rendering:pixelated;animation:hiss-float 3.2s ease-in-out infinite}
+@keyframes hiss-float{0%,100%{transform:translateY(-5%) rotate(-2deg)}50%{transform:translateY(4%) rotate(2deg)}}
+@keyframes hiss-shadow{0%,100%{transform:scaleX(.7);opacity:.5}50%{transform:scaleX(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#hiss-gate .hiss-stage img,#hiss-gate .hiss-stage:after{animation:none}}
+.hiss-info{padding:14px 20px 19px}
+#hiss-heading{display:flex;align-items:center;gap:9px;font:700 15px/1.5 var(--font,monospace);margin:0}
+#hiss-heading b{font:700 23px/1.2 system-ui;color:#2238b8}
+#hiss-copy p{margin:9px 0 0;font:14px/1.66 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+#hiss-gate a{margin-top:16px;text-decoration:none;background:#1b30ac;color:#fff;padding:14px;font-size:15px;font-weight:700}
+#hiss-gate a:hover{background:#14217d}
+#hiss-gate a span{font:12px monospace}
+@media(max-width:400px){.hiss-info{padding:12px 15px 15px}#hiss-heading{font-size:14px}}
