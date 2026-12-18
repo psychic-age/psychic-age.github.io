@@ -139,6 +139,13 @@ const profiles=[
   tension:'사적인 관계와 고객 관계, 취향과 수익, 개별 사업체 사이의 이해가 엇갈릴 수 있습니다.',
   hook:'벨벳의 화려함을 사랑하는 사람과 그 안에서 생계를 꾸리는 사람의 시선은 어떻게 다를까요?',
   roles:[['벨벳 구성원 · 공연예술 직군','가수·DJ·아이돌 등 공연 및 문화 활동',['culture','fame']],['벨벳 구성원 · 접객 직군','바텐더·호스트 등 사람과 공간의 운영',['culture','network']],['카지노 총지배인','개별 사업체의 운영과 고객 관계',['market','network','order']],['벨벳 구성원 · 업소 운영','클럽·바 등 개별 사업 운영',['market','culture','autonomy']],['비인가 시술소장','의료·의체 관련 별도 캐릭터 설정',['inquiry','care','autonomy']]]},
+ {id:'tartarus',name:'타르타로스',en:'TARTARUS',color:'#141414',title:'관리번호를 버린 생존자',type:'연방이 분류한 1세대 미회수 실험체',
+  target:[40,10,8,9,65,56,45,25,96,40,28,48],weight:[1,4,3,4,2,1,1,1,5,2,1,1],
+  desc:'제 이름을 어디에 남길지, 누구와 손을 잡고 언제 떠날지를 직접 정하고 싶어 하는 인물입니다. 연방은 초기 어사일럼에서 탈출한 실험체들을 타르타로스라 부릅니다. 수장도 본부도 없고, 같은 명단에 오른 이들끼리 서로의 얼굴조차 모를 수 있습니다.',
+  work:'어사일럼과 적대하며 각자의 목적에 따라 독립적으로 움직입니다. 아크와 일시적으로 공조하는 개체도, 아크를 적대하는 개체도 있습니다.',
+  tension:'어사일럼이 폐기한 장부에는 당신의 옛 관리번호와 후유증을 완화할 단서가 나란히 적혀 있습니다. 장부를 손에 넣으려면 아직 그 번호를 기억하는 연구자 앞에 나서야 합니다.',
+  hook:'옛 관리번호로 불렀을 때 무심코 돌아보게 되는 목소리가 있습니까?',
+  roles:[['미회수 개체','만 50세 이상인 초기 어사일럼 실험체 출신. 각성자와 뮤턴트 모두 가능하며 능력의 제약과 후유증, 어사일럼에서의 과거와 탈출 후 생존 경위를 구체적으로 설정해야 합니다.',['autonomy']]]},
  {id:'nemesis',name:'네메시스',en:'NEMESIS',color:'#C58A35',title:'타협하기 어려운 신념',type:'2086년 공개적으로 정체를 드러낸 별도 세력',
   target:[24,12,47,68,45,44,28,19,70,23,20,96],weight:[3,5,1,2,1,1,2,3,2,4,1,5],
   desc:'기존 제도에 대한 근본적 불신과, 다양한 이해관계보다 하나의 신념을 중심으로 삼는 허구적 캐릭터 서사에 가까운 결과입니다. 아크와 별개인 네메시스는 2086년 공개 성명에서 스스로 악을 표방했습니다. 이는 공개 설정을 토대로 한 잠정적 창작 분류입니다.',
@@ -147,9 +154,18 @@ const profiles=[
   hook:'자신이 고수하던 믿음과 스스로 원하는 삶이 어긋난다면 어떤 쪽을 선택할까요?',
   roles:[]}
 ];
-const extension={force:[90,32,4,2],atlas:[96,15,5,3],asylum:[86,43,4,1],enterprise:[83,39,4,2],arc:[39,16,2,3],velvet:[40,56,3,2],nemesis:[81,12,3,3]};
+const extension={tartarus:[5,30,5,1],force:[90,32,4,2],atlas:[96,15,5,3],asylum:[86,43,4,1],enterprise:[83,39,4,2],arc:[39,16,2,3],velvet:[40,56,3,2],nemesis:[81,12,3,3]};
 for(const p of profiles){const [a,b,c,d]=extension[p.id];p.target.push(a,b);p.weight.push(c,d)}
 const dossier={
+ tartarus:{
+ motive:'다시는 누군가가 정한 시간에 잠들고, 누군가의 허락을 받아야만 문을 나서는 생활로 돌아가지 않으려 합니다.',
+ strength:'수십 년을 버텨 온 생활의 요령이 있습니다. 낯선 숙소에서도 몸이 불편한 날 혼자 빠져나갈 수 있는 출구부터 살핍니다.',
+ blind:'자신의 약점을 들키지 않으려다 정작 도움이 절실한 순간에 연락할 사람까지 잃을 수 있습니다.',
+ relation:'어사일럼을 적대한다는 사실만으로 다른 생존자와 뜻이 맞으리라는 보장은 없습니다. 당신이 추적하는 연구자를 아크가 보호한다면 어제의 거래 상대가 오늘의 적이 될 수도 있습니다.',
+ day:'후유증이 도지는 주기에 맞춰 이동 계획을 세웁니다. 아틀라스가 갱신한 수배 명단에서 옛 번호를 발견한 날에는 오래 머문 집을 떠날지 고민합니다.',
+ scene:'수십 년 전 수용소에서 외워 두었던 노크 소리가 현관문 너머에서 들립니다. 문 아래로 밀려온 사진 한 장. 뒷면에는 당신이 탈출하던 날 비어 있던 옆 침대의 관리번호가 적혀 있습니다.',
+ arc:'처음에는 자기 기록 한 장만 없애려 했습니다. 장부를 한 장씩 넘길수록 같은 병실에서 지낸 이들의 이름이 되살아납니다. 이 기록을 없애면 그들이 겪은 일을 입증할 자료도 사라집니다.',
+ questions:['탈출한 날부터 지금까지 무엇으로 생계를 이어 왔습니까?','능력을 쓴 다음 날 혼자 해내기 어려운 일은 무엇입니까?','어사일럼에 남겨 두고 온 것이 있습니까?']},
  force:{
  motive:'누군가가 안심하고 살아갈 수 있는 도시, 혹은 그 도시에 자신의 이름이 남는 미래를 원합니다. 두 욕망이 동시에 존재해도 모순은 아닙니다.',
  strength:'공적 책임을 언어와 행동으로 표현하는 데 강점이 있습니다. 현장형 인물이라면 시민을 대하는 태도, 언론형이라면 무엇을 어떻게 공개할 것인지가 개성이 됩니다.',
@@ -227,6 +243,16 @@ const alignments={
 };
 // A bespoke writing prompt for each faction x alignment combination.
 const combinations={
+ tartarus:[
+ '생존자의 동의를 받은 기록만 증거로 남겨 어사일럼에 책임을 묻는 증언자',
+ '자신을 숨겨 준 사람들을 위해 도피 자금을 털어 치료비를 내는 이웃',
+ '새로운 실험체가 들어온다는 소문을 듣고 이송 차량의 문을 뜯어 버리는 탈주자',
+ '한번 약속한 대가는 상대가 적이 된 뒤에도 반드시 치르는 거래자',
+ '복수를 끝내고 낯선 도시에서 자기 이름으로 가게를 연 생존자',
+ '오늘은 아크의 밀항선을 빌리고 내일은 그 배를 훔쳐 떠날 수도 있는 방랑자',
+ '옛 실험 기록을 근거로 연루자와 가족에게까지 가혹한 대가를 청구하는 추적자',
+ '자기 행적을 지우기 위해 다른 생존자의 은신처를 거래하는 밀고자',
+ '마지막 연구자를 찾아낸 뒤에도 사냥의 재미를 잊지 못한 무법자'],
  force:['공적인 규율 속에서도 약자의 권리를 우선하는 영웅','기관의 명성보다 구조받은 한 사람을 기억하는 히어로','공인의 역할과 독자적인 정의관 사이를 오가는 히어로','성과와 절차를 책임지는 공적 전문가','여론과 실제 사건을 구별하며 균형을 찾는 공인','공적 직책과 자유로운 사생활을 분리하려는 인물','정당한 직함과 실제 이기심의 간극이 큰 공인','대중의 기대와 자신의 이익 사이에 놓인 인물','히어로라는 이미지와 사적인 욕망이 충돌하는 인물'],
  atlas:['임무의 목적이 인간의 보호라는 믿음을 지닌 복무자','복무보다 동료 개개인의 삶에도 관심을 기울이는 인물','조직의 규율 속에서도 자기 양심을 포기하지 않는 복무자','임무와 역할의 일관성에 의미를 두는 전문가','명령과 사적 판단을 상황에 따라 조율하는 인물','제복과 독립적 자아 사이의 간극을 경험하는 복무자','규율을 중시하지만 목적과 인간성의 균형을 잃은 인물','복무를 개인적 목적과 연결해 생각하는 인물','엄격한 조직 환경과 제멋대로의 욕망이 충돌하는 인물'],
  asylum:['치료와 연구 윤리를 원칙으로 삼는 전문가','규정 못지않게 환자의 개별 사정을 중요하게 여기는 인물','제도 속에서도 환자의 자유를 우선하려는 전문가','기록과 절차의 정확성을 중시하는 연구·의료인','지식과 치료의 균형을 끊임없이 다시 판단하는 인물','기관의 방식과 개인적인 탐구욕이 엇갈리는 연구자','과학적 절차와 타인의 권리 사이의 간극을 보여주는 인물','개인적 성과에 대한 욕망이 환자 관계와 충돌하는 인물','자기 호기심과 타인의 자율성을 분리하지 못하는 인물'],
@@ -294,6 +320,7 @@ function pixelScene(p,alignment){
  enterprise:['#112e33','#286e70','#5fd0b7','#d0fff2'],
  arc:['#2a1823','#693243','#b96274','#efb2a9'],
  velvet:['#28132e','#763c82','#ec70bd','#ffe0ee'],
+ tartarus:['#10151b','#35404a','#889497','#f0eee0'],
  nemesis:['#38271b','#87552e','#e0a74d','#fff2b9'],
  }[p.id];
  const [sky,base,light,bright]=palette;
@@ -325,6 +352,12 @@ function pixelScene(p,alignment){
    building(3,27,34,45,base,bright);building(123,22,34,50,base,bright);R(43,37,74,35,base);R(40,33,80,4,light);R(40,68,80,3,light);R(47,42,66,12,sky);
    for(let i=50;i<111;i+=8){R(i,45,5,5,bright);R(i,56,5,12,light)}
    P('M62 12h36v4L84 31v9h9v3H67v-3h9v-9L62 16z',bright);R(16,32,10,21,light);R(132,29,13,29,light);for(let i=0;i<5;i++)R(55+i*12,80,7,2,light);person(24,64,bright);person(127,64,light);break;
+ case 'tartarus':
+   R(0,0,160,86,sky);
+   for(let j=0;j<4;j++){const x=6+j*12,y=3+j*6;R(x,y,160-2*x,84-2*y,base);R(x+3,y+2,154-2*x,80-2*y,sky);R(x+5,y+4,8,2,'#df5442');R(147-x,y+4,8,2,'#df5442')}
+   P('M55 65h50l46 21H9z',base);R(55,23,50,42,light);R(58,26,44,39,bright);
+   for(let x=60;x<102;x+=6){const h=x>66&&x<96?6+x%5:39;R(x,26,3,h,sky);R(x,65-Math.floor(h/3),3,Math.floor(h/3),sky)}
+   R(55,30,50,2,sky);P('M71 65h18l19 21H48z',light);R(19,38,18,6,'#df5442');R(123,38,18,6,'#df5442');R(22,40,12,2,bright);R(126,40,12,2,bright);break;
  case 'nemesis':
    P('M56 10h48v7h10v10h8v25h-8v10h-10v7H56v-7H46V52h-8V27h8V17h10z',light);
    P('M60 15h40v8h10v28h-10v9H60v-9H50V23h10z',sky);
@@ -362,11 +395,11 @@ function render(container){
  style();const root=E('section','fa-archive');container.append(root);let state=load();
  function set(screen,page=state.page){state.screen=screen;state.page=page;save(state);draw(true)}
  function reset(){state={answers:Array(items.length).fill(null),page:0,screen:'quiz'};clear();save(state);draw(true)}
- function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.2'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
+ function header(title,sub){const h=E('header','fa-head');h.append(E('span','fa-kicker','CITYNET / CHARACTER ORIENTATION / v3.3'),E('h2','',title),E('p','fa-muted',sub));root.append(h);return h}
  function intro(){
  const h=header('소속 성향 검사','PSYCHIC AGE · 신규 캐릭터 소속 탐색 프로그램');
- const chips=E('div','fa-chipline');['72 문항','14 소속 성향 지표','2 정렬 축','7 소속 × 9 정렬','약 12–18분'].forEach(t=>chips.append(E('span','fa-chip',t)));h.append(chips);
- const p=E('div','fa-panel');p.append(E('h3','','어디에 속하고 싶습니까?'),E('p','','소속과 정렬을 독립적으로 판정합니다. 포스의 질서 악, 아크의 혼돈 선, 어사일럼의 완전 중립처럼 어느 소속에도 아홉 정렬이 가능합니다. 63가지 조합을 바탕으로 캐릭터의 관계, 일상, 직업과 갈등을 살펴봅니다.'),E('p','','캐릭터의 입장에서 응답해 주십시오. 아직 캐릭터가 없다면 자신이 창작하고 싶은 인물의 입장에서 답해도 좋습니다. 정답은 없으며 이상적인 답보다 실제로 선택할 답을 골라 주세요.'));root.append(p);
+ const chips=E('div','fa-chipline');['72 문항','14 소속 성향 지표','2 정렬 축','8 소속 × 9 정렬','약 12–18분'].forEach(t=>chips.append(E('span','fa-chip',t)));h.append(chips);
+ const p=E('div','fa-panel');p.append(E('h3','','어디에 속하고 싶습니까?'),E('p','','소속과 정렬을 독립적으로 판정합니다. 포스의 질서 악, 아크의 혼돈 선, 어사일럼의 완전 중립처럼 어느 소속에도 아홉 정렬이 가능합니다. 72가지 조합을 바탕으로 캐릭터의 관계, 일상, 직업과 갈등을 살펴봅니다.'),E('p','','캐릭터의 입장에서 응답해 주십시오. 아직 캐릭터가 없다면 자신이 창작하고 싶은 인물의 입장에서 답해도 좋습니다. 정답은 없으며 이상적인 답보다 실제로 선택할 답을 골라 주세요.'));root.append(p);
  const grid=E('div','fa-intro-grid');for(const profile of profiles){const n=E('div','fa-mini');n.style.borderLeft='4px solid '+profile.color;n.append(E('b','',profile.name+' / '+profile.en),E('span','',profile.type));grid.append(n)}root.append(grid);
  root.append(E('p','fa-muted','결과는 세계관 기반 창작 보조 도구이며 심리학적으로 검증된 검사가 아닙니다. 소속 승인·선점·연령·종족·능력 조건을 판정하지 않습니다. 응답은 현재 브라우저에만 저장되며 서버로 전송하지 않습니다.'));
  const actions=E('div','fa-actions');if(state.answers.some(valid))actions.append(btn('이어서 검사하기',()=>set(state.answers.every(valid)?'result':'quiz',state.page),'fa-btn fa-primary'),btn('처음부터 시작',()=>{if(confirm('기존 응답을 지우고 처음부터 시작할까요?'))reset()}));else actions.append(btn('검사 시작 →',reset,'fa-btn fa-primary'));actions.append(link('guide','← 참가 안내'));root.append(actions)
@@ -421,9 +454,10 @@ function render(container){
  const alignPanel=E('div','fa-panel');alignPanel.append(E('span','fa-kicker',a[1]),E('h2','',a[0]),E('h3','',a[2]),E('p','',a[3]));
  const matrix=E('div','fa-align-grid');alignmentOrder.forEach(code=>{const cell=E('div','fa-align-cell'+(code===alignment.code?' current':''));cell.append(E('b','',alignments[code][0]),E('span','',code===alignment.code?'YOUR ALIGNMENT':code));matrix.append(cell)});alignPanel.append(matrix);
  const scoreAxes=E('div','fa-score-axes');scoreAxes.append(axisBox('일관된 규율','혼돈','질서',alignment.law),axisBox('타인의 권리 존중','악','선',alignment.good));alignPanel.append(scoreAxes,E('h3','','가치관에서 발생하는 갈등'),E('p','',a[4]),E('h3','','관계와 애착'),E('p','',a[5]),E('p','fa-muted','정렬은 기관의 법적 지위나 개인의 직업으로 판단하지 않습니다. 질서는 연방정부에 대한 충성이 아니라 규범의 일관성을 뜻하며, 선악은 허구 인물의 타인에 대한 태도를 기준으로 합니다.'));
+ if(p.id==='tartarus')alignPanel.append(E('p','fa-warning','타르타로스는 연방의 분류명입니다. 실제 선점은 만 50세 이상인 초기 어사일럼 실험체 출신에게만 열려 있습니다.'));
  if(p.id==='nemesis')alignPanel.append(E('p','fa-warning','네메시스는 공개적으로 악을 표방하는 세력입니다. 다른 정렬 결과는 예외적인 캐릭터 해석의 가능성일 뿐, 실제 승인 여부나 공식 이념과의 양립을 보장하지 않습니다.'));
  root.append(alignPanel);
- root.append(E('h3','fa-heading','02 / 일곱 소속 적합도'));
+ root.append(E('h3','fa-heading','02 / 여덟 소속 적합도'));
  ranked.forEach((r,i)=>{const row=E('div','fa-rank');row.style.setProperty('--fa-color',r.p.color);row.append(E('span','',String(i+1).padStart(2,'0')),E('strong','',r.p.name),bar(r.percent,r.p.color),E('span','',r.percent+'점'));root.append(row)});
  root.append(E('p','fa-muted','적합도는 14개 소속 성향과 설정을 기반으로 정한 기준 사이의 유사도입니다. 합계가 100이 될 필요는 없으며 정렬 점수는 소속 채점에 사용하지 않습니다.'));
  root.append(E('h3','fa-heading','03 / 종합 인물 분석 · CHARACTER DOSSIER'));
@@ -437,8 +471,8 @@ function render(container){
  root.append(E('h3','fa-heading','06 / 다른 소속에서의 캐릭터 해석'));
  root.append(E('p','fa-muted','각 결과를 펼쳐 같은 정렬이 다른 소속에서 어떻게 표현될 수 있는지 비교하세요.'));
  ranked.slice(1).forEach(r=>{const d=E('details','fa-fold');d.style.setProperty('--fa-color',r.p.color);const summary=E('summary','',r.p.name+' · '+r.percent+'점 / '+r.p.title),body=E('div','fa-other-grid');body.append(art(r.p),E('p','',r.p.desc),report(r.p,r,false),link(affiliationLink(r.p.id),'관련 문서 →'));d.append(summary,body);root.append(d)});
- const method=E('details','fa-fold'),sm=E('summary','','채점 방식 및 한계'),md=E('div');md.append(E('p','','56개의 소속 문항은 14개 지표에 각 4개씩 배정됩니다. 기준값과 가중치를 적용한 거리의 제곱평균제곱근을 100에서 빼 소속 적합도를 계산합니다. 별도의 16개 정렬 문항은 질서와 선의 두 축에 각 8개씩 배정되며, 소속 채점에는 들어가지 않습니다. 각 축은 37.5 이하, 중간 구간, 62.5 이상으로 나뉩니다.'),E('p','','7개 소속과 9가지 정렬의 63개 조합은 창작용 모델입니다. 실제 사람에 대한 심리학적·도덕적 평가가 아니며 운영진의 승인 여부를 판단하지 않습니다. 네메시스는 공개된 정보에 근거한 잠정 해석입니다.'));method.append(sm,md);root.append(method);
- const summary=['[CITYNET / AFFILIATION REPORT v3.2]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
+ const method=E('details','fa-fold'),sm=E('summary','','채점 방식 및 한계'),md=E('div');md.append(E('p','','56개의 소속 문항은 14개 지표에 각 4개씩 배정됩니다. 기준값과 가중치를 적용한 거리의 제곱평균제곱근을 100에서 빼 소속 적합도를 계산합니다. 별도의 16개 정렬 문항은 질서와 선의 두 축에 각 8개씩 배정되며, 소속 채점에는 들어가지 않습니다. 각 축은 37.5 이하, 중간 구간, 62.5 이상으로 나뉩니다.'),E('p','','8개 소속과 9가지 정렬의 72개 조합은 창작용 모델입니다. 실제 사람에 대한 심리학적·도덕적 평가가 아니며 운영진의 승인 여부를 판단하지 않습니다. 네메시스는 공개된 정보에 근거한 잠정 해석입니다.'));method.append(sm,md);root.append(method);
+ const summary=['[CITYNET / AFFILIATION REPORT v3.3]','추천 소속: '+p.name+' ('+p.en+') · '+top.percent+'점','정렬: '+a[0]+' ('+a[1]+')','조합: '+combo,'질서 지수 '+Math.round(alignment.law)+' / 타인의 권리 존중 '+Math.round(alignment.good),'',...ranked.map((r,i)=>(i+1)+'. '+r.p.name+' '+r.percent+'점'),'','[14개 소속 성향]',axes.map((x,i)=>x[1]+' '+Math.round(values[i])).join(' / '),'','[추천 역할]',top.roles.slice(0,4).map(r=>r.name).join(' · ')||'공개 설정 확인 필요','','[핵심 동기]',dossierTop.motive,'[내적 갈등]',dossierTop.blind,'[관계]',dossierTop.relation,'[정렬의 갈등]',a[4],'[시작극]',dossierTop.scene,'[장기 서사]',dossierTop.arc,'[프로필 질문]',...dossierTop.questions,'※ 창작 참고용. 실제 가입 요건 별도.'].join('\n');
  root.append(E('h3','fa-heading','07 / 결과 공유'));
  const actions=E('div','fa-actions'),status=E('p','fa-muted');status.setAttribute('role','status');const field=E('textarea','fa-export');field.readOnly=true;field.value=summary;field.setAttribute('aria-label','복사용 소속 및 정렬 검사 결과');field.hidden=true;
  actions.append(btn('결과 복사',async()=>{try{if(!navigator.clipboard)throw Error('clipboard unavailable');await navigator.clipboard.writeText(summary);status.textContent='결과가 복사되었습니다.'}catch{field.hidden=false;field.focus();field.select();status.textContent='자동 복사를 사용할 수 없습니다. 아래 텍스트를 직접 복사해 주세요.'}}),btn('응답 수정',()=>set('quiz',0)),btn('다시 검사',()=>{if(confirm('기존 응답을 지우고 다시 검사할까요?'))reset()}),link('guide','← 참가 안내'));root.append(actions,status,field)
