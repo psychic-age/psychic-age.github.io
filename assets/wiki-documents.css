@@ -208,3 +208,20 @@
  .wiki-feature .wf-rank-cell{padding:10px 6px;gap:3px}.wiki-feature .wf-rank-cell .wf-org-mark{width:22px;height:22px;flex-basis:22px}.wiki-feature .wf-rank-num{font-size:23px}.wiki-feature .wf-rank-cell strong{font-size:13px}
 }
 @media(max-width:370px){.wiki-feature .wf-rank-cell{grid-template-columns:1fr}.wiki-feature .wf-rank-cell .wf-org-mark{display:none}.wiki-feature .wf-node{font-size:10px}.wiki-feature .wf-node .wf-org-mark{display:none}}
+
+/* Compact organization comparison and symmetric relation matrix. */
+.wiki-feature .wf-comparison-summary{margin:20px 0 25px;}
+.wiki-feature .wf-comparison-summary h3{font-size:15px;line-height:1.55;color:var(--wf-ink);margin:0 0 7px}
+.wiki-feature .wf-comparison-summary p{font-size:13px;line-height:1.75;margin:0 0 12px}
+.wiki-feature .wf-comparison-summary .wiki-table-scroll{margin:11px 0 0}
+.wiki-feature .wf-matrix{min-width:725px;table-layout:fixed;text-align:center;font-size:12px}
+.wiki-feature .wf-matrix th,.wiki-feature .wf-matrix td{padding:9px 5px;vertical-align:middle;text-align:center;border-right:1px solid #dce4db;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
+.wiki-feature .wf-matrix th{font-size:11px}
+.wiki-feature .wf-matrix th:first-child{position:sticky;left:0;z-index:1;background:#ecf1e9;min-width:82px;width:82px;box-shadow:1px 0 #d2dcd2}
+.wiki-feature .wf-matrix-cooperate{background:#e0eee5;color:#30533e!important}
+.wiki-feature .wf-matrix-mixed{background:#f2ead7;color:#624b22!important}
+.wiki-feature .wf-matrix-conflict{background:#f2dfe0;color:#713f47!important}
+.wiki-feature .wf-matrix-trade{background:#deebf0;color:#345764!important}
+.wiki-feature .wf-matrix-unknown{background:#f6f7f2;color:#717a70!important}
+.wiki-feature .wf-matrix-self{background:#e8ece5;color:#909a90!important}
+@media(max-width:700px){.wiki-feature .wf-comparison-summary p{font-size:12px}.wiki-feature .wf-matrix th,.wiki-feature .wf-matrix td{padding:9px 4px}}

@@ -438,6 +438,47 @@ function featureArt(kind,alt) {
   });return grid;
 }
 
+
+  function featureOrganizationSummary(data,item){
+    const panel=E("div","wf-comparison-summary");
+    panel.append(E("h3","","권위·무력 한눈에 보기"),E("p","","일곱 세력의 조직 무력과 권위를 같은 기준표에 배치하되, 별도 평가와 미제시 항목은 순위로 환산하지 않는다."));
+    const rows=data.table.rows.map((r,i)=>[r[0],r[1],r[2],item.feature.orgTags[i]]);
+    panel.append(table(["세력","조직 무력","권위","영향력의 근원"],rows));
+    return panel;
+  }
+
+  function featureRelationshipMatrix(data){
+    const panel=E("div","wf-comparison-summary");
+    panel.append(E("h3","","전체 조직 관계표"),E("p","","행과 열이 만나는 칸에서 두 세력의 관계를 확인할 수 있다. *는 접점은 확인되나 관계의 세부 성격이 미정인 경우, ‘미정’은 기존 공개 문서에 별도로 명시되지 않은 관계다. 미정은 중립·우호·적대를 의미하지 않는다."));
+    const names=["아틀라스","아크","포스","어사일럼","엔터프라이즈","네메시스","벨벳"];
+    const shortLabels={"아틀라스 ↔ 어사일럼":"전략 협력","포스 ↔ 아틀라스":"공조·관할 충돌","포스 ↔ 어사일럼":"감정·진료","포스 ↔ 아크":"수사·진압","아틀라스 ↔ 아크":"위협 대응*","아틀라스 ↔ 엔터프라이즈":"군수 계약","어사일럼 ↔ 엔터프라이즈":"연구·특허 갈등","아크 ↔ 벨벳":"암시장·거래","엔터프라이즈 ↔ 벨벳":"설비 공급","네메시스 ↔ 포스":"체포·공조","네메시스 ↔ 아크":"적대·교차","네메시스 ↔ 엔터프라이즈":"접점 미정*"};
+    const categories={"아틀라스 ↔ 어사일럼":"cooperate","포스 ↔ 아틀라스":"mixed","포스 ↔ 어사일럼":"cooperate","포스 ↔ 아크":"conflict","아틀라스 ↔ 아크":"unknown","아틀라스 ↔ 엔터프라이즈":"trade","어사일럼 ↔ 엔터프라이즈":"mixed","아크 ↔ 벨벳":"trade","엔터프라이즈 ↔ 벨벳":"trade","네메시스 ↔ 포스":"mixed","네메시스 ↔ 아크":"conflict","네메시스 ↔ 엔터프라이즈":"unknown"};
+    const pairs=new Map();
+    const key=(a,b)=>[a,b].sort().join(" ↔ ");
+    data.table.rows.forEach(([pair,label])=>{
+      const [a,b]=pair.split(" ↔ ");
+      if(a&&b)pairs.set(key(a,b),{label:shortLabels[pair]||label,category:categories[pair]||"unknown",detail:label});
+    });
+    const wrap=E("div","wiki-table-scroll wf-matrix-scroll");wrap.tabIndex=0;
+    wrap.setAttribute("role","region");wrap.setAttribute("aria-label","전체 조직 관계표 · 가로로 스크롤할 수 있습니다");
+    const grid=E("table","wiki-table wf-matrix");
+    grid.setAttribute("aria-label","일곱 세력의 상호 관계");
+    const head=E("thead"),hr=E("tr");hr.append(E("th","","세력"));
+    names.forEach(name=>{const th=E("th","",name);th.scope="col";hr.append(th)});head.append(hr);
+    const body=E("tbody");
+    names.forEach(a=>{
+      const tr=E("tr"),h=E("th","",a);h.scope="row";tr.append(h);
+      names.forEach(b=>{
+        const r=pairs.get(key(a,b));
+        const td=E("td",a===b?"wf-matrix-self":"wf-matrix-"+(r?.category||"unknown"),a===b?"—":r?.label||"미정");
+        if(a!==b)td.setAttribute("aria-label",a+" / "+b+": "+(r?.detail||"공개 관계 미정"));
+        tr.append(td);
+      });body.append(tr);
+    });
+    grid.append(head,body);wrap.append(grid);panel.append(wrap);
+    return panel;
+  }
+
   function featureRelations(data){
   const ids={"아틀라스":"atlas","아크":"arc","포스":"force","어사일럼":"asylum","엔터프라이즈":"enterprise","네메시스":"nemesis","벨벳":"velvet"};
   const categories=["cooperate","mixed","cooperate","conflict","unknown","trade","mixed","trade","trade","mixed","conflict","unknown"];
@@ -488,8 +529,8 @@ function featureArt(kind,alt) {
   if(item.feature.kind==="relations"){
     const gov=featureSection(s[0],1);gov.append(featureFederal(s[0]));root.append(gov);
     const ranks=featureSection(s[2],2);ranks.append(featureRank(s[1].table.rows));root.append(ranks);
-    const org=featureSection(s[1],3);org.append(featureOrganizationCards(s[1],item));root.append(org);
-    const rel=featureSection(s[3],4);rel.append(featureRelations(s[3]));root.append(rel);
+    const org=featureSection(s[1],3);org.append(featureOrganizationSummary(s[1],item),featureOrganizationCards(s[1],item));root.append(org);
+    const rel=featureSection(s[3],4);rel.append(featureRelationshipMatrix(s[3]),featureRelations(s[3]));root.append(rel);
     const comparison=featureSection(s[4],5);comparison.append(table(s[4].table.head,s[4].table.rows));root.append(comparison,featureNotes(s[5],6));
   }else{
     const purpose=featureSection(s[0],1);root.append(purpose);
