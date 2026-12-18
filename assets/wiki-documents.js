@@ -12,8 +12,8 @@
     el.href = '#' + id;
     return el;
   };
-  const orgOrder = ['force', 'atlas', 'asylum', 'arc', 'enterprise', 'nemesis', 'velvet', 'tartaros'];
-  const orgColors = { force: '#245bc6', atlas: '#369ac1', asylum: '#8756af', arc: '#943e4b', enterprise: '#248e86', nemesis: '#bd8533', velvet: '#ce438d', tartaros: '#775298' };
+  const orgOrder = ['force', 'atlas', 'asylum', 'arc', 'enterprise', 'nemesis', 'velvet', 'tartarus'];
+  const orgColors = { force: '#245bc6', atlas: '#369ac1', asylum: '#8756af', arc: '#943e4b', enterprise: '#248e86', nemesis: '#bd8533', velvet: '#ce438d', tartarus: '#000000' };
   const descriptions = {
     world: '세계의 시작부터 각성과 변이, 현재의 사회까지.',
     city: '세계연방 직할 수도, 크로스 시티의 공간과 생활.',
@@ -127,7 +127,7 @@
       title.append(E('strong', '', org.name), E('span', '', org.en));
       text.append(title, E('p', '', org.type));
       const roles = org.groups.reduce((total, group) => total + group.roles.length, 0);
-      item.append(mark, text, E('span', 'wiki-org-count', roles ? roles + '개 직책' : '세력 개요'), E('span', 'wiki-row-arrow', '↗'));
+      item.append(mark, text, E('span', 'wiki-org-count', id === 'tartarus' ? '미회수 개체' : roles ? roles + '개 직책' : '세력 개요'), E('span', 'wiki-row-arrow', '↗'));
       listing.append(item);
     });
     root.append(listing);
@@ -140,7 +140,7 @@
       ['빌런 연합', A('arc', '아크'), '독립 조직들의 연합과 각 조직의 이해관계'],
       ['기술·산업', A('enterprise', '엔터프라이즈'), '의체·안드로이드 등 기술과 사업'],
       ['비인가 자경결사', A('nemesis', '네메시스'), '동등한 집행자 여덟 명의 독립 활동과 공조'],
-      ['독립 세력', A('tartaros', '타르타로스'), '개체별로 달라지는 아크와의 공조 및 적대'],
+      ['연방 분류', A('tartarus', '타르타로스'), '초기 어사일럼에서 탈출한 1세대 미회수 실험체'],
       ['환락가·개별 업소', A('velvet', '벨벳'), '단일 조직이 아닌 업소·하위 세력의 집합']
     ]));
     root.append(comparison, row('organization-relations', '조직 간 이해관계 및 권위·무력', '연방의 통치 구조, 주요 세력의 협력과 대립, 조직 무력 및 권위 비교'), related([{ id: 'reservations', title: '기관별 선점표' }, { id: 'combat-tier', title: '전투 관련 선점직 티어표' }, { id: 'classification', title: '히어로·빌런·뮤턴트의 구분' }, { id: 'creation', title: '캐릭터 제작 가이드' }]));
@@ -422,7 +422,7 @@ function featureArt(kind,alt) {
 }
 
   function featureOrganizationCards(data,item){
-  const grid=E("div","wf-org-grid"),ids=["atlas","arc","force","asylum","enterprise","nemesis","velvet","tartaros"];
+  const grid=E("div","wf-org-grid"),ids=["atlas","arc","force","asylum","enterprise","nemesis","velvet","tartarus"];
   data.table.rows.forEach((r,i)=>{
     const id=ids[i], card=E("article","wf-org-card");card.style.setProperty("--accent",orgColors[id]);
     const photo=E("div","wf-org-image");
@@ -452,8 +452,8 @@ function featureArt(kind,alt) {
     const panel=E("div","wf-comparison-summary");
     panel.append(E("h3","","전체 조직 관계표"),E("p","","행과 열이 만나는 칸에서 두 세력의 관계를 확인할 수 있다. *는 접점은 확인되나 관계의 세부 성격이 미정인 경우, ‘미정’은 기존 공개 문서에 별도로 명시되지 않은 관계다. 미정은 중립·우호·적대를 의미하지 않는다."));
     const names=["아틀라스","아크","포스","어사일럼","엔터프라이즈","네메시스","벨벳","타르타로스"];
-    const shortLabels={"아틀라스 ↔ 어사일럼":"전략 협력","포스 ↔ 아틀라스":"공조·관할 충돌","포스 ↔ 어사일럼":"감정·진료","포스 ↔ 아크":"수사·진압","아틀라스 ↔ 아크":"위협 대응*","아틀라스 ↔ 엔터프라이즈":"군수 계약","어사일럼 ↔ 엔터프라이즈":"연구·특허 갈등","아크 ↔ 벨벳":"암시장·거래","엔터프라이즈 ↔ 벨벳":"설비 공급","네메시스 ↔ 포스":"체포·공조","네메시스 ↔ 아크":"적대·교차","네메시스 ↔ 엔터프라이즈":"접점 미정*","타르타로스 ↔ 아크":"공조·적대"};
-    const categories={"아틀라스 ↔ 어사일럼":"cooperate","포스 ↔ 아틀라스":"mixed","포스 ↔ 어사일럼":"cooperate","포스 ↔ 아크":"conflict","아틀라스 ↔ 아크":"unknown","아틀라스 ↔ 엔터프라이즈":"trade","어사일럼 ↔ 엔터프라이즈":"mixed","아크 ↔ 벨벳":"trade","엔터프라이즈 ↔ 벨벳":"trade","네메시스 ↔ 포스":"mixed","네메시스 ↔ 아크":"conflict","네메시스 ↔ 엔터프라이즈":"unknown","타르타로스 ↔ 아크":"mixed"};
+    const shortLabels={"아틀라스 ↔ 어사일럼":"전략 협력","포스 ↔ 아틀라스":"공조·관할 충돌","포스 ↔ 어사일럼":"감정·진료","포스 ↔ 아크":"수사·진압","아틀라스 ↔ 아크":"위협 대응*","아틀라스 ↔ 엔터프라이즈":"군수 계약","어사일럼 ↔ 엔터프라이즈":"연구·특허 갈등","아크 ↔ 벨벳":"암시장·거래","엔터프라이즈 ↔ 벨벳":"설비 공급","네메시스 ↔ 포스":"체포·공조","네메시스 ↔ 아크":"적대·교차","네메시스 ↔ 엔터프라이즈":"접점 미정*","타르타로스 ↔ 아크":"공조·적대","타르타로스 ↔ 어사일럼":"적대","타르타로스 ↔ 아틀라스":"수배"};
+    const categories={"아틀라스 ↔ 어사일럼":"cooperate","포스 ↔ 아틀라스":"mixed","포스 ↔ 어사일럼":"cooperate","포스 ↔ 아크":"conflict","아틀라스 ↔ 아크":"unknown","아틀라스 ↔ 엔터프라이즈":"trade","어사일럼 ↔ 엔터프라이즈":"mixed","아크 ↔ 벨벳":"trade","엔터프라이즈 ↔ 벨벳":"trade","네메시스 ↔ 포스":"mixed","네메시스 ↔ 아크":"conflict","네메시스 ↔ 엔터프라이즈":"unknown","타르타로스 ↔ 아크":"mixed","타르타로스 ↔ 어사일럼":"conflict","타르타로스 ↔ 아틀라스":"conflict"};
     const pairs=new Map();
     const key=(a,b)=>[a,b].sort().join(" ↔ ");
     data.table.rows.forEach(([pair,label])=>{
@@ -481,8 +481,8 @@ function featureArt(kind,alt) {
   }
 
   function featureRelations(data){
-  const ids={"아틀라스":"atlas","아크":"arc","포스":"force","어사일럼":"asylum","엔터프라이즈":"enterprise","네메시스":"nemesis","벨벳":"velvet","타르타로스":"tartaros"};
-  const categories=["cooperate","mixed","cooperate","conflict","unknown","trade","mixed","trade","trade","mixed","conflict","unknown","mixed"];
+  const ids={"아틀라스":"atlas","아크":"arc","포스":"force","어사일럼":"asylum","엔터프라이즈":"enterprise","네메시스":"nemesis","벨벳":"velvet","타르타로스":"tartarus"};
+  const categories=["cooperate","mixed","cooperate","conflict","unknown","trade","mixed","trade","trade","mixed","conflict","unknown","mixed","conflict","conflict"];
   const legends={cooperate:"협력",mixed:"협력·갈등",conflict:"대립",trade:"거래",unknown:"세부 미확정"};
   const legend=E("div","wf-legend");for(const k of Object.keys(legends)){const l=E("span","wf-legend-item");l.append(E("i","wf-dot wf-"+k),E("span","",legends[k]));legend.append(l)}
   const box=E("div","wf-network");box.append(legend);

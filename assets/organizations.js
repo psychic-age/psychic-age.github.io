@@ -286,6 +286,12 @@ const data={
           "인물의 임무 이력, 장비, 신체 상태와 의료 관리 방식은 해당 프로필에서 구체화할 수 있다. 코드네임만으로 전투력 서열이나 특정 능력이 고정되지는 않는다."
         ]
       }
+    ],
+    "relations": [
+      {
+        "name": "타르타로스",
+        "text": "크로스 시티에서 폐기된 관리번호가 다시 발견되자 아틀라스가 오래된 수배 자료를 갱신한다."
+      }
     ]
   },
   "arc": {
@@ -406,7 +412,7 @@ const data={
     "relations": [
       {
         "name": "타르타로스",
-        "text": "공조 여부는 개체마다 다르다. 아크를 적대하는 개체도 있다."
+        "text": "아크와 정보를 교환하거나 작전에 공조하는 개체도, 아크를 적대하는 개체도 있다. 어느 한쪽의 선택도 다른 개체를 구속하지 않는다."
       }
     ]
   },
@@ -568,6 +574,12 @@ const data={
           "뮤즈는 어사일럼의 공식 간판 모델로서 광고와 대외 행사, 의료·연구 성과 홍보에 참여한다. 모델이라는 직위가 의료 면허나 연구직을 겸한다는 뜻은 아니다.",
           "어사일럼은 배틀 엔젤의 적합성 검사와 의료 관리에도 관여한다. 특수 전력의 군사훈련과 실전 배치는 아틀라스가 담당한다."
         ]
+      }
+    ],
+    "relations": [
+      {
+        "name": "타르타로스",
+        "text": "적대. 초기 어사일럼의 실험에서 살아남아 탈출한 개체들은 어사일럼과 적대한다. 일부는 당시 실험에 관여한 연구자들을 지금도 추적한다."
       }
     ]
   },
@@ -890,30 +902,71 @@ const data={
     ],
     "summary": "제도권의 처벌을 불신하는 여덟 집행자의 비인가 자경결사. 각자의 신념과 방식으로 활동한다."
   },
-  "tartaros": {
+  "tartarus": {
+    "links": [["asylum","어사일럼"],["atlas","아틀라스"],["arc","아크"],["organization-relations","조직 간 이해관계"],["combat-tier","전투 티어표"]],
+    "notes": ["타르타로스는 연방의 미회수 개체 분류에서 비롯된 비공식 집단이다. 빌런 연합과는 별개이며 선점자끼리 서로 알고 지낼 필요는 없다."],
     "name": "타르타로스",
-    "en": "TARTAROS",
-    "color": "#775298",
-    "type": "독자적으로 활동하는 최정예 개체들의 결사",
+    "en": "TARTARUS",
+    "color": "#000000",
+    "type": "연방 미회수 개체 분류 · 1세대 사이킥 실험체",
     "intro": [
-      "타르타로스의 이름을 걸고 움직이는 개체들은 저마다의 목적에 따라 협력 상대와 적을 고른다. 같은 사건에 개입한 두 개체가 서로 반대편에 서는 일도 있다."
+      "최초의 사이킥이 목격된 이래, 인류는 두 가지를 배웠다. 진화할 수 있다는 것. 그리고 그 진화를 기다릴 필요까지는 없다는 것.",
+      "초기 어사일럼의 실험이 끝난 뒤, 죽거나 수용소로 돌아왔어야 할 실험체 일부가 행방불명되었다. 당시엔 대수롭게 여기지 않았다. 연구소 하나가 통째로 불타고, 퇴직한 연구원의 시신이 발견되고, 오래전에 폐기된 실험체 관리번호가 국제 수배 명단에 다시 등장하기 전까지는.",
+      "수십 년이 흘렀다. 세계연방정부가 들어섰고, 어사일럼은 신인류의 미래를 논하는 기관이 되었다. 실험실의 낡은 장부는 기밀문서로, 도망친 실험체들은 초상 테러리스트로 이름을 바꾸었다. 세상은 그만큼 훌륭하게 발전했다.",
+      "타르타로스. 심연. 가장 오래된 죄인들의 감옥.",
+      "연방은 끝내 회수하지 못한 1세대 실험체들을 이 이름으로 묶었다. 정작 당사자들은 자신이 그렇게 불리는 줄도 모를 것이다. 감옥에서 빠져나온 자들에게 다시 감옥의 이름을 붙여주다니, 꽤나 심술궂은 농담이다.",
+      "수장도, 본부도, 서로를 지켜야 할 의리도 없다. 누군가는 제 몸을 망가뜨린 연구자를 찾아다닌다. 어떤 이는 복수 따위 오래전에 끝냈으면서도 여전히 사람을 죽인다. 재미가 붙었다나?",
+      "2086년 현재. 크로스 시티에서 오래된 관리번호들이 다시 발견되기 시작했다. 연방의 미회수 개체 기록이 다시 열리고, 아틀라스가 수배 자료를 갱신한다. 어사일럼은 침묵한다."
     ],
     "relations": [
       {
-        "name": "아크",
-        "text": "아크와 정보를 나누고 작전에 공조하는 개체가 있는가 하면, 아크의 거점을 습격하거나 연합의 일원을 추적하는 개체도 있다. 한 개체와 맺은 약속이 타르타로스 전체에 통용되지는 않는다."
+        "name": "어사일럼 · 적대",
+        "text": "초기 어사일럼의 실험에서 살아남아 탈출한 개체들은 어사일럼과 적대한다. 일부는 당시 실험에 관여한 연구자들을 지금도 추적한다."
+      },
+      {
+        "name": "아크 · 개체별 공조·적대",
+        "text": "아크와 정보를 교환하거나 작전에 공조하는 개체도, 아크를 적대하는 개체도 있다. 어느 한쪽의 선택도 다른 개체를 구속하지 않는다."
+      },
+      {
+        "name": "아틀라스 · 수배",
+        "text": "크로스 시티에서 폐기된 관리번호가 다시 발견되자 아틀라스가 오래된 수배 자료를 갱신한다."
       }
     ],
-    "groups": [],
-    "sections": [
+    "groups": [
       {
-        "title": "전투 위상과 권위",
-        "paragraphs": [
-          "개체 하나가 네메시스 집행자에 견줄 만한 전력을 지닌다. 전투 위상은 티어 1.5에 해당하며, 조직 전체의 무력은 별도로 분류한다. 공적 권위는 논외로 둔다."
+        "title": "THE UNRECOVERED",
+        "ko": "미회수 개체",
+        "note": "초기 어사일럼 실험체 출신",
+        "roles": [
+          {
+            "name": "미회수 개체",
+            "en": "FIRST-GENERATION PSYCHIC SUBJECTS",
+            "age": "만 50세 이상",
+            "description": "각성자·뮤턴트 모두 가능. 능력의 제약과 후유증, 어사일럼과의 과거사 및 현재까지의 생존 경위를 구체적으로 작성한다."
+          }
         ]
       }
     ],
-    "summary": "타르타로스의 이름을 걸고 움직이는 개체들은 저마다의 목적에 따라 협력 상대와 적을 고른다. 같은 사건에 개입한 두 개체가 서로 반대편에 서는 일도 있다."
+    "sections": [
+      {
+        "title": "선점 자격 및 활동 기준",
+        "items": [
+          "만 50세 이상, 초기 어사일럼 실험체 출신이어야 한다.",
+          "각성자와 뮤턴트 모두 선점할 수 있다.",
+          "수장과 지휘체계는 없으며 선점자 간 친분은 자유다.",
+          "강력한 능력에 상응하는 명확한 제약과 후유증이 필수다.",
+          "독립적으로 활동하며 개별 범죄 이력과 일시적인 공조를 설정할 수 있다.",
+          "어사일럼에서 겪은 일과 탈출 이후 현재까지 살아남은 경위를 구체적으로 작성한다."
+        ]
+      },
+      {
+        "title": "전투 위상과 권위",
+        "paragraphs": [
+          "개별 전투 위상은 네메시스 집행자와 같은 티어 1.5다. 연방이 미회수 실험체를 한데 묶은 분류로, 통합 지휘체계가 없어 조직 무력은 별도 분류하며 공적 권위는 논외로 둔다."
+        ]
+      }
+    ],
+    "summary": "초기 어사일럼에서 탈출한 1세대 실험체를 연방이 통칭하는 이름. 수장과 본부, 지휘체계가 없으며 빌런 연합에 속하지 않는다."
   }
 };
 const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -972,10 +1025,11 @@ function render(id,container){
  const d=data[id];if(!d)return false;style();
  const root=E('article','org-archive');root.style.setProperty('--org',d.color);
  const banner=typeof ORGANIZATION_BANNERS!=='undefined'?ORGANIZATION_BANNERS[id]:null;if(banner){const figure=E('figure','org-banner'),im=E('img');im.alt=d.alt||d.name;im.src=banner;im.width=240;im.height=80;im.decoding='async';figure.append(im);root.append(figure);}
+ if(id==='tartarus'){root.classList.add('org-tartarus');const seal=E('div','tartarus-seal');seal.innerHTML='<svg viewBox="0 0 34 34" width="68" height="68" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" fill-rule="evenodd" d="M11 1h12v2h4v3h3v4h2v11h-2v4h-3v3h-4v3h-4v2h-4v-2h-4v-3H7v-3H4v-4H2V10h2V6h3V3h4zM11 4v2H8v3H6v12h2v3h3v2h3V12H9V9h16v3h-5v14h3v-2h3v-3h2V9h-2V6h-3V4z"/><path fill="#fff" d="M16 14h2v5h-2zM16 22h2v6h-2z"/><path fill="#000" d="M8 14h3v7H8zm15 0h3v7h-3z"/></svg>';root.append(seal,E('p','org-type','THE UNRECOVERED · FIRST-GENERATION PSYCHIC SUBJECTS'))}
  const header=E('header','org-identity');header.append(E('h1','',d.en+' | '+d.name));if(d.year)header.append(E('span','',(d.yearLabel?d.yearLabel+' ':'EST. ')+d.year));root.append(header,E('p','org-type',d.type));
  const intro=E('section','org-intro');d.intro.forEach(p=>intro.append(E('p','',p)));root.append(intro);
- if(d.relations?.length){const section=E('section','org-perspectives'),list=E('dl');section.append(E('h2','','세력과 시민의 시선'));d.relations.forEach(r=>{const row=E('div');row.append(E('dt','',r.name),E('dd','',r.text));list.append(row)});section.append(list);root.append(section)}
- const roles=E('section','org-roles');roles.append(E('h2','','조직 및 직위'));
+ if(d.relations?.length){const section=E('section','org-perspectives'),list=E('dl');section.append(E('h2','',id==='tartarus'?'기관 및 세력과의 관계':'세력과 시민의 시선'));d.relations.forEach(r=>{const row=E('div');row.append(E('dt','',r.name),E('dd','',r.text));list.append(row)});section.append(list);root.append(section)}
+ const roles=E('section','org-roles');roles.append(E('h2','',id==='tartarus'?'선점 분류':'조직 및 직위'));
  d.groups.forEach(g=>{const section=E('section','org-group'),title=E('h3','org-group-title');title.append(E('strong','',g.title),E('span','',g.ko));if(g.note)title.append(E('small','',g.note));section.append(title);if(g.description)section.append(E('p','org-group-description',g.description));
  g.roles.forEach(r=>{const item=E('article','org-role'),head=E('div','org-role-head'),name=E('div','org-role-name');name.append(E('b','',r.name),E('small','',r.en));head.append(name);
  const meta=E('div','org-role-meta');if(r.capacity)meta.append(E('span','','정원 '+r.capacity+'명'));if(r.age)meta.append(E('span','',r.age));if(r.free)meta.append(E('span','','자유 신청'));if(meta.children.length)head.append(meta);
