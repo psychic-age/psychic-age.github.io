@@ -86,7 +86,7 @@ function wardScheduleMarkup(){return '<section class="companion-ward-schedule" a
  '<p class="companion-ward-schedule-hint">시간대를 누르면 그 일과로 이동합니다. <span>한국 시간 기준</span></p>'+
  '<ol class="companion-ward-routines">'+wardRoutines.map(r=>'<li><button type="button" class="companion-ward-routine" data-ward-routine="'+r.id+'" aria-pressed="false" aria-controls="companion-ward-scene">'+
  '<span class="companion-ward-routine-time">'+wardRoutineRange(r)+'</span><span class="companion-ward-routine-copy"><span class="companion-ward-routine-title"><strong>'+r.label+'</strong><span class="companion-ward-routine-marker" data-ward-routine-marker hidden>선택</span></span><span class="companion-ward-routine-description">'+r.description+'</span></span></button></li>').join('')+'</ol></section>';}
-function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><div class="companion-ward-heading"><h3 class="companion-room-title">더 원의 병실</h3><span class="companion-ward-clock" data-ward-clock></span></div><div class="companion-ward-toolbar"><button type="button" class="companion-ward-next" data-ward-visit aria-controls="companion-ward-scene">에디 호출</button><button type="button" class="companion-ward-next" data-ward-next aria-label="다른 행동 보기">다른 행동</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
+function wardMarkup(){return '<div class="companion-room-top companion-ward-top"><div class="companion-ward-heading"><h3 class="companion-room-title">더 원의 병실</h3><span class="companion-ward-clock" data-ward-clock></span></div><div class="companion-ward-toolbar"><button type="button" class="companion-ward-next" data-ward-visit aria-controls="companion-ward-scene">어사일럼 국장 호출</button><button type="button" class="companion-ward-next" data-ward-next aria-label="다른 행동 보기">다른 행동</button><button type="button" class="companion-motion" data-room-motion aria-pressed="true">멈춤</button></div></div>'+
  '<div class="companion-scene companion-ward-scene" id="companion-ward-scene" tabindex="0" role="group" aria-label="더 원의 병실"><canvas width="'+World.width+'" height="'+World.height+'" aria-hidden="true"></canvas>'+
  '<div class="companion-ward-objects">'+wardHotspots.map(([id,label,x,y,w,h])=>'<button type="button" class="companion-ward-hotspot" data-ward-trigger="'+id+'" aria-label="'+label+'" style="left:'+x/8+'%;top:'+y/4.64+'%;width:'+w/8+'%;height:'+h/4.64+'%"></button>').join('')+'</div>'+
  '<button type="button" class="companion-ward-actor" data-ward-trigger="ai" aria-label="아이에게 말 걸기"></button><button type="button" class="companion-ward-actor" data-ward-trigger="eddie" aria-label="에디에게 말 걸기"></button>'+
@@ -162,9 +162,9 @@ function updateWardSchedule(w,v,routine){
 function updateVisit(v,present){
  if(v.visiting===present)return;
  v.visiting=present;
- panels.one.querySelector('[data-ward-visit]').textContent=present?'에디 보내기':'에디 호출';
+ panels.one.querySelector('[data-ward-visit]').textContent=present?'어사일럼 국장 보내기':'어사일럼 국장 호출';
  v.actors.eddie.hidden=!present;
- v.scene.setAttribute('aria-label',(present?'에디와 함께 있습니다. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다.':'아이의 병실입니다. 에디 호출 버튼으로 에디를 부를 수 있습니다.')+' 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다.');
+ v.scene.setAttribute('aria-label',(present?'에디와 함께 있습니다. 에디의 몸을 누르면 포옹, 아이의 손을 누르면 손잡기, 의료용 트레이를 누르면 채혈 장면이 이어집니다.':'아이의 병실입니다. 어사일럼 국장 호출 버튼으로 국장을 부를 수 있습니다.')+' 방향키로 이동하고 Enter 키로 말을 걸 수 있습니다.');
  for(const [id,label] of wardHotspots){
   const button=v.scene.querySelector('[data-ward-trigger="'+id+'"]');
   button.hidden=!present&&!soloLabels[id];
