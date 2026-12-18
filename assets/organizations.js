@@ -402,6 +402,12 @@ const data={
           "괴이화 자체가 아크 가입이나 범죄성을 의미하지 않는다. 아크에 속하지 않은 독립 빌런도 존재한다."
         ]
       }
+    ],
+    "relations": [
+      {
+        "name": "타르타로스",
+        "text": "공조 여부는 개체마다 다르다. 아크를 적대하는 개체도 있다."
+      }
     ]
   },
   "asylum": {
@@ -883,6 +889,31 @@ const data={
       ]
     ],
     "summary": "제도권의 처벌을 불신하는 여덟 집행자의 비인가 자경결사. 각자의 신념과 방식으로 활동한다."
+  },
+  "tartaros": {
+    "name": "타르타로스",
+    "en": "TARTAROS",
+    "color": "#775298",
+    "type": "독자적으로 활동하는 최정예 개체들의 결사",
+    "intro": [
+      "타르타로스의 이름을 걸고 움직이는 개체들은 저마다의 목적에 따라 협력 상대와 적을 고른다. 같은 사건에 개입한 두 개체가 서로 반대편에 서는 일도 있다."
+    ],
+    "relations": [
+      {
+        "name": "아크",
+        "text": "아크와 정보를 나누고 작전에 공조하는 개체가 있는가 하면, 아크의 거점을 습격하거나 연합의 일원을 추적하는 개체도 있다. 한 개체와 맺은 약속이 타르타로스 전체에 통용되지는 않는다."
+      }
+    ],
+    "groups": [],
+    "sections": [
+      {
+        "title": "전투 위상과 권위",
+        "paragraphs": [
+          "개체 하나가 네메시스 집행자에 견줄 만한 전력을 지닌다. 전투 위상은 티어 1.5에 해당하며, 조직 전체의 무력은 별도로 분류한다. 공적 권위는 논외로 둔다."
+        ]
+      }
+    ],
+    "summary": "타르타로스의 이름을 걸고 움직이는 개체들은 저마다의 목적에 따라 협력 상대와 적을 고른다. 같은 사건에 개입한 두 개체가 서로 반대편에 서는 일도 있다."
   }
 };
 const E=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -949,7 +980,7 @@ function render(id,container){
  g.roles.forEach(r=>{const item=E('article','org-role'),head=E('div','org-role-head'),name=E('div','org-role-name');name.append(E('b','',r.name),E('small','',r.en));head.append(name);
  const meta=E('div','org-role-meta');if(r.capacity)meta.append(E('span','','정원 '+r.capacity+'명'));if(r.age)meta.append(E('span','',r.age));if(r.free)meta.append(E('span','','자유 신청'));if(meta.children.length)head.append(meta);
  item.append(head,E('p','',r.description));section.append(item)});roles.append(section)});
- root.append(roles);
+ if(d.groups.length)root.append(roles);
  (d.sections||[]).forEach(s=>{const section=E('section','org-setting-section');section.append(E('h2','',s.title));(s.paragraphs||[]).forEach(p=>section.append(E('p','',p)));if(s.items?.length){const list=E('ul');s.items.forEach(p=>list.append(E('li','',p)));section.append(list)}root.append(section)});
  if(d.notes.length){const notes=E('aside','org-notes');d.notes.forEach(p=>notes.append(E('p','',p)));root.append(notes);}
  const related=E('section','org-related');related.append(E('h2','','관련 설정 및 연혁'));d.links.forEach(([key,title])=>related.append(link(key,title+' ↗')));root.append(related,link('organizations','← 기관 및 세력','org-back'));container.append(root);return true;
